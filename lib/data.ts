@@ -1,0 +1,76 @@
+import raw from './seed.json'
+
+export type Field = { key: string; choices?: string[]; text?: boolean }
+export type Item = {
+  id: string
+  name: string
+  category: string
+  price: number
+  prep_min: number
+  tags: string[]
+  description: string
+  nuts: boolean
+  available?: boolean
+}
+export type Deal = {
+  id: string
+  name: string
+  description: string
+  price: number
+  was: number
+  serves: number
+  options: Field[]
+}
+
+export const CATS = [
+  'All',
+  'Deals & Packages',
+  'Breakfast & Pastries',
+  'Barista, Teas & Coffees',
+  'Fresh Juices, Shakes & Smoothies',
+  'Starters, Salads & Bar Bitings',
+  'Mains: Chicken, Meat & Fish',
+  'Platters, BBQ & Koroga Specials',
+  'Indian Corner (Veg & Non-Veg)',
+  'Pizzas, Burgers, Sandwiches & Pasta',
+  'Accompaniments & Sweet Treats',
+]
+
+export const kes = (n: number) => 'KES ' + n.toLocaleString('en-KE')
+
+export const MENU: Item[] = (raw.menu as unknown as any[][]).map((r) => ({
+  id: r[0],
+  name: r[1],
+  category: r[2],
+  price: r[3],
+  prep_min: r[4],
+  tags: r[5],
+  description: r[6],
+  nuts: !!r[7],
+  available: true,
+}))
+
+export const DEALS = raw.deals as unknown as Deal[]
+
+export type AreaId = 'clubhouse' | 'poolside' | 'cafe'
+
+export const SEATING_AREAS: Record<
+  AreaId,
+  { id: AreaId; label: string; unit: string; max: number }
+> = {
+  clubhouse: { id: 'clubhouse', label: 'Clubhouse', unit: 'Table', max: 20 },
+  poolside: { id: 'poolside', label: 'Poolside', unit: 'Poolside', max: 12 },
+  cafe: { id: 'cafe', label: 'Café Side', unit: 'Café', max: 10 },
+}
+
+export function normalizeArea(raw: string | null): AreaId {
+  const v = (raw || '').toLowerCase()
+  if (v === 'poolside' || v === 'pool') return 'poolside'
+  if (v === 'cafe' || v === 'café') return 'cafe'
+  return 'clubhouse'
+}
+
+export function formatSeat(area: AreaId, num: number): string {
+  const a = SEATING_AREAS[area]
+  return area === 'clubhouse' ? `Clubhouse • Table ${num}` : `${a.label} #${num}`
+}

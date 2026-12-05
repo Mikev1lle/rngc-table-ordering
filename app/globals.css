@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:focus-visible {
+  outline: 2px solid #C8A24B;
+  outline-offset: 2px;
+}
+
+@keyframes flash {
+  from { background: #F5E6B8; }
+  to { background: #FFFFFF; }
+}
+
+.flash {
+  animation: flash 3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

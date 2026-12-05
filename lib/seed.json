@@ -1,0 +1,2151 @@
+{
+  "menu": [
+    [
+      "bf1",
+      "Royal Full Breakfast",
+      "Breakfast & Pastries",
+      870,
+      18,
+      [
+        "Mild"
+      ],
+      "Two eggs with toast, potatoes, baked beans, sausage, with a glass of juice, tea or coffee.",
+      false
+    ],
+    [
+      "bf2",
+      "B.E.S.T Breakfast",
+      "Breakfast & Pastries",
+      505,
+      14,
+      [
+        "Mild"
+      ],
+      "Bacon, eggs (any style), sausage & toast with preserves, served with tea or coffee.",
+      false
+    ],
+    [
+      "bf3",
+      "Full English Breakfast",
+      "Breakfast & Pastries",
+      830,
+      18,
+      [
+        "Mild"
+      ],
+      "Two eggs (any style), sausage, bacon, baked beans, mushrooms, toast & grilled tomatoes with tea/coffee & fresh juice.",
+      false
+    ],
+    [
+      "bf4",
+      "Eggs (Breakfast Build Up)",
+      "Breakfast & Pastries",
+      120,
+      8,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Fried, boiled, scrambled, or poached eggs served with toast & preserves.",
+      false
+    ],
+    [
+      "bf5",
+      "Omelets (Build Up)",
+      "Breakfast & Pastries",
+      180,
+      10,
+      [
+        "Mild"
+      ],
+      "Spanish, ham, cheese, tomato, green pepper, onion, chili, or plain omelet with toast & preserves.",
+      false
+    ],
+    [
+      "bf6",
+      "Saut\u00e9ed Mushrooms",
+      "Breakfast & Pastries",
+      170,
+      8,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Fresh mushrooms saut\u00e9ed with glazed onions.",
+      false
+    ],
+    [
+      "bf7",
+      "Breakfast Sausage (Beef / Chicken / Pork)",
+      "Breakfast & Pastries",
+      55,
+      6,
+      [
+        "Mild"
+      ],
+      "Single grilled breakfast sausage (choice of beef, chicken, or pork).",
+      false
+    ],
+    [
+      "bf8",
+      "Collar Bacon",
+      "Breakfast & Pastries",
+      250,
+      8,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Crisp grilled collar bacon rashers.",
+      false
+    ],
+    [
+      "bf9",
+      "French Toast",
+      "Breakfast & Pastries",
+      150,
+      10,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Toasted egg bread served with butter & red jam syrup.",
+      false
+    ],
+    [
+      "bf10",
+      "Pancakes",
+      "Breakfast & Pastries",
+      75,
+      10,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Golden breakfast pancakes served with preserves.",
+      false
+    ],
+    [
+      "bf11",
+      "Arrow Roots / Sweet Potatoes",
+      "Breakfast & Pastries",
+      90,
+      10,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Traditional boiled slices of arrow roots or sweet potatoes.",
+      false
+    ],
+    [
+      "bf12",
+      "Tropical Fruit Platter / Fruit Salad",
+      "Breakfast & Pastries",
+      180,
+      6,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Sliced or cubed seasonal tropical fruits.",
+      false
+    ],
+    [
+      "bf13",
+      "Baked Beans",
+      "Breakfast & Pastries",
+      115,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Warm baked beans in tomato sauce.",
+      false
+    ],
+    [
+      "bf14",
+      "Fresh Banana",
+      "Breakfast & Pastries",
+      30,
+      2,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Whole ripe Kenyan highland banana.",
+      false
+    ],
+    [
+      "bf15",
+      "Mango / Apple / Orange",
+      "Breakfast & Pastries",
+      60,
+      3,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Fresh whole or sliced seasonal fruit.",
+      false
+    ],
+    [
+      "bf16",
+      "Pineapple / Watermelon / Paw Paw",
+      "Breakfast & Pastries",
+      90,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Chilled fresh tropical fruit slices.",
+      false
+    ],
+    [
+      "bf17",
+      "Chicken Breakfast Sandwich",
+      "Breakfast & Pastries",
+      400,
+      12,
+      [
+        "Mild"
+      ],
+      "Fried chicken flakes with onions, dhania, soy, tomatoes & lettuce in toasted bread.",
+      false
+    ],
+    [
+      "bf18",
+      "Ham & Cheese Breakfast Sandwich",
+      "Breakfast & Pastries",
+      460,
+      10,
+      [
+        "Mild"
+      ],
+      "Ham, melted cheese, tomato slices & lettuce in toasted bread.",
+      false
+    ],
+    [
+      "bf19",
+      "Club Breakfast Sandwich (No Chips)",
+      "Breakfast & Pastries",
+      460,
+      12,
+      [
+        "Mild"
+      ],
+      "Ham/chicken, melted cheese, tomato slices & lettuce in toasted bread (served without chips).",
+      false
+    ],
+    [
+      "bf20",
+      "Cheese & Tomato Sandwich",
+      "Breakfast & Pastries",
+      460,
+      10,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Melted cheese, tomato slices & lettuce in toasted bread.",
+      false
+    ],
+    [
+      "bf21",
+      "Mandazi",
+      "Breakfast & Pastries",
+      45,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Freshly fried golden Kenyan mandazi.",
+      false
+    ],
+    [
+      "bf22",
+      "Tea Scones",
+      "Breakfast & Pastries",
+      80,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Warm freshly baked club tea scones.",
+      false
+    ],
+    [
+      "bf23",
+      "Croissants",
+      "Breakfast & Pastries",
+      90,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Flaky golden butter croissant.",
+      false
+    ],
+    [
+      "bf24",
+      "Chocolate Croissants",
+      "Breakfast & Pastries",
+      105,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Flaky pastry filled with rich dark chocolate.",
+      false
+    ],
+    [
+      "bf25",
+      "Danish Pastry",
+      "Breakfast & Pastries",
+      85,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Sweet layered Danish pastry.",
+      false
+    ],
+    [
+      "bf26",
+      "Plain Muffin",
+      "Breakfast & Pastries",
+      115,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Freshly baked classic plain muffin.",
+      false
+    ],
+    [
+      "bf27",
+      "Muffins (Lemon / Ginger / Plain)",
+      "Breakfast & Pastries",
+      120,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Freshly baked muffin in lemon, ginger, or plain flavor.",
+      false
+    ],
+    [
+      "bf28",
+      "Queen Cakes",
+      "Breakfast & Pastries",
+      50,
+      3,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Light traditional sponge queen cake.",
+      false
+    ],
+    [
+      "br1",
+      "Tea (Kenyan / Masala / Ginger / Lemon / English)",
+      "Barista, Teas & Coffees",
+      100,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Pot or mug of Kenyan, Masala, Ginger, Lemon, or English tea.",
+      false
+    ],
+    [
+      "br2",
+      "Herbal Tea",
+      "Barista, Teas & Coffees",
+      120,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Soothing herbal tea infusion.",
+      false
+    ],
+    [
+      "br3",
+      "Hot Dawa (Lemon, Ginger & Honey)",
+      "Barista, Teas & Coffees",
+      205,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Traditional Kenyan hot dawa brewed with lemon, fresh ginger, and honey.",
+      false
+    ],
+    [
+      "br4",
+      "House / Black Coffee",
+      "Barista, Teas & Coffees",
+      100,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free"
+      ],
+      "Freshly brewed Kenyan black or house coffee.",
+      false
+    ],
+    [
+      "br5",
+      "Cappuccino (Single)",
+      "Barista, Teas & Coffees",
+      150,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Single espresso shot with steamed milk and silky foam.",
+      false
+    ],
+    [
+      "br6",
+      "Cappuccino (Double)",
+      "Barista, Teas & Coffees",
+      300,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free"
+      ],
+      "Double espresso shot with steamed milk and foam.",
+      false
+    ],
+    [
+      "br7",
+      "Caf\u00e9 Latte",
+      "Barista, Teas & Coffees",
+      160,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Smooth espresso topped with velvety steamed milk.",
+      false
+    ],
+    [
+      "br8",
+      "Caf\u00e9 Mocha (Single)",
+      "Barista, Teas & Coffees",
+      190,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Espresso blended with rich chocolate and steamed milk.",
+      false
+    ],
+    [
+      "br9",
+      "Caf\u00e9 Mocha (Double)",
+      "Barista, Teas & Coffees",
+      380,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free"
+      ],
+      "Double shot espresso with rich chocolate and steamed milk.",
+      false
+    ],
+    [
+      "br10",
+      "Hot Chocolate",
+      "Barista, Teas & Coffees",
+      115,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Warm velvety hot chocolate.",
+      false
+    ],
+    [
+      "br11",
+      "Milk (Hot or Cold)",
+      "Barista, Teas & Coffees",
+      95,
+      3,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "A glass of fresh milk served hot or cold.",
+      false
+    ],
+    [
+      "br12",
+      "French Coffee",
+      "Barista, Teas & Coffees",
+      400,
+      6,
+      [
+        "Alcohol",
+        "Gluten-Free"
+      ],
+      "Liqueur, Americano, cream & syrup.",
+      false
+    ],
+    [
+      "br13",
+      "Jamaican Coffee",
+      "Barista, Teas & Coffees",
+      400,
+      6,
+      [
+        "Alcohol",
+        "Gluten-Free"
+      ],
+      "Jamaican rum, Americano, cream & syrup.",
+      false
+    ],
+    [
+      "br14",
+      "Irish Coffee",
+      "Barista, Teas & Coffees",
+      400,
+      6,
+      [
+        "Alcohol",
+        "Gluten-Free"
+      ],
+      "Irish whisky, Americano, cream & syrup.",
+      false
+    ],
+    [
+      "br15",
+      "Russian Coffee",
+      "Barista, Teas & Coffees",
+      400,
+      6,
+      [
+        "Alcohol",
+        "Gluten-Free"
+      ],
+      "Vodka, Americano, cream & syrup.",
+      false
+    ],
+    [
+      "j1",
+      "Fresh Passion Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml freshly pressed Kenyan passionfruit juice.",
+      false
+    ],
+    [
+      "j2",
+      "Fresh Mango Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml fresh ripe Kenyan mango juice.",
+      false
+    ],
+    [
+      "j3",
+      "Pineapple Mint Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml fresh pineapple juice blended with garden mint.",
+      false
+    ],
+    [
+      "j4",
+      "Fresh Pineapple Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml chilled fresh pineapple juice.",
+      false
+    ],
+    [
+      "j5",
+      "Orange Plain Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml freshly squeezed orange juice.",
+      false
+    ],
+    [
+      "j6",
+      "Orange, Coconut & Pineapple Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml tropical blend of orange, coconut, and pineapple.",
+      false
+    ],
+    [
+      "j7",
+      "Tropical / Cocktail Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml house tropical fruit cocktail juice.",
+      false
+    ],
+    [
+      "j8",
+      "Ukwaju Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml chilled coastal tamarind ukwaju juice.",
+      false
+    ],
+    [
+      "j9",
+      "Mkombero Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml traditional Kenyan mkombero refresher.",
+      false
+    ],
+    [
+      "j10",
+      "Watermelon Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml freshly pressed chilled watermelon juice.",
+      false
+    ],
+    [
+      "j11",
+      "Sugarcane Juice (500ml)",
+      "Fresh Juices, Shakes & Smoothies",
+      150,
+      4,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "500ml freshly pressed sugarcane juice.",
+      false
+    ],
+    [
+      "j12",
+      "Royal Banana Mint Smoothie",
+      "Fresh Juices, Shakes & Smoothies",
+      425,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Thick creamy banana and fresh mint smoothie.",
+      false
+    ],
+    [
+      "j13",
+      "Vanilla Smoothie",
+      "Fresh Juices, Shakes & Smoothies",
+      430,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Chilled vanilla yogurt smoothie.",
+      false
+    ],
+    [
+      "j14",
+      "Garden Smoothie",
+      "Fresh Juices, Shakes & Smoothies",
+      430,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Refreshing garden fruit & greens smoothie.",
+      false
+    ],
+    [
+      "j15",
+      "Tee Off Smoothie",
+      "Fresh Juices, Shakes & Smoothies",
+      430,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Signature golfer's energy smoothie.",
+      false
+    ],
+    [
+      "j16",
+      "Milkshake",
+      "Fresh Juices, Shakes & Smoothies",
+      170,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Classic thick chilled milkshake.",
+      false
+    ],
+    [
+      "bb1",
+      "Soup of the Day",
+      "Starters, Salads & Bar Bitings",
+      345,
+      10,
+      [
+        "Mild"
+      ],
+      "Chef's choice of soup served with homemade bread rolls & butter.",
+      false
+    ],
+    [
+      "bb2",
+      "Mixed Garden Salad",
+      "Starters, Salads & Bar Bitings",
+      345,
+      8,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Crisp tossed green salad with lettuce, carrots, tomatoes, cucumber, onions & croutons.",
+      false
+    ],
+    [
+      "bb3",
+      "Greek Salad",
+      "Starters, Salads & Bar Bitings",
+      380,
+      10,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Sliced cucumber, tomatoes, green bell peppers, red onion, black olives & feta cheese.",
+      false
+    ],
+    [
+      "bb4",
+      "Chef Salad",
+      "Starters, Salads & Bar Bitings",
+      480,
+      12,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Cucumber, shredded lettuce, carrots, onions, grilled beef steaks, chicken, ham, feta cheese & boiled eggs.",
+      false
+    ],
+    [
+      "bb5",
+      "Chicken Wings (Dry Fry / Chinese / Poussin)",
+      "Starters, Salads & Bar Bitings",
+      400,
+      15,
+      [
+        "Spicy"
+      ],
+      "Served dry fry, Chinese style, or in tangy Poussin sauce with chips, saut\u00e9ed potatoes, ugali, or roast potatoes.",
+      false
+    ],
+    [
+      "bb6",
+      "Fried / Lollipops Chicken Wings",
+      "Starters, Salads & Bar Bitings",
+      505,
+      15,
+      [
+        "Mild"
+      ],
+      "Breadcrumbed chicken wings deep-fried golden brown with sweet & sour sauce and chips.",
+      false
+    ],
+    [
+      "bb7",
+      "Poussin / Chinese Chicken Wings (Bar)",
+      "Starters, Salads & Bar Bitings",
+      505,
+      15,
+      [
+        "Spicy"
+      ],
+      "Deep-fried chicken wings glazed in Poussin or Chinese sweet & sour sauce with chips.",
+      false
+    ],
+    [
+      "bb8",
+      "Beef / Chicken Bites",
+      "Starters, Salads & Bar Bitings",
+      650,
+      15,
+      [
+        "Mild"
+      ],
+      "Fried cubes of beef or chicken with onions, garlic, green pepper, soy, oyster & concasse with chips.",
+      false
+    ],
+    [
+      "bb9",
+      "Fish Fingers",
+      "Starters, Salads & Bar Bitings",
+      505,
+      12,
+      [
+        "Mild"
+      ],
+      "Breadcrumbed fish fingers deep-fried golden brown with tartar sauce and chips/ugali.",
+      false
+    ],
+    [
+      "bb10",
+      "Chicken Nuggets",
+      "Starters, Salads & Bar Bitings",
+      780,
+      14,
+      [
+        "Mild"
+      ],
+      "Batter-coated chicken cubes deep-fried golden brown with sweet & sour sauce and chips.",
+      false
+    ],
+    [
+      "bb11",
+      "Meat Samosas (Beef / Mutton / Chicken Pair)",
+      "Starters, Salads & Bar Bitings",
+      100,
+      8,
+      [
+        "Mild"
+      ],
+      "Pair of crispy hand-folded meat samosas (2 pcs).",
+      false
+    ],
+    [
+      "bb12",
+      "Vegetable Samosas (Pair)",
+      "Starters, Salads & Bar Bitings",
+      100,
+      8,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Pair of crispy samosas stuffed with spiced seasonal vegetables & chilis (2 pcs).",
+      false
+    ],
+    [
+      "bb13",
+      "Maru Potato Bhajia",
+      "Starters, Salads & Bar Bitings",
+      280,
+      10,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Potato slices coated with gram flour & Indian spices, deep-fried with vegetable chutney.",
+      false
+    ],
+    [
+      "bb14",
+      "Masala Chips",
+      "Starters, Salads & Bar Bitings",
+      200,
+      10,
+      [
+        "Vegetarian",
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "French fries tossed in spicy Indian masala sauce.",
+      false
+    ],
+    [
+      "bb15",
+      "Poussin Chips",
+      "Starters, Salads & Bar Bitings",
+      230,
+      10,
+      [
+        "Vegetarian",
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Double-fried chips tossed in tangy Poussin sauce.",
+      false
+    ],
+    [
+      "bb16",
+      "Plain Chips",
+      "Starters, Salads & Bar Bitings",
+      135,
+      8,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Crispy golden French fries.",
+      false
+    ],
+    [
+      "bb17",
+      "Royal Choma Sausages",
+      "Starters, Salads & Bar Bitings",
+      230,
+      10,
+      [
+        "Mild"
+      ],
+      "Sliced choma sausages fried with onions, soy & oyster dressing.",
+      false
+    ],
+    [
+      "bb18",
+      "Royal Fried Sausages",
+      "Starters, Salads & Bar Bitings",
+      330,
+      10,
+      [
+        "Mild"
+      ],
+      "Chicken, beef, or pork sausages fried with glazed onions, tomato sauce & oyster dressing.",
+      false
+    ],
+    [
+      "bb19",
+      "Honey Glazed Pork Spare Ribs",
+      "Starters, Salads & Bar Bitings",
+      745,
+      20,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Tender pork spare ribs glazed with honey, served with chips, roast/saut\u00e9ed potatoes, or ugali.",
+      false
+    ],
+    [
+      "mc1",
+      "Chicken Stroganoff",
+      "Mains: Chicken, Meat & Fish",
+      500,
+      18,
+      [
+        "Mild"
+      ],
+      "Boneless chicken strips in creamy mushroom, onion & bell pepper sauce with accompaniment.",
+      false
+    ],
+    [
+      "mc2",
+      "Chicken Stir Fry",
+      "Mains: Chicken, Meat & Fish",
+      640,
+      16,
+      [
+        "Mild"
+      ],
+      "Boneless chicken strips tossed with vegetables in tangy ginger-garlic, dark soy & oyster sauce.",
+      false
+    ],
+    [
+      "mc3",
+      "Chicken Schezwan",
+      "Mains: Chicken, Meat & Fish",
+      575,
+      16,
+      [
+        "Spicy"
+      ],
+      "Boneless chicken strips with capsicums, carrots & onions in fiery Schezwan sauce.",
+      false
+    ],
+    [
+      "mc4",
+      "Chicken Curry / Masala (Main)",
+      "Mains: Chicken, Meat & Fish",
+      690,
+      20,
+      [
+        "Spicy"
+      ],
+      "Spiced chicken masala curry served with vegetables & accompaniment of choice.",
+      false
+    ],
+    [
+      "mc5",
+      "Full Chicken Masala",
+      "Mains: Chicken, Meat & Fish",
+      1670,
+      28,
+      [
+        "Spicy"
+      ],
+      "Whole chicken simmered in rich masala gravy with vegetables & accompaniment.",
+      false
+    ],
+    [
+      "mc6",
+      "Pan Seared / Roasted / Dry Fry / Maryland / Schezwan Chicken (Full)",
+      "Mains: Chicken, Meat & Fish",
+      1320,
+      28,
+      [
+        "Gluten-Free"
+      ],
+      "Full chicken prepared to your style with ugali, chips, potatoes, or rice & vegetables.",
+      false
+    ],
+    [
+      "mc7",
+      "Pan Seared / Roasted / Dry Fry / Maryland / Schezwan Chicken (Half)",
+      "Mains: Chicken, Meat & Fish",
+      720,
+      22,
+      [
+        "Gluten-Free"
+      ],
+      "Half chicken prepared to your style with accompaniment of choice.",
+      false
+    ],
+    [
+      "mc8",
+      "Pan Seared / Roasted / Dry Fry / Maryland / Schezwan Chicken (Quarter)",
+      "Mains: Chicken, Meat & Fish",
+      575,
+      18,
+      [
+        "Gluten-Free"
+      ],
+      "Quarter chicken prepared to your style with accompaniment of choice.",
+      false
+    ],
+    [
+      "mc9",
+      "Royal Chicken (Full)",
+      "Mains: Chicken, Meat & Fish",
+      1500,
+      28,
+      [
+        "Gluten-Free"
+      ],
+      "Full chicken done to your taste with onions, tomatoes, capsicum & tomato sauce.",
+      false
+    ],
+    [
+      "mc10",
+      "Royal Chicken (Half)",
+      "Mains: Chicken, Meat & Fish",
+      800,
+      22,
+      [
+        "Gluten-Free"
+      ],
+      "Half chicken done to your taste with onions, tomatoes & capsicum.",
+      false
+    ],
+    [
+      "mc11",
+      "Kienyeji Chicken (Full)",
+      "Mains: Chicken, Meat & Fish",
+      1955,
+      35,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Full traditional free-range kienyeji chicken done to your likeness.",
+      false
+    ],
+    [
+      "mc12",
+      "Kienyeji Chicken (Half)",
+      "Mains: Chicken, Meat & Fish",
+      1035,
+      28,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Half traditional free-range kienyeji chicken done to your likeness.",
+      false
+    ],
+    [
+      "mc13",
+      "Molo Lamb Chops",
+      "Mains: Chicken, Meat & Fish",
+      920,
+      22,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Grilled Molo lamb chops to your liking served with mint sauce & accompaniment.",
+      false
+    ],
+    [
+      "mc14",
+      "Fillet Steak Kawaida",
+      "Mains: Chicken, Meat & Fish",
+      865,
+      20,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Grilled thin slices of beef fillet steak served with sauce & accompaniment of choice.",
+      false
+    ],
+    [
+      "mc15",
+      "Glazed Pork Chops",
+      "Mains: Chicken, Meat & Fish",
+      760,
+      20,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Grilled tender honey-glazed pork chops served with apple sauce & accompaniment.",
+      false
+    ],
+    [
+      "mc16",
+      "Prime Sirloin Steak",
+      "Mains: Chicken, Meat & Fish",
+      1035,
+      22,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Highland beef sirloin steak grilled to your taste with mushroom, pepper, apple, or mint sauce.",
+      false
+    ],
+    [
+      "mc17",
+      "Beef Stir Fry",
+      "Mains: Chicken, Meat & Fish",
+      550,
+      16,
+      [
+        "Mild"
+      ],
+      "Beef strips tossed with vegetables in tangy ginger-garlic, dark soy & oyster sauce.",
+      false
+    ],
+    [
+      "mc18",
+      "Mediterranean Fish",
+      "Mains: Chicken, Meat & Fish",
+      805,
+      18,
+      [
+        "Mild"
+      ],
+      "Deep-fried fish fillet cubes tossed with onions, green pepper & tomatoes in creamy sauce.",
+      false
+    ],
+    [
+      "mc19",
+      "Grilled Fillet of Nile Perch",
+      "Mains: Chicken, Meat & Fish",
+      750,
+      20,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Nile perch fillet grilled to doneness served with tartar sauce & accompaniment.",
+      false
+    ],
+    [
+      "mc20",
+      "Whole Lake Victoria Tilapia",
+      "Mains: Chicken, Meat & Fish",
+      760,
+      25,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Fresh Lake Victoria whole tilapia done to your taste with accompaniment.",
+      false
+    ],
+    [
+      "mc21",
+      "Classic / English Fish & Chips",
+      "Mains: Chicken, Meat & Fish",
+      805,
+      18,
+      [
+        "Mild"
+      ],
+      "Beer-battered fried Nile perch fillet with tartar sauce & accompaniment.",
+      false
+    ],
+    [
+      "pl1",
+      "Royal Full Platter",
+      "Platters, BBQ & Koroga Specials",
+      1840,
+      25,
+      [
+        "Spicy"
+      ],
+      "1/2 Chicken, 4 Choma Sausages, 2 Fish Bhajia, 4 Beef Samosas, Chips, Kachumbari & Chutney.",
+      false
+    ],
+    [
+      "pl2",
+      "Royal Four Ball Platter",
+      "Platters, BBQ & Koroga Specials",
+      1600,
+      22,
+      [
+        "Spicy"
+      ],
+      "1/4 Chicken, 2 Choma Sausages, Fish Bhajia, 4 Beef Samosas, Chips, Kachumbari & Chutney.",
+      false
+    ],
+    [
+      "pl3",
+      "Pork Kata Kata (1/2kg)",
+      "Platters, BBQ & Koroga Specials",
+      920,
+      22,
+      [
+        "Mild"
+      ],
+      "Dry-fry strips of pork fillet with onions & dhania in soy and oyster sauce.",
+      false
+    ],
+    [
+      "pl4",
+      "Pork Kata Kata (1kg)",
+      "Platters, BBQ & Koroga Specials",
+      1670,
+      28,
+      [
+        "Mild"
+      ],
+      "1kg dry-fry strips of pork fillet with onions, dhania & accompaniment.",
+      false
+    ],
+    [
+      "pl5",
+      "Beef Kata Kata (1/2kg)",
+      "Platters, BBQ & Koroga Specials",
+      1270,
+      22,
+      [
+        "Mild"
+      ],
+      "Dry-fry strips of beef fillet with onions & dhania in soy and oyster sauce.",
+      false
+    ],
+    [
+      "pl6",
+      "Beef Kata Kata (1kg)",
+      "Platters, BBQ & Koroga Specials",
+      2300,
+      28,
+      [
+        "Mild"
+      ],
+      "1kg dry-fry strips of beef fillet with onions, dhania & accompaniment.",
+      false
+    ],
+    [
+      "pl7",
+      "Mbuzi Choma (1/2kg)",
+      "Platters, BBQ & Koroga Specials",
+      635,
+      25,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Char-roasted goat served with kachumbari, ugali, chips, or saut\u00e9ed potatoes.",
+      false
+    ],
+    [
+      "pl8",
+      "Mbuzi Choma (1kg)",
+      "Platters, BBQ & Koroga Specials",
+      1265,
+      30,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "1kg char-roasted goat served with kachumbari & accompaniment.",
+      false
+    ],
+    [
+      "pl9",
+      "Chicken Choma (Full)",
+      "Platters, BBQ & Koroga Specials",
+      1495,
+      28,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Whole charcoal-roasted chicken served with kachumbari & accompaniment.",
+      false
+    ],
+    [
+      "pl10",
+      "Chicken Choma (1/2)",
+      "Platters, BBQ & Koroga Specials",
+      780,
+      22,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Half charcoal-roasted chicken served with kachumbari & accompaniment.",
+      false
+    ],
+    [
+      "pl11",
+      "Chicken Choma (1/4)",
+      "Platters, BBQ & Koroga Specials",
+      575,
+      18,
+      [
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Quarter charcoal-roasted chicken served with kachumbari & accompaniment.",
+      false
+    ],
+    [
+      "pl12",
+      "Koroga Whole Capon (plus Acc.)",
+      "Platters, BBQ & Koroga Specials",
+      2000,
+      35,
+      [
+        "Gluten-Free"
+      ],
+      "Whole capon prepared Koroga-style with traditional accompaniments.",
+      false
+    ],
+    [
+      "pl13",
+      "Koroga Road Runner (plus Acc.)",
+      "Platters, BBQ & Koroga Specials",
+      2500,
+      40,
+      [
+        "Gluten-Free"
+      ],
+      "Traditional free-range road runner chicken Koroga with accompaniments.",
+      false
+    ],
+    [
+      "pl14",
+      "Koroga Mutton Chops",
+      "Platters, BBQ & Koroga Specials",
+      2000,
+      35,
+      [
+        "Gluten-Free"
+      ],
+      "Tender mutton chops prepared Koroga-style with accompaniments.",
+      false
+    ],
+    [
+      "pl15",
+      "Koroga Kheema Matta (Peas)",
+      "Platters, BBQ & Koroga Specials",
+      2000,
+      30,
+      [
+        "Gluten-Free"
+      ],
+      "Minced mutton & green peas Koroga-style with accompaniments.",
+      false
+    ],
+    [
+      "in1",
+      "Butter Chicken",
+      "Indian Corner (Veg & Non-Veg)",
+      750,
+      20,
+      [
+        "Mild",
+        "Gluten-Free"
+      ],
+      "Char-grilled chicken simmered in creamy tomato & cashew butter gravy, served with rice/naan/roti.",
+      true
+    ],
+    [
+      "in2",
+      "Chicken Tikka (Breast / Leg)",
+      "Indian Corner (Veg & Non-Veg)",
+      750,
+      20,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Marinated tandoori-roasted chicken breast or leg with vegetables & accompaniment.",
+      false
+    ],
+    [
+      "in3",
+      "Chicken Masala / Curry",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      20,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Spiced Indian chicken curry served with rice, naan, or roti.",
+      false
+    ],
+    [
+      "in4",
+      "Chicken Pilau",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      20,
+      [
+        "Mild",
+        "Gluten-Free"
+      ],
+      "Aromatic spiced basmati chicken pilau.",
+      false
+    ],
+    [
+      "in5",
+      "Mutton Curry",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      22,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Slow-simmered traditional Indian mutton curry.",
+      false
+    ],
+    [
+      "in6",
+      "Kheema Matta (Peas)",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      20,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Spiced minced mutton cooked with green peas.",
+      false
+    ],
+    [
+      "in7",
+      "Mutton Korma",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      22,
+      [
+        "Mild",
+        "Gluten-Free"
+      ],
+      "Rich aromatic mutton korma curry.",
+      true
+    ],
+    [
+      "in8",
+      "Fish Masala",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      20,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Fresh fish fillet simmered in spiced Indian masala gravy.",
+      false
+    ],
+    [
+      "in9",
+      "Tower Fish Masala",
+      "Indian Corner (Veg & Non-Veg)",
+      700,
+      20,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Signature Tower Fish Masala served with rice, naan, or roti.",
+      false
+    ],
+    [
+      "in10",
+      "Mixed Veg Curry",
+      "Indian Corner (Veg & Non-Veg)",
+      600,
+      16,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Seasonal garden vegetables in spiced curry sauce.",
+      false
+    ],
+    [
+      "in11",
+      "Aloo Veg Curry",
+      "Indian Corner (Veg & Non-Veg)",
+      650,
+      16,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Potatoes and seasonal vegetables cooked in Indian spices.",
+      false
+    ],
+    [
+      "in12",
+      "Daal Makai",
+      "Indian Corner (Veg & Non-Veg)",
+      600,
+      16,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Creamy slow-cooked spiced lentils.",
+      false
+    ],
+    [
+      "in13",
+      "Paneer Masala",
+      "Indian Corner (Veg & Non-Veg)",
+      650,
+      18,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Cottage cheese cubes simmered in rich tomato-cashew masala.",
+      true
+    ],
+    [
+      "in14",
+      "Paneer Makhani",
+      "Indian Corner (Veg & Non-Veg)",
+      650,
+      18,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Cottage cheese in velvety butter-tomato makhani sauce.",
+      true
+    ],
+    [
+      "in15",
+      "Chilly Chicken",
+      "Indian Corner (Veg & Non-Veg)",
+      550,
+      15,
+      [
+        "Spicy"
+      ],
+      "Crispy chicken tossed in spicy chili-garlic Indo-Chinese sauce.",
+      false
+    ],
+    [
+      "in16",
+      "Chilly Paneer",
+      "Indian Corner (Veg & Non-Veg)",
+      450,
+      15,
+      [
+        "Vegetarian",
+        "Spicy"
+      ],
+      "Crispy paneer cubes tossed in chili-garlic sauce.",
+      false
+    ],
+    [
+      "in17",
+      "Mutton Kebab",
+      "Indian Corner (Veg & Non-Veg)",
+      400,
+      15,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Spiced minced mutton skewers grilled to perfection.",
+      false
+    ],
+    [
+      "in18",
+      "Tandoori Chicken Wings",
+      "Indian Corner (Veg & Non-Veg)",
+      550,
+      16,
+      [
+        "Spicy",
+        "Gluten-Free"
+      ],
+      "Smoky tandoori-marinated chicken wings.",
+      false
+    ],
+    [
+      "in19",
+      "Mutton Samosa (2 pcs)",
+      "Indian Corner (Veg & Non-Veg)",
+      100,
+      8,
+      [
+        "Mild"
+      ],
+      "Pair of spiced mutton samosas.",
+      false
+    ],
+    [
+      "in20",
+      "Chicken Samosa (2 pcs)",
+      "Indian Corner (Veg & Non-Veg)",
+      100,
+      8,
+      [
+        "Mild"
+      ],
+      "Pair of spiced chicken samosas.",
+      false
+    ],
+    [
+      "in21",
+      "Paneer Samosa (2 pcs)",
+      "Indian Corner (Veg & Non-Veg)",
+      100,
+      8,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Pair of spiced paneer samosas.",
+      false
+    ],
+    [
+      "pb1",
+      "Margherita Pizza",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      690,
+      16,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Tomato concasse topped with mozzarella cheese, black olives & oregano baked in oven.",
+      false
+    ],
+    [
+      "pb2",
+      "Hawaiian Pizza",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      860,
+      18,
+      [
+        "Mild"
+      ],
+      "Chicken/bacon, tomato concasse & pineapple topped with mozzarella cheese & oregano.",
+      false
+    ],
+    [
+      "pb3",
+      "Mexican Pizza",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      800,
+      18,
+      [
+        "Spicy"
+      ],
+      "Minced meat, tomato concasse, bell peppers, chilies & mozzarella baked in oven.",
+      false
+    ],
+    [
+      "pb4",
+      "Meaty / Fiesta Pizza",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      880,
+      18,
+      [
+        "Mild"
+      ],
+      "Beef, ham, chicken, tomato concasse & fresh basil topped with mozzarella cheese.",
+      false
+    ],
+    [
+      "pb5",
+      "Indiana Pizza",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      750,
+      18,
+      [
+        "Vegetarian",
+        "Spicy"
+      ],
+      "Tomato concasse, mozzarella, black olives, mushroom, chilis & oregano.",
+      false
+    ],
+    [
+      "pb6",
+      "House Burger (Chicken / Beef / Veg)",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      400,
+      16,
+      [
+        "Mild"
+      ],
+      "Grilled patty of choice on toasted bun with lettuce & tomatoes, served with fries & salad.",
+      false
+    ],
+    [
+      "pb7",
+      "Royal Burger",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      805,
+      18,
+      [
+        "Mild"
+      ],
+      "Grilled patty topped with crispy bacon & melted cheese, served with fries & salad.",
+      false
+    ],
+    [
+      "pb8",
+      "Club Sandwich (Panini + Fries)",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      460,
+      14,
+      [
+        "Mild"
+      ],
+      "Boneless chicken, grilled beef, cheese & eggs with tomato, lettuce & mayo in panini bread + fries.",
+      false
+    ],
+    [
+      "pb9",
+      "Chicken, Ham, Cheese & Tomato Panini",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      400,
+      12,
+      [
+        "Mild"
+      ],
+      "Panini sandwich grilled to your likeness, served with French fries & salad.",
+      false
+    ],
+    [
+      "pb10",
+      "Pasta Carbonara (Spaghetti / Penne)",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      550,
+      15,
+      [
+        "Mild"
+      ],
+      "Spaghetti or penne tossed in egg yolks, cheese, smoked bacon & cream.",
+      false
+    ],
+    [
+      "pb11",
+      "Pasta Arrabiatta (Spaghetti / Penne)",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      450,
+      14,
+      [
+        "Vegetarian",
+        "Spicy"
+      ],
+      "Spaghetti or penne tossed in fiery chili tomato sauce.",
+      false
+    ],
+    [
+      "pb12",
+      "Pasta Bolognaise (Spaghetti / Penne)",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      550,
+      15,
+      [
+        "Mild"
+      ],
+      "Spaghetti or penne tossed in rich meaty Bolognaise sauce.",
+      false
+    ],
+    [
+      "pb13",
+      "Vegetable Stir Fry",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      575,
+      14,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Seasonal vegetables cooked in tangy ginger-garlic, soy & oyster sauce.",
+      false
+    ],
+    [
+      "pb14",
+      "Vegetable Chow Mein",
+      "Pizzas, Burgers, Sandwiches & Pasta",
+      575,
+      15,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Chinese noodles and crisp vegetables wok-tossed to perfection.",
+      false
+    ],
+    [
+      "ac1",
+      "Potatoes (Chips / Saut\u00e9e / Mashed / Roast)",
+      "Accompaniments & Sweet Treats",
+      135,
+      10,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Choice of chips, saut\u00e9ed, mashed, or roast potatoes.",
+      false
+    ],
+    [
+      "ac2",
+      "Potato Wedges",
+      "Accompaniments & Sweet Treats",
+      135,
+      10,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Golden seasoned potato wedges.",
+      false
+    ],
+    [
+      "ac3",
+      "Steamed Rice / Naan / Roti",
+      "Accompaniments & Sweet Treats",
+      135,
+      8,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Choice of steamed basmati rice, naan, or tandoori roti.",
+      false
+    ],
+    [
+      "ac4",
+      "Ugali",
+      "Accompaniments & Sweet Treats",
+      70,
+      8,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Traditional Kenyan white ugali.",
+      false
+    ],
+    [
+      "ac5",
+      "Chapati",
+      "Accompaniments & Sweet Treats",
+      100,
+      8,
+      [
+        "Vegetarian",
+        "Mild"
+      ],
+      "Soft layered Kenyan chapati.",
+      false
+    ],
+    [
+      "ac6",
+      "Vegetables (Spinach / Cabbage)",
+      "Accompaniments & Sweet Treats",
+      100,
+      8,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Saut\u00e9ed garden spinach or cabbage.",
+      false
+    ],
+    [
+      "ac7",
+      "Mixed Vegetable Side",
+      "Accompaniments & Sweet Treats",
+      200,
+      8,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Steamed and saut\u00e9ed seasonal mixed vegetables.",
+      false
+    ],
+    [
+      "ac8",
+      "Fruit Salad / Cuts",
+      "Accompaniments & Sweet Treats",
+      225,
+      6,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Diced or sliced seasonal mixed fruits.",
+      false
+    ],
+    [
+      "ac9",
+      "Ice Cream Delights",
+      "Accompaniments & Sweet Treats",
+      150,
+      5,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Three scoops of your favorite ice cream topped with chocolate sauce.",
+      false
+    ],
+    [
+      "ac10",
+      "Banana Split",
+      "Accompaniments & Sweet Treats",
+      300,
+      6,
+      [
+        "Vegetarian",
+        "Gluten-Free",
+        "Mild"
+      ],
+      "Hard ripe banana split in half, topped with ice cream & chocolate sauce.",
+      false
+    ]
+  ],
+  "deals": [
+    {
+      "id": "deal-fourball",
+      "name": "Royal Four Ball Platter Special",
+      "description": "1/4 Chicken, 2 Choma Sausages, Fish Bhajia, 4 Beef Samosas, Chips, Kachumbari & Chutney plus 4 Fresh 500ml Juices.",
+      "price": 2000,
+      "was": 2200,
+      "serves": 4,
+      "options": [
+        {
+          "key": "Juice Selection (4x 500ml)",
+          "choices": [
+            "Fresh Passion",
+            "Mango",
+            "Pineapple Mint",
+            "Mixed Tropical"
+          ]
+        },
+        {
+          "key": "Chicken Style",
+          "choices": [
+            "Choma",
+            "Dry Fry",
+            "Poussin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deal-koroga",
+      "name": "Weekend Koroga & Choma Group Package",
+      "description": "Your choice of Koroga Whole Capon or Mutton Chops paired with 1/2kg Mbuzi Choma, Kachumbari & Ugali/Chips. Serves 4-6.",
+      "price": 2450,
+      "was": 2770,
+      "serves": 5,
+      "options": [
+        {
+          "key": "Koroga Main",
+          "choices": [
+            "Koroga Whole Capon",
+            "Koroga Mutton Chops",
+            "Koroga Kheema Matta"
+          ]
+        },
+        {
+          "key": "Accompaniment",
+          "choices": [
+            "Ugali & Kachumbari",
+            "Saut\u00e9ed Potatoes & Greens",
+            "Chips & Chapati"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deal-birthday",
+      "name": "Birthday Celebration Package",
+      "description": "Celebration cake, welcome juices/dawas, and 2x Royal Full Platters for 6 guests.",
+      "price": 5500,
+      "was": 6400,
+      "serves": 6,
+      "options": [
+        {
+          "key": "Cake",
+          "choices": [
+            "Chocolate",
+            "Vanilla",
+            "Red Velvet"
+          ]
+        },
+        {
+          "key": "Welcome Drinks",
+          "choices": [
+            "Fresh Passion & Mint",
+            "Hot/Iced Kenyan Dawa"
+          ]
+        },
+        {
+          "key": "Message",
+          "text": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+import type { Config } from 'tailwindcss'
+
+const config: Config = {
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        navy: '#0B2D5B',
+        'navy-dark': '#071F40',
+        gold: '#C8A24B',
+        cream: '#FAF9F6',
+        ivory: '#FFFFFF',
+        ink: '#101C2E',
+      },
+      fontFamily: {
+        display: ['var(--font-display)', 'serif'],
+        body: ['var(--font-body)', 'sans-serif'],
+      },
+    },
+  },
+  plugins: [],
+}
+
+export default config
