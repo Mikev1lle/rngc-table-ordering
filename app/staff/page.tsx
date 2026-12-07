@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Lock, LogOut, Radio, Search, ShieldAlert, Trash2, X } from 'lucide-react'
 import TopBar from '@/components/TopBar'
+import QrPrintTab from '@/components/QrPrintTab'
 import RngcLogo from '@/components/RngcLogo'
 import { clearAllOrders, listOrders, subscribe, setStatus, live } from '@/lib/orders'
 import type { Order } from '@/lib/orders'
@@ -41,7 +42,7 @@ export default function Staff() {
   const [loginErr, setLoginErr] = useState('')
   const [loginBusy, setLoginBusy] = useState(false)
 
-  const [tab, setTab] = useState<'orders' | 'stock'>('orders')
+  const [tab, setTab] = useState<'orders' | 'stock' | 'qr'>('orders')
   const [orders, setOrders] = useState<Order[]>([])
   const [areaFilter, setAreaFilter] = useState('All Areas')
   const [fresh, setFresh] = useState<string[]>([])
@@ -215,9 +216,9 @@ export default function Staff() {
 
   return (
     <div className="min-h-screen">
-      <TopBar staff />
+      <div className="print:hidden"><TopBar staff /></div>
       <main className="mx-auto max-w-5xl p-4">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-navy/15 pb-3">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-navy/15 pb-3 print:hidden">
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setTab('orders')}
@@ -238,6 +239,16 @@ export default function Staff() {
               }`}
             >
               Menu Stock {soldOutCount > 0 ? `(${soldOutCount} Sold Out)` : ''}
+            </button>
+            <button
+              onClick={() => setTab('qr')}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                tab === 'qr'
+                  ? 'bg-navy text-gold shadow-sm'
+                  : 'border border-navy/25 bg-ivory text-ink'
+              }`}
+            >
+              QR Codes
             </button>
           </div>
 
@@ -364,6 +375,8 @@ export default function Staff() {
               </section>
             ))}
           </>
+        ) : tab === 'qr' ? (
+          <QrPrintTab />
         ) : (
           <section>
             <div className="mb-4 flex flex-wrap items-center gap-3">

@@ -1,36 +1,28 @@
-# Royal Nairobi Golf Club — Smart QR Table Ordering & Kitchen Dispatch
+# Royal Nairobi Golf Club: QR table ordering
 
-A mobile-first **Next.js (App Router)**, **Supabase Realtime**, and **Paystack (KES)** web application built to replace static PDF menus with instant QR-code table ordering, live kitchen dispatch, and real-time menu stock control.
+Next.js (App Router) + Tailwind + Lucide + Supabase Realtime + Paystack (M-Pesa and Card, KES).
 
-## Live Demo
-- **Diner Menu (Clubhouse Table 6):** https://rngc-table-ordering.vercel.app/menu?table=6
-- **Diner Menu (Poolside #3):** https://rngc-table-ordering.vercel.app/menu?area=poolside&table=3
-- **Diner Menu (Café Side #2):** https://rngc-table-ordering.vercel.app/menu?area=cafe&table=2
-- **Staff / Kitchen Dispatch Console:** https://rngc-table-ordering.vercel.app/staff
-- **Demo Member Login:** Member `#1682` | Name `Andrew` | PIN `1234`
+## Run it now (no keys needed)
+    npm install
+    npm run dev
+Open http://localhost:3000/menu?table=6 and, in a second tab, http://localhost:3000/staff.
+Without keys the app uses built-in demo data, simulates the payment, and syncs orders between tabs in the same browser.
+Demo member: number 1682, name Andrew, PIN 1234.
 
-## Screenshots
-<img width="1917" height="1032" alt="Screenshot 2026-12-06 000825" src="https://github.com/user-attachments/assets/096054ef-c55b-4bb5-984a-4037c2370575" />
-<img width="1917" height="1027" alt="Screenshot 2026-12-06 000619" src="https://github.com/user-attachments/assets/282f1a7a-9941-4adc-995b-ad473448af5b" />
-<img width="828" height="1792" alt="image" src="https://github.com/user-attachments/assets/85c1db4c-c812-44a1-a83b-76679af377fe" />
-<img width="828" height="1792" alt="image" src="https://github.com/user-attachments/assets/29ed675b-ccb4-428b-93e6-19104f2f1d49" />
+## 1. Supabase
+1. Create a project at supabase.com.
+2. SQL Editor > New query > paste supabase/schema.sql > Run. This creates the tables, seed data, the member check function and turns on Realtime for orders.
+3. Project Settings > API: copy the Project URL and the anon public key into .env.local as NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.
 
-## Key Features & Engineering Highlights
-- **Multi-Area QR Routing:** Reads `?area=` and `?table=` URL parameters for Clubhouse (`#1–20`), Poolside (`#1–12`), and Café Side (`#1–10`) seating.
-- **Complete 159-Item À La Carte Menu & Deals:** Searchable, categorized catalog with spice/side customization and curated group packages.
-- **Zero-Cost AI Table Concierge (`lib/concierge.ts`):** Parses natural-language group budgets (e.g., *"4 guys, chicken, bites and juices under KES 3,000"*) and answers dietary/allergen questions strictly from live in-stock menu items.
-- **Real-Time Kitchen & Stock Sync (Supabase Realtime):** Paid orders stream via WebSockets (`postgres_changes`) to `/staff` with an audio chime, while staff can toggle items `In Stock` / `Sold Out` in real time across all active diner phones.
-- **Row Level Security & RPC Member Verification:** `members` table has zero public `SELECT` policies; verification runs inside a `SECURITY DEFINER` Postgres function (`verify_member`) that never exposes PINs.
-- **Graceful Demo Fallback:** Runs out of the box on `lib/seed.json` and `localStorage` when environment keys are absent.
+## 2. Paystack (test mode)
+1. Create a Paystack account, enable Kenya (KES) and M-Pesa, and stay in Test Mode.
+2. Settings > API Keys: copy the test public key to NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY and the test secret key to PAYSTACK_SECRET_KEY.
+3. Copy .env.example to .env.local and restart npm run dev.
 
-## Tech Stack
-- **Frontend:** Next.js 14 (App Router), React, TypeScript, Tailwind CSS, Lucide Icons
-- **Database & Realtime:** Supabase (PostgreSQL, Row Level Security, Realtime WebSockets)
-- **Payments:** Paystack Checkout (KES M-Pesa & Card) + `/api/paystack/verify`
-- **Hosting:** Vercel
+## 3. Deploy to Vercel
+1. Push this folder to GitHub, then Add New Project on vercel.com and import it.
+2. Add the four variables from .env.example under Settings > Environment Variables.
+3. Deploy. Generate one QR code per table that points to https://YOUR-APP.vercel.app/menu?table=N.
 
-## Production Security Roadmap
-Before full live clubhouse rollout:
-- Restrict `orders` `SELECT`/`UPDATE` RLS policies and `/staff` to authenticated staff accounts.
-- Hash member PINs using `pgcrypto` (`crypt`) and add rate-limiting on `verify_member`.
-- Recalculate cart totals server-side and add Paystack `x-paystack-signature` HMAC SHA-512 webhooks.
+## Before going live
+Lock down the orders policies and /staff behind staff sign-in, move member PINs to hashed values, and switch Paystack to live keys.
