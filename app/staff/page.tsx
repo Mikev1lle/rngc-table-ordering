@@ -325,7 +325,7 @@ export default function Staff() {
                         </b>
                         <span>{o.member_no ? `Member #${o.member_no}` : 'Guest'}</span>
                         <span>
-                          {o.method === 'member_account' ? 'Member card' : 'M-Pesa / Card'}
+                          {o.method === 'member_account' ? 'Member card' : 'M-Pesa'}
                         </span>
                         <span className="ml-auto">
                           {new Date(o.created_at).toLocaleTimeString('en-KE', {

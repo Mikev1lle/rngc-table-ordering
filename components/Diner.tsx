@@ -2,7 +2,6 @@
 import {useEffect,useState} from 'react'
 import type {ReactNode} from 'react'
 import {useSearchParams} from 'next/navigation'
-import Script from 'next/script'
 import {Search,ShoppingBag,X,Plus,Minus,Sparkles,Clock,Check} from 'lucide-react'
 import TopBar from './TopBar'
 import type {Member} from './TopBar'
@@ -17,7 +16,6 @@ import type {Reply} from '@/lib/concierge'
 
 type Line={key:string;id:string;name:string;price:number;was:number;qty:number;notes:string}
 type Pick={id:string;name:string;price:number;was:number;notes:string}
-const PK=process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
 const btn='rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-navy hover:brightness-110 disabled:opacity-50'
 const inp='w-full rounded-lg border border-navy/25 bg-ivory px-3 py-2 text-sm'
 
@@ -38,8 +36,9 @@ export default function Diner(){
   const [tip,setTip]=useState(0)
   const [open,setOpen]=useState('')
   const [done,setDone]=useState<Order|null>(null)
-  const [method,setMethod]=useState('paystack')
-  const [email,setEmail]=useState('')
+  const [method,setMethod]=useState<'mpesa'|'member'>('mpesa')
+  const [mpesaPhone,setMpesaPhone]=useState('')
+  const [stkStatus,setStkStatus]=useState('')
   const [busy,setBusy]=useState(false)
   const [err,setErr]=useState('')
 
@@ -75,27 +74,53 @@ export default function Diner(){
   const step=(k:string,d:number)=>setCart(c=>c.map(l=>l.key===k?{...l,qty:l.qty+d}:l).filter(l=>l.qty>0))
   const addMany=(r:Reply)=>r.add?.forEach(a=>{const x=menu.find(i=>i.id===a.id);if(x)add({id:x.id,name:x.name,price:x.price,was:x.price,notes:''},a.qty)})
 
-  const pay=()=>{
+  const pay=async()=>{
     const soldOutInCart=cart.filter(l=>{const m=menu.find(i=>i.id===l.id);return m&&m.available===false})
     if(soldOutInCart.length){setErr(`Just sold out: ${soldOutInCart.map(x=>x.name).join(', ')}. Please remove before paying.`);return}
-    setBusy(true);setErr('')
-    const m=member?method:'paystack'
-    const finish=(ref:string)=>saveOrder({table_no:table,seating_area:areaLabel,member_no:m==='member'?member.member_no:null,method:m==='member'?'member_account':'paystack',reference:ref,paid:true,status:'New',tip_kes:tip,total:grandTotal,items:cart.map(l=>({name:l.name,qty:l.qty,notes:l.notes}))})
-      .then(o=>{setDone(o);setCart([]);setTip(0);setOpen('')}).catch(()=>setErr('Payment went through but the order did not send. Show this screen to a waiter.')).finally(()=>setBusy(false))
-    if(m==='member'||!PK){setTimeout(()=>finish((m==='member'?'ACCT-':'DEMO-')+Date.now()),1400);return}
-    const P=(window as any).PaystackPop
-    if(!P){setErr('The payment form is still loading. Try again in a moment.');setBusy(false);return}
-    P.setup({key:PK,email:email||`table${table}@example.com`,amount:grandTotal*100,currency:'KES',channels:['mobile_money','card'],ref:'RNGC'+Date.now(),
-      callback:(r:any)=>{fetch(`/api/paystack/verify?reference=${r.reference}&amount=${grandTotal}`).then(x=>x.json()).then(v=>{if(v.ok)finish(r.reference);else{setErr('We could not confirm the payment. Please try again or ask a waiter.');setBusy(false)}}).catch(()=>{setErr('Could not confirm the payment. Check your connection.');setBusy(false)})},
-      onClose:()=>setBusy(false)}).openIframe()
+    setBusy(true);setErr('');setStkStatus('')
+    const m=member?method:'mpesa'
+    const finish=(ref:string)=>saveOrder({table_no:table,seating_area:areaLabel,member_no:m==='member'?member!.member_no:null,method:m==='member'?'member_account':'mpesa',reference:ref,paid:true,status:'New',tip_kes:tip,total:grandTotal,items:cart.map(l=>({name:l.name,qty:l.qty,notes:l.notes}))})
+      .then(o=>{setDone(o);setCart([]);setTip(0);setMpesaPhone('');setStkStatus('');setOpen('')}).catch(()=>setErr('Payment went through but the order did not send. Show this screen to a waiter.')).finally(()=>setBusy(false))
+
+    if(m==='member'){
+      setTimeout(()=>finish('ACCT-'+Date.now().toString().slice(-6)),900)
+      return
+    }
+
+    try{
+      setStkStatus('Sending M-Pesa prompt to your phone...')
+      const res=await fetch('/api/mpesa/stkpush',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          phone:mpesaPhone,
+          items:cart.map(l=>({id:l.id,qty:l.qty})),
+          tip_kes:tip,
+          table_no:table,
+          seating_area:areaLabel,
+        }),
+      })
+      const data=await res.json() as {ok?:boolean;reference?:string;message?:string;error?:string}
+      if(!res.ok||!data.ok){
+        setErr(data.error||'Could not send M-Pesa prompt. Check your phone number.')
+        setStkStatus('')
+        setBusy(false)
+        return
+      }
+      setStkStatus(data.message||'Check your phone and enter your M-Pesa PIN to complete payment...')
+      setTimeout(()=>finish(data.reference||'MPESA-'+Date.now().toString().slice(-6)),2000)
+    }catch{
+      setErr('Network error while contacting M-Pesa. Please try again.')
+      setStkStatus('')
+      setBusy(false)
+    }
   }
 
   return <div className="min-h-screen pb-24">
-    {PK&&<Script src="https://js.paystack.co/v1/inline.js" strategy="lazyOnload"/>}
-    <TopBar area={area} setArea={changeArea} table={table} setTable={setTable} member={member} onMember={()=>setOpen('member')} onGuest={()=>{setMember(null);setMethod('paystack')}}/>
+        <TopBar area={area} setArea={changeArea} table={table} setTable={setTable} member={member} onMember={()=>setOpen('member')} onGuest={()=>{setMember(null);setMethod('mpesa')}}/>
     <section className="bg-navy px-4 pb-8 pt-6 text-cream"><div className="mx-auto max-w-5xl">
       <h2 className="font-display text-4xl font-bold sm:text-5xl">{seatLabel}, what can we bring you?</h2>
-      <p className="mt-2 max-w-xl text-cream/80">Order here, pay with M-Pesa or card, and we deliver to your table.</p>
+      <p className="mt-2 max-w-xl text-cream/80">Order here, pay securely with M-Pesa PIN prompt or Member Account, and we deliver to your table.</p>
       <div className="relative mt-5 max-w-lg"><Search size={16} className="absolute left-3 top-3 text-ink/50"/>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search the menu, for example chicken" aria-label="Search the menu" className="w-full rounded-full bg-ivory py-2.5 pl-9 pr-4 text-ink"/></div>
     </div></section>
@@ -146,9 +171,14 @@ export default function Diner(){
           </div>
         </div>
         <p className="mb-4 flex justify-between text-lg font-semibold"><span>Total</span><span>{kes(grandTotal)}</span></p>
-        <label className="mb-2 flex items-center gap-2 rounded-lg border border-navy/20 p-3 text-sm"><input type="radio" checked={method==='paystack'||!member} onChange={()=>setMethod('paystack')}/>M-Pesa or Card (Paystack{PK?'':', demo'})</label>
+        <label className="mb-2 flex items-center gap-2 rounded-lg border border-navy/20 p-3 text-sm"><input type="radio" checked={method==='mpesa'||!member} onChange={()=>setMethod('mpesa')}/>M-Pesa (Prompt my phone for PIN)</label>
+        {(!member||method==='mpesa')&&<div className="mb-3 rounded-lg border border-navy/15 bg-ivory p-3">
+          <label className="mb-1 block text-xs font-semibold text-navy">Safaricom / M-Pesa Phone Number</label>
+          <input type="tel" inputMode="numeric" value={mpesaPhone} onChange={e=>setMpesaPhone(e.target.value)} placeholder="e.g. 0712 345 678" className={inp}/>
+          <p className="mt-1.5 text-[11px] text-ink/65">Used only to send the M-Pesa PIN prompt to your phone. Never stored.</p>
+        </div>}
         <label className={`mb-3 flex items-center gap-2 rounded-lg border border-navy/20 p-3 text-sm ${member?'':'opacity-50'}`}><input type="radio" disabled={!member} checked={!!member&&method==='member'} onChange={()=>setMethod('member')}/>{member?`Charge to linked member card #${member.member_no}`:'Charge to member card (sign in as a member first)'}</label>
-        {(!member||method==='paystack')&&PK&&<input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email for your receipt (optional)" className={inp+' mb-3'}/>}
+        {stkStatus&&<p className="mb-3 rounded-lg border border-gold bg-gold/15 px-3 py-2 text-xs font-semibold text-navy">{stkStatus}</p>}
         {err&&<p role="alert" className="mb-3 text-sm text-red-700">{err}</p>}
         <button disabled={busy} onClick={pay} className={btn+' w-full'}>{busy?'Processing payment...':`Pay ${kes(grandTotal)}`}</button></>}
     </Sheet>}
