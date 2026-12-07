@@ -61,7 +61,12 @@ export async function listOrders(): Promise<Order[]> {
 
 export async function setStatus(id: string, status: string) {
   if (supabase) {
-    await supabase.from('orders').update({ status }).eq('id', id)
+    const res = await fetch('/api/staff/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status }),
+    })
+    if (!res.ok) throw new Error('Unauthorized or failed')
     return
   }
   localStorage.setItem(
@@ -110,14 +115,15 @@ export function subscribeOrder(orderId: string, onUpdate: (o: Order) => void) {
   return () => window.removeEventListener('storage', h)
 }
 
-export async function clearAllOrders(): Promise<void> {
-  if (supabase) {
-    const { error } = await supabase
-      .from('orders')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000')
-    if (error) throw error
-    return
+export async function clearAllOrders(password: string): Promise<void> {
+  const res = await fetch('/api/staff/orders', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  })
+  const j = (await res.json()) as { ok?: boolean; error?: string; mode?: string }
+  if (!res.ok || !j.ok) throw new Error(j.error || 'Failed to clear orders')
+  if (!supabase || j.mode === 'demo') {
+    localStorage.setItem(KEY, '[]')
   }
-  localStorage.setItem(KEY, '[]')
 }

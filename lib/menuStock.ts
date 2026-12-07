@@ -32,11 +32,12 @@ export async function fetchMenu(): Promise<Item[]> {
 
 export async function setItemAvailable(id: string, available: boolean): Promise<void> {
   if (supabase) {
-    const { error } = await supabase
-      .from('menu_items')
-      .update({ available })
-      .eq('id', id)
-    if (!error) return
+    const res = await fetch('/api/staff/stock', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, available }),
+    })
+    if (res.ok) return
   }
   const current = new Set(readSoldOutIds())
   if (available) {

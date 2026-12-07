@@ -12,7 +12,6 @@ import { kes } from '@/lib/data'
 
 const STEPS = ['Preparing', 'Out for Delivery', 'Served']
 const AREAS = ['All Areas', 'Clubhouse', 'Poolside', 'Café Side']
-const SESSION_KEY = 'rngc-staff-authed'
 
 const beep = () => {
   try {
@@ -58,10 +57,13 @@ export default function Staff() {
   const [clearBusy, setClearBusy] = useState(false)
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === '1') setAuthed(true)
-    } catch {}
-    setCheckingSession(false)
+    fetch('/api/staff/auth')
+      .then((r) => r.json())
+      .then((d: { ok?: boolean }) => {
+        if (d.ok) setAuthed(true)
+      })
+      .catch(() => {})
+      .finally(() => setCheckingSession(false))
   }, [])
 
   const loadOrders = async () => {
@@ -101,7 +103,6 @@ export default function Staff() {
     try {
       const ok = await verifyStaffPassword(loginPw)
       if (ok) {
-        sessionStorage.setItem(SESSION_KEY, '1')
         setAuthed(true)
         setLoginPw('')
       } else {
@@ -114,8 +115,8 @@ export default function Staff() {
     }
   }
 
-  const handleLogout = () => {
-    sessionStorage.removeItem(SESSION_KEY)
+  const handleLogout = async () => {
+    await fetch('/api/staff/auth', { method: 'DELETE' }).catch(() => {})
     setAuthed(false)
     seen.current = null
   }
@@ -125,13 +126,7 @@ export default function Staff() {
     setClearBusy(true)
     setClearErr('')
     try {
-      const ok = await verifyStaffPassword(clearPw)
-      if (!ok) {
-        setClearErr('Incorrect password. Order list was NOT cleared.')
-        setClearBusy(false)
-        return
-      }
-      await clearAllOrders()
+      await clearAllOrders(clearPw)
       setOrders([])
       seen.current = new Set()
       setClearModalOpen(false)

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { checkRateLimit, getClientIp } from '@/lib/rateLimit'
 import seed from '@/lib/seed.json'
 
 function normalizeKenyanPhone(raw: string): string | null {
@@ -40,6 +41,15 @@ function verifyServerTotal(
 }
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req)
+  const limit = checkRateLimit(`mpesa-stk:${ip}`, 6, 60 * 1000) // max 6 prompts/min per IP
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: `Too many payment requests. Wait ${limit.retryAfterSec}s.` },
+      { status: 429 }
+    )
+  }
+
   try {
     const body = (await req.json()) as {
       phone?: string
@@ -47,6 +57,10 @@ export async function POST(req: Request) {
       tip_kes?: number
       table_no?: number
       seating_area?: string
+      _hp?: string
+    }
+    if (body._hp) {
+      return NextResponse.json({ ok: false, error: 'Blocked.' }, { status: 400 })
     }
 
     const phone = normalizeKenyanPhone(body.phone || '')
