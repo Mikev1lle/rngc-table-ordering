@@ -246,3 +246,19 @@ insert into deals(id,name,description,price,was,serves,options) values ('deal-bi
 
 -- Demo Member
 insert into members(member_no,name,pin,card_last4) values ('1682','Andrew','1234','4417') on conflict (member_no) do nothing;
+
+-- Waiter Call Pings
+create table if not exists waiter_calls(
+  id uuid primary key default gen_random_uuid(),
+  seating_area text not null default 'Clubhouse',
+  table_no int not null,
+  note text default 'Assistance requested',
+  resolved boolean not null default false,
+  created_at timestamptz default now()
+);
+alter table waiter_calls enable row level security;
+create policy "waiter_calls select" on waiter_calls for select using (true);
+create policy "waiter_calls insert" on waiter_calls for insert with check (true);
+create policy "waiter_calls update" on waiter_calls for update using (true);
+grant select, insert, update on public.waiter_calls to anon, authenticated;
+alter publication supabase_realtime add table waiter_calls;

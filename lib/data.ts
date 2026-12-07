@@ -74,3 +74,18 @@ export function formatSeat(area: AreaId, num: number): string {
   const a = SEATING_AREAS[area]
   return area === 'clubhouse' ? `Clubhouse • Table ${num}` : `${a.label} #${num}`
 }
+
+export const BAR_CATS = new Set([
+  'Barista, Teas & Coffees',
+  'Fresh Juices, Shakes & Smoothies',
+])
+
+const DRINK_NAMES = new Set(
+  MENU.filter((m) => BAR_CATS.has(m.category)).map((m) => m.name.toLowerCase())
+)
+
+export function isDrinkName(name: string): boolean {
+  const n = name.toLowerCase()
+  if (DRINK_NAMES.has(n)) return true
+  return /juice|smoothie|milkshake|tea|coffee|cappuccino|latte|mocha|dawa|milk/.test(n)
+}

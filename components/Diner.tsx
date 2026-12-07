@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react'
 import type {ReactNode} from 'react'
 import {useSearchParams} from 'next/navigation'
-import {Search,ShoppingBag,X,Plus,Minus,Sparkles,Clock,Check} from 'lucide-react'
+import {Search,ShoppingBag,X,Plus,Minus,Sparkles,Clock,Check,BellRing} from 'lucide-react'
 import TopBar from './TopBar'
 import type {Member} from './TopBar'
 import {MENU,DEALS,CATS,SEATING_AREAS,normalizeArea,formatSeat,kes} from '@/lib/data'
@@ -10,6 +10,7 @@ import type {Item,Deal,Field,AreaId} from '@/lib/data'
 import {supabase} from '@/lib/supabase'
 import {saveOrder,subscribeOrder} from '@/lib/orders'
 import {fetchMenu,subscribeMenu} from '@/lib/menuStock'
+import {sendWaiterCall} from '@/lib/waiterCalls'
 import type {Order} from '@/lib/orders'
 import {ask} from '@/lib/concierge'
 import type {Reply} from '@/lib/concierge'
@@ -39,6 +40,7 @@ export default function Diner(){
   const [method,setMethod]=useState<'mpesa'|'member'>('mpesa')
   const [mpesaPhone,setMpesaPhone]=useState('')
   const [stkStatus,setStkStatus]=useState('')
+  const [waiterSent,setWaiterSent]=useState(false)
   const [busy,setBusy]=useState(false)
   const [err,setErr]=useState('')
 
@@ -121,7 +123,12 @@ export default function Diner(){
     <section className="bg-navy px-4 pb-8 pt-6 text-cream"><div className="mx-auto max-w-5xl">
       <h2 className="font-display text-4xl font-bold sm:text-5xl">{seatLabel}, what can we bring you?</h2>
       <p className="mt-2 max-w-xl text-cream/80">Order here, pay securely with M-Pesa PIN prompt or Member Account, and we deliver to your table.</p>
-      <div className="relative mt-5 max-w-lg"><Search size={16} className="absolute left-3 top-3 text-ink/50"/>
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <button type="button" disabled={waiterSent} onClick={async()=>{setWaiterSent(true);await sendWaiterCall(areaLabel,table,'Assistance requested');setTimeout(()=>setWaiterSent(false),30000)}} className="inline-flex items-center gap-1.5 rounded-full border border-gold/70 bg-black/20 px-4 py-1.5 text-xs font-semibold text-gold hover:bg-gold hover:text-navy disabled:opacity-60 transition">
+          <BellRing size={14}/>{waiterSent?'Waiter Notified ✓':'Call Waiter'}
+        </button>
+      </div>
+      <div className="relative mt-4 max-w-lg"><Search size={16} className="absolute left-3 top-3 text-ink/50"/>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search the menu, for example chicken" aria-label="Search the menu" className="w-full rounded-full bg-ivory py-2.5 pl-9 pr-4 text-ink"/></div>
     </div></section>
     <nav className="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 py-4">{CATS.map(c=><button key={c} onClick={()=>setCat(c)} className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-sm ${cat===c?'border-gold bg-gold font-semibold text-navy':'border-navy/30'}`}>{c}</button>)}</nav>
