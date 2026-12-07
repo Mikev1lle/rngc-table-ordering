@@ -26,12 +26,12 @@ export default function TopBar({
   onGuest,
   staff,
 }: P) {
-  const t = 'rounded-full px-3 py-1 text-sm transition'
+  const t = 'rounded px-3 py-1 text-xs font-medium tracking-wide transition'
   const on = 'bg-gold text-navy font-semibold shadow-sm'
   const currentArea = SEATING_AREAS[area]
 
   return (
-    <header className="sticky top-0 z-40 bg-navy text-ivory shadow-lg border-b border-gold/40">
+    <header className="sticky top-0 z-40 bg-navy text-ivory shadow-md border-b border-gold/40">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
         <div className="mr-auto flex items-center gap-3">
           <RngcLogo className="h-11 w-11 shrink-0" />
@@ -48,13 +48,13 @@ export default function TopBar({
         </div>
 
         {!staff && setArea && (
-          <label className="flex items-center gap-1.5 rounded-full border border-gold/70 px-3 py-1 text-sm">
-            <MapPin size={14} className="text-gold" />
+          <label className="flex items-center gap-1.5 rounded-md border border-gold/60 bg-navy-dark/40 px-2.5 py-1 text-xs font-medium">
+            <MapPin size={13} className="text-gold" />
             <select
               aria-label="Seating area"
               value={area}
               onChange={(e) => setArea(e.target.value as AreaId)}
-              className="bg-transparent font-semibold outline-none"
+              className="bg-transparent font-semibold outline-none cursor-pointer"
             >
               {Object.values(SEATING_AREAS).map((a) => (
                 <option key={a.id} value={a.id} className="text-ink">
@@ -66,14 +66,14 @@ export default function TopBar({
         )}
 
         {!staff && setTable && (
-          <label className="flex items-center gap-1.5 rounded-full border border-gold px-3 py-1 text-sm">
-            <Flag size={14} className="text-gold" />
+          <label className="flex items-center gap-1.5 rounded-md border border-gold/60 bg-navy-dark/40 px-2.5 py-1 text-xs font-medium">
+            <Flag size={13} className="text-gold" />
             {currentArea.unit}
             <select
               aria-label="Seat or table number"
               value={table}
               onChange={(e) => setTable(Number(e.target.value))}
-              className="bg-transparent font-semibold outline-none"
+              className="bg-transparent font-semibold outline-none cursor-pointer"
             >
               {Array.from({ length: currentArea.max }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n} className="text-ink">
@@ -85,7 +85,7 @@ export default function TopBar({
         )}
 
         {!staff && (
-          <div className="flex rounded-full bg-black/25 p-0.5">
+          <div className="flex rounded-md border border-gold/30 bg-navy-dark/60 p-0.5">
             <button onClick={onGuest} className={`${t} ${!member ? on : 'text-ivory/80'}`}>
               Guest
             </button>

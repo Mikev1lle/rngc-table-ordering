@@ -238,7 +238,7 @@ export default function Staff() {
             <button
               type="submit"
               disabled={loginBusy || !loginPw}
-              className="w-full rounded-full bg-gold py-2.5 text-sm font-semibold text-navy hover:brightness-110 disabled:opacity-50"
+              className="w-full rounded-md bg-gold py-2.5 text-sm font-semibold text-navy hover:brightness-110 disabled:opacity-50"
             >
               {loginBusy ? 'Verifying...' : 'Unlock Dispatch Console'}
             </button>
@@ -294,7 +294,7 @@ export default function Staff() {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setTab('orders')}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
                 tab === 'orders'
                   ? 'bg-navy text-gold shadow-sm'
                   : 'border border-navy/25 bg-ivory text-ink'
@@ -304,7 +304,7 @@ export default function Staff() {
             </button>
             <button
               onClick={() => setTab('stock')}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
                 tab === 'stock'
                   ? 'bg-navy text-gold shadow-sm'
                   : 'border border-navy/25 bg-ivory text-ink'
@@ -314,7 +314,7 @@ export default function Staff() {
             </button>
             <button
               onClick={() => setTab('qr')}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
                 tab === 'qr'
                   ? 'bg-navy text-gold shadow-sm'
                   : 'border border-navy/25 bg-ivory text-ink'
@@ -331,7 +331,7 @@ export default function Staff() {
             </p>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1 rounded-full border border-navy/25 bg-ivory px-3 py-1.5 text-xs font-semibold text-navy hover:border-gold"
+              className="flex items-center gap-1 rounded-md border border-navy/25 bg-ivory px-3 py-1.5 text-xs font-semibold text-navy hover:border-gold"
             >
               <LogOut size={13} />
               Lock
@@ -360,7 +360,7 @@ export default function Staff() {
                         await resolveWaiterCall(c.id)
                         loadCalls()
                       }}
-                      className="inline-flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-xs font-semibold text-gold"
+                      className="inline-flex items-center gap-1 rounded-md bg-navy px-3 py-1 text-xs font-semibold text-gold"
                     >
                       <Check size={13} />
                       Attended
@@ -431,7 +431,7 @@ export default function Staff() {
                     <button
                       key={a}
                       onClick={() => setAreaFilter(a)}
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                      className={`rounded-md border px-3 py-1 text-xs font-semibold ${
                         areaFilter === a
                           ? 'border-gold bg-gold text-navy'
                           : 'border-navy/25 bg-ivory text-ink'
@@ -447,7 +447,7 @@ export default function Staff() {
                     <button
                       key={st}
                       onClick={() => setStation(st)}
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                      className={`rounded-md border px-3 py-1 text-xs font-semibold ${
                         station === st
                           ? 'border-navy bg-navy text-gold'
                           : 'border-navy/25 bg-ivory text-ink'
@@ -463,7 +463,7 @@ export default function Staff() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => downloadShiftCsv(orders)}
-                    className="flex items-center gap-1.5 rounded-full border border-navy/25 bg-ivory px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-gold"
+                    className="flex items-center gap-1.5 rounded-md border border-navy/25 bg-ivory px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-gold"
                   >
                     <Download size={13} />
                     Export CSV
@@ -474,7 +474,7 @@ export default function Staff() {
                       setClearPw('')
                       setClearModalOpen(true)
                     }}
-                    className="flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    className="flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
                   >
                     <Trash2 size={13} />
                     Clear All
@@ -490,7 +490,7 @@ export default function Staff() {
                   <h2 className="font-display text-2xl font-bold text-navy">
                     New Orders — Tap to Record ({newOrders.length})
                   </h2>
-                  <span className="rounded-full bg-navy px-3 py-1 text-xs font-bold text-gold animate-pulse">
+                  <span className="rounded-md bg-navy px-3 py-1 text-xs font-bold text-gold animate-pulse">
                     INCOMING
                   </span>
                 </div>
@@ -508,7 +508,7 @@ export default function Staff() {
                         className="rounded-xl border-2 border-navy/25 bg-ivory p-5 shadow-sm"
                       >
                         <div className="flex flex-wrap items-center gap-2 text-sm">
-                          <span className="rounded-full bg-gold px-3 py-0.5 text-xs font-bold text-navy">
+                          <span className="rounded-md bg-gold px-3 py-0.5 text-xs font-bold text-navy">
                             NEW
                           </span>
                           <span className="font-display text-xl font-bold text-navy">
@@ -539,7 +539,7 @@ export default function Staff() {
                           <span className="text-base font-bold text-navy">
                             {kes(o.total)}
                             {o.tip_kes ? (
-                              <span className="ml-2 rounded-full bg-gold/25 px-2.5 py-0.5 text-xs text-navy">
+                              <span className="ml-2 rounded-md bg-gold/25 px-2.5 py-0.5 text-xs text-navy">
                                 + {kes(o.tip_kes)} tip
                               </span>
                             ) : null}
@@ -561,7 +561,7 @@ export default function Staff() {
                                 )
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-gold shadow-sm hover:brightness-110"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-navy px-5 py-2.5 text-sm font-semibold text-gold shadow-sm hover:brightness-110"
                           >
                             <Check size={16} />
                             Recorded • Start Preparing
@@ -629,7 +629,7 @@ export default function Staff() {
                           <span className="mr-auto font-semibold">
                             {kes(o.total)}
                             {o.tip_kes ? (
-                              <span className="ml-2 rounded-full bg-gold/25 px-2 py-0.5 text-xs text-navy">
+                              <span className="ml-2 rounded-md bg-gold/25 px-2 py-0.5 text-xs text-navy">
                                 + {kes(o.tip_kes)} tip
                               </span>
                             ) : null}
@@ -648,7 +648,7 @@ export default function Staff() {
                                   setStatusErr(err instanceof Error ? err.message : 'Failed to update status')
                                 }
                               }}
-                              className={`rounded-full border px-3 py-1 text-sm ${
+                              className={`rounded-md border px-3 py-1 text-sm ${
                                 o.status === s
                                   ? 'border-gold bg-gold font-semibold text-navy'
                                   : 'border-navy/30'
@@ -721,13 +721,13 @@ export default function Staff() {
                   value={stockSearch}
                   onChange={(e) => setStockSearch(e.target.value)}
                   placeholder="Search dish or category (e.g. Tilapia, Choma, Wings)..."
-                  className="w-full rounded-full border border-navy/25 bg-ivory py-2 pl-9 pr-4 text-sm"
+                  className="w-full rounded-md border border-navy/25 bg-ivory py-2 pl-9 pr-4 text-sm"
                 />
               </div>
               <div className="flex gap-1.5">
                 <button
                   onClick={() => setStockFilter('all')}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${
                     stockFilter === 'all'
                       ? 'border-gold bg-gold text-navy'
                       : 'border-navy/25 bg-ivory'
@@ -737,7 +737,7 @@ export default function Staff() {
                 </button>
                 <button
                   onClick={() => setStockFilter('out')}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${
                     stockFilter === 'out'
                       ? 'border-red-600 bg-red-600 text-white'
                       : 'border-navy/25 bg-ivory'
@@ -768,7 +768,7 @@ export default function Staff() {
                     </div>
                     <button
                       onClick={() => toggleStock(item)}
-                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                      className={`shrink-0 rounded-md px-3.5 py-1.5 text-xs font-bold transition ${
                         isAvailable
                           ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                           : 'bg-red-700 text-white hover:bg-red-800'
@@ -823,14 +823,14 @@ export default function Staff() {
                 <button
                   type="button"
                   onClick={() => setClearModalOpen(false)}
-                  className="flex-1 rounded-full border border-navy/25 py-2 text-xs font-semibold text-navy"
+                  className="flex-1 rounded-md border border-navy/25 py-2 text-xs font-semibold text-navy"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={clearBusy || !clearPw}
-                  className="flex-1 rounded-full bg-red-700 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                  className="flex-1 rounded-md bg-red-700 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                 >
                   {clearBusy ? 'Clearing...' : 'Confirm Clear All'}
                 </button>

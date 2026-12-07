@@ -7,6 +7,14 @@
   outline-offset: 2px;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @keyframes flash {
   from { background: #F5E6B8; }
   to { background: #FFFFFF; }
