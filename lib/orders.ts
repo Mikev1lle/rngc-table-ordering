@@ -66,7 +66,10 @@ export async function setStatus(id: string, status: string) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status }),
     })
-    if (!res.ok) throw new Error('Unauthorized or failed')
+    if (!res.ok) {
+      const j = (await res.json().catch(() => ({}))) as { error?: string }
+      throw new Error(j.error || `Status update failed (${res.status})`)
+    }
     return
   }
   localStorage.setItem(

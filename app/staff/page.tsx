@@ -85,6 +85,7 @@ export default function Staff() {
   const [clearPw, setClearPw] = useState('')
   const [clearErr, setClearErr] = useState('')
   const [clearBusy, setClearBusy] = useState(false)
+  const [statusErr, setStatusErr] = useState('')
 
   useEffect(() => {
     fetch('/api/staff/auth')
@@ -352,6 +353,11 @@ export default function Staff() {
               </div>
             )}
 
+            {statusErr && (
+              <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
+                {statusErr}
+              </div>
+            )}
             {/* Shift Sales & Tips Summary Strip */}
             <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-navy/15 bg-ivory p-3.5">
@@ -512,8 +518,15 @@ export default function Staff() {
                             <button
                               key={s}
                               onClick={async () => {
-                                await setStatus(o.id, s)
-                                loadOrders()
+                                setStatusErr('')
+                                const prev = o.status
+                                setOrders((cur) => cur.map((x) => (x.id === o.id ? { ...x, status: s } : x)))
+                                try {
+                                  await setStatus(o.id, s)
+                                } catch (err) {
+                                  setOrders((cur) => cur.map((x) => (x.id === o.id ? { ...x, status: prev } : x)))
+                                  setStatusErr(err instanceof Error ? err.message : 'Failed to update status')
+                                }
                               }}
                               className={`rounded-full border px-3 py-1 text-sm ${
                                 o.status === s
