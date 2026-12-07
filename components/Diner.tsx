@@ -9,7 +9,7 @@ import type {Member} from './TopBar'
 import {MENU,DEALS,CATS,SEATING_AREAS,normalizeArea,formatSeat,kes} from '@/lib/data'
 import type {Item,Deal,Field,AreaId} from '@/lib/data'
 import {supabase} from '@/lib/supabase'
-import {saveOrder} from '@/lib/orders'
+import {saveOrder,subscribeOrder} from '@/lib/orders'
 import {fetchMenu,subscribeMenu} from '@/lib/menuStock'
 import type {Order} from '@/lib/orders'
 import {ask} from '@/lib/concierge'
@@ -35,12 +35,24 @@ export default function Diner(){
   const [q,setQ]=useState('')
   const [pick,setPick]=useState<Item|Deal|null>(null)
   const [cart,setCart]=useState<Line[]>([])
+  const [tip,setTip]=useState(0)
   const [open,setOpen]=useState('')
   const [done,setDone]=useState<Order|null>(null)
   const [method,setMethod]=useState('paystack')
   const [email,setEmail]=useState('')
   const [busy,setBusy]=useState(false)
   const [err,setErr]=useState('')
+
+  useEffect(()=>{
+    try{const savedCart=localStorage.getItem('rngc-cart');if(savedCart)setCart(JSON.parse(savedCart))}catch{}
+  },[])
+  useEffect(()=>{
+    try{localStorage.setItem('rngc-cart',JSON.stringify(cart))}catch{}
+  },[cart])
+  useEffect(()=>{
+    if(!done)return
+    return subscribeOrder(done.id,(updated)=>setDone(updated))
+  },[done?.id])
 
   useEffect(()=>{
     const loadMenu=()=>fetchMenu().then(setMenu)
@@ -57,6 +69,7 @@ export default function Diner(){
   const shownDeals=deals.filter(d=>(cat==='All'||cat==='Deals & Packages')&&has(`${d.name} ${d.description}`))
   const count=cart.reduce((s,l)=>s+l.qty,0)
   const total=cart.reduce((s,l)=>s+l.price*l.qty,0)
+  const grandTotal=total+tip
   const saved=cart.reduce((s,l)=>s+(l.was-l.price)*l.qty,0)
   const add=(l:Pick,n=1)=>setCart(c=>{const key=l.id+'|'+l.notes,f=c.find(x=>x.key===key);return f?c.map(x=>x===f?{...x,qty:x.qty+n}:x):[...c,{...l,key,qty:n}]})
   const step=(k:string,d:number)=>setCart(c=>c.map(l=>l.key===k?{...l,qty:l.qty+d}:l).filter(l=>l.qty>0))
@@ -67,13 +80,13 @@ export default function Diner(){
     if(soldOutInCart.length){setErr(`Just sold out: ${soldOutInCart.map(x=>x.name).join(', ')}. Please remove before paying.`);return}
     setBusy(true);setErr('')
     const m=member?method:'paystack'
-    const finish=(ref:string)=>saveOrder({table_no:table,seating_area:areaLabel,member_no:m==='member'?member.member_no:null,method:m==='member'?'member_account':'paystack',reference:ref,paid:true,status:'New',total,items:cart.map(l=>({name:l.name,qty:l.qty,notes:l.notes}))})
-      .then(o=>{setDone(o);setCart([]);setOpen('')}).catch(()=>setErr('Payment went through but the order did not send. Show this screen to a waiter.')).finally(()=>setBusy(false))
+    const finish=(ref:string)=>saveOrder({table_no:table,seating_area:areaLabel,member_no:m==='member'?member.member_no:null,method:m==='member'?'member_account':'paystack',reference:ref,paid:true,status:'New',tip_kes:tip,total:grandTotal,items:cart.map(l=>({name:l.name,qty:l.qty,notes:l.notes}))})
+      .then(o=>{setDone(o);setCart([]);setTip(0);setOpen('')}).catch(()=>setErr('Payment went through but the order did not send. Show this screen to a waiter.')).finally(()=>setBusy(false))
     if(m==='member'||!PK){setTimeout(()=>finish((m==='member'?'ACCT-':'DEMO-')+Date.now()),1400);return}
     const P=(window as any).PaystackPop
     if(!P){setErr('The payment form is still loading. Try again in a moment.');setBusy(false);return}
-    P.setup({key:PK,email:email||`table${table}@example.com`,amount:total*100,currency:'KES',channels:['mobile_money','card'],ref:'RNGC'+Date.now(),
-      callback:(r:any)=>{fetch(`/api/paystack/verify?reference=${r.reference}&amount=${total}`).then(x=>x.json()).then(v=>{if(v.ok)finish(r.reference);else{setErr('We could not confirm the payment. Please try again or ask a waiter.');setBusy(false)}}).catch(()=>{setErr('Could not confirm the payment. Check your connection.');setBusy(false)})},
+    P.setup({key:PK,email:email||`table${table}@example.com`,amount:grandTotal*100,currency:'KES',channels:['mobile_money','card'],ref:'RNGC'+Date.now(),
+      callback:(r:any)=>{fetch(`/api/paystack/verify?reference=${r.reference}&amount=${grandTotal}`).then(x=>x.json()).then(v=>{if(v.ok)finish(r.reference);else{setErr('We could not confirm the payment. Please try again or ask a waiter.');setBusy(false)}}).catch(()=>{setErr('Could not confirm the payment. Check your connection.');setBusy(false)})},
       onClose:()=>setBusy(false)}).openIframe()
   }
 
@@ -122,17 +135,30 @@ export default function Diner(){
         {cart.map(l=><div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3"><div className="flex-1"><p className="font-semibold">{l.name}</p>{l.notes&&<p className="text-xs text-ink/60">{l.notes}</p>}<p className="text-sm">{kes(l.price*l.qty)}</p></div>
           <div className="flex items-center gap-2"><button aria-label="Remove one" onClick={()=>step(l.key,-1)}><Minus size={16}/></button>{l.qty}<button aria-label="Add one" onClick={()=>step(l.key,1)}><Plus size={16}/></button></div></div>)}
         {saved>0&&<p className="flex justify-between text-sm text-navy"><span>Deal savings</span><span>-{kes(saved)}</span></p>}
-        <p className="mb-4 flex justify-between text-lg font-semibold"><span>Total</span><span>{kes(total)}</span></p>
+        <div className="my-3 rounded-lg border border-gold/40 bg-ivory p-3">
+          <div className="flex items-center justify-between text-sm font-semibold text-navy">
+            <span>Tip the servers (optional)</span>
+            {tip>0&&<span>{kes(tip)}</span>}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[0,100,200,500].map(amt=><button key={amt} type="button" onClick={()=>setTip(amt)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${tip===amt?'border-gold bg-gold text-navy':'border-navy/25'}`}>{amt===0?'No tip':kes(amt)}</button>)}
+            <button type="button" onClick={()=>setTip(Math.round(total*0.1))} className={`rounded-full border px-3 py-1 text-xs font-semibold ${tip>0&&tip===Math.round(total*0.1)?'border-gold bg-gold text-navy':'border-navy/25'}`}>10% ({kes(Math.round(total*0.1))})</button>
+          </div>
+        </div>
+        <p className="mb-4 flex justify-between text-lg font-semibold"><span>Total</span><span>{kes(grandTotal)}</span></p>
         <label className="mb-2 flex items-center gap-2 rounded-lg border border-navy/20 p-3 text-sm"><input type="radio" checked={method==='paystack'||!member} onChange={()=>setMethod('paystack')}/>M-Pesa or Card (Paystack{PK?'':', demo'})</label>
         <label className={`mb-3 flex items-center gap-2 rounded-lg border border-navy/20 p-3 text-sm ${member?'':'opacity-50'}`}><input type="radio" disabled={!member} checked={!!member&&method==='member'} onChange={()=>setMethod('member')}/>{member?`Charge to linked member card #${member.member_no}`:'Charge to member card (sign in as a member first)'}</label>
         {(!member||method==='paystack')&&PK&&<input value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email for your receipt (optional)" className={inp+' mb-3'}/>}
         {err&&<p role="alert" className="mb-3 text-sm text-red-700">{err}</p>}
-        <button disabled={busy} onClick={pay} className={btn+' w-full'}>{busy?'Processing payment...':`Pay ${kes(total)}`}</button></>}
+        <button disabled={busy} onClick={pay} className={btn+' w-full'}>{busy?'Processing payment...':`Pay ${kes(grandTotal)}`}</button></>}
     </Sheet>}
     {done&&<div className="fixed inset-0 z-50 grid place-items-center bg-navy p-6 text-center text-cream"><div className="max-w-sm">
       <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-gold text-navy"><Check size={36}/></div>
       <h2 className="font-display text-3xl font-bold">Order Sent to Kitchen & Bar • Paid • Delivering to {done.seating_area ? `${done.seating_area} #${done.table_no}` : `Table ${done.table_no}`}</h2>
-      <p className="mt-3 text-cream/80">{kes(done.total)} paid. Reference {done.reference}</p>
+      <p className="mt-3 text-cream/80">{kes(done.total)} paid{done.tip_kes ? ` (includes ${kes(done.tip_kes)} server tip)` : ''}. Reference {done.reference}</p>
+      <div className="mt-5 flex justify-center gap-2 text-xs">
+        {['New','Preparing','Out for Delivery','Served'].map(st=><span key={st} className={`rounded-full px-3 py-1 font-semibold ${done.status===st?'bg-gold text-navy':'bg-white/15 text-cream/70'}`}>{st==='New'?'Paid':st}</span>)}
+      </div>
       <button onClick={()=>setDone(null)} className={btn+' mt-6'}>Order something else</button></div></div>}
   </div>
 }

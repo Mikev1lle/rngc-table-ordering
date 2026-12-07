@@ -39,6 +39,7 @@ create table if not exists orders(
   method text not null,
   reference text,
   items jsonb not null,
+  tip_kes int not null default 0,
   total int not null,
   paid boolean default false,
   status text default 'New',
@@ -57,6 +58,7 @@ create policy "read deals" on deals for select using (true);
 create policy "orders select" on orders for select using (true);
 create policy "orders insert" on orders for insert with check (true);
 create policy "orders update" on orders for update using (true);
+create policy "orders delete" on orders for delete using (true);
 
 create or replace function verify_member(p_no text, p_name text, p_pin text)
 returns table(member_no text, name text, card_last4 text)
@@ -68,6 +70,8 @@ $$;
 grant execute on function verify_member(text, text, text) to anon;
 
 alter table orders add column if not exists seating_area text not null default 'Clubhouse';
+alter table orders add column if not exists tip_kes int not null default 0;
+grant select, insert, update, delete on public.orders to anon, authenticated;
 
 alter table menu_items add column if not exists available boolean not null default true;
 
