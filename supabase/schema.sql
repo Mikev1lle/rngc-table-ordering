@@ -262,3 +262,19 @@ create policy "waiter_calls insert" on waiter_calls for insert with check (true)
 create policy "waiter_calls update" on waiter_calls for update using (true);
 grant select, insert, update on public.waiter_calls to anon, authenticated;
 alter publication supabase_realtime add table waiter_calls;
+
+-- Guest Service Ratings & Reviews
+create table if not exists service_reviews(
+  id uuid primary key default gen_random_uuid(),
+  order_id text,
+  seating_area text not null default 'Clubhouse',
+  table_no int not null default 6,
+  rating int not null check (rating >= 1 and rating <= 5),
+  comment text default '',
+  created_at timestamptz default now()
+);
+alter table service_reviews enable row level security;
+create policy "reviews select" on service_reviews for select using (true);
+create policy "reviews insert" on service_reviews for insert with check (true);
+grant select, insert on public.service_reviews to anon, authenticated;
+alter publication supabase_realtime add table service_reviews;

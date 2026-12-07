@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { BellRing, Check, Download, Lock, LogOut, Radio, Search, ShieldAlert, Trash2, X } from 'lucide-react'
+import { BellRing, Check, Download, Lock, LogOut, Radio, Search, ShieldAlert, Star, Trash2, X } from 'lucide-react'
 import TopBar from '@/components/TopBar'
 import QrPrintTab from '@/components/QrPrintTab'
 import RngcLogo from '@/components/RngcLogo'
@@ -9,6 +9,8 @@ import type { Order } from '@/lib/orders'
 import { fetchMenu, setItemAvailable, subscribeMenu } from '@/lib/menuStock'
 import { listWaiterCalls, resolveWaiterCall, subscribeWaiterCalls } from '@/lib/waiterCalls'
 import type { WaiterCall } from '@/lib/waiterCalls'
+import { listReviews, subscribeReviews } from '@/lib/reviews'
+import type { ServiceReview } from '@/lib/reviews'
 import type { Item } from '@/lib/data'
 import { isDrinkName, kes } from '@/lib/data'
 
@@ -72,6 +74,7 @@ export default function Staff() {
   const [tab, setTab] = useState<'orders' | 'stock' | 'qr'>('orders')
   const [orders, setOrders] = useState<Order[]>([])
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([])
+  const [reviews, setReviews] = useState<ServiceReview[]>([])
   const [areaFilter, setAreaFilter] = useState('All Areas')
   const [station, setStation] = useState<(typeof STATIONS)[number]>('All')
   const [fresh, setFresh] = useState<string[]>([])
@@ -120,21 +123,29 @@ export default function Staff() {
     setWaiterCalls(calls)
   }
 
+  const loadReviews = async () => {
+    const r = await listReviews()
+    setReviews(r)
+  }
+
   useEffect(() => {
     if (!authed) return
     loadOrders()
     loadMenu()
     loadCalls()
+    loadReviews()
     const unsubOrders = subscribe(loadOrders)
     const unsubMenu = subscribeMenu(loadMenu)
     const unsubCalls = subscribeWaiterCalls(() => {
       beep()
       loadCalls()
     })
+    const unsubReviews = subscribeReviews(loadReviews)
     return () => {
       unsubOrders()
       unsubMenu()
       unsubCalls()
+      unsubReviews()
     }
   }, [authed])
 
@@ -246,6 +257,8 @@ export default function Staff() {
     .filter((o) => o.method === 'member_account')
     .reduce((s, o) => s + o.total, 0)
   const totalTips = orders.reduce((s, o) => s + (o.tip_kes || 0), 0)
+  const voteCount = reviews.length
+  const avgRating = voteCount ? (reviews.reduce((s, r) => s + r.rating, 0) / voteCount).toFixed(1) : '—'
 
   const visibleOrders = orders.filter((o) => {
     if (areaFilter !== 'All Areas' && (o.seating_area || 'Clubhouse') !== areaFilter) {
@@ -359,7 +372,7 @@ export default function Staff() {
               </div>
             )}
             {/* Shift Sales & Tips Summary Strip */}
-            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div className="rounded-xl border border-navy/15 bg-ivory p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">
                   Shift Revenue
@@ -390,6 +403,18 @@ export default function Staff() {
                 </p>
                 <p className="mt-1 font-display text-2xl font-bold text-navy">
                   {kes(totalTips)}
+                </p>
+              </div>
+              <div className="col-span-2 sm:col-span-1 rounded-xl border border-gold/50 bg-ivory p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">
+                  Service Rating
+                </p>
+                <p className="mt-1 flex items-center gap-1 font-display text-2xl font-bold text-navy">
+                  <Star size={18} className="fill-gold text-gold" />
+                  {avgRating}
+                  <span className="ml-1 font-body text-xs font-normal text-ink/65">
+                    ({voteCount} {voteCount === 1 ? 'vote' : 'votes'})
+                  </span>
                 </p>
               </div>
             </div>
@@ -543,6 +568,52 @@ export default function Staff() {
                   })}
               </section>
             ))}
+
+            {reviews.length > 0 && (
+              <section className="mt-8 border-t border-navy/15 pt-6">
+                <h2 className="font-display text-2xl font-bold text-navy">
+                  Guest Service Reviews ({voteCount} • Avg {avgRating} ★)
+                </h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {reviews.slice(0, 12).map((r) => (
+                    <div
+                      key={r.id}
+                      className={`rounded-xl border p-4 ${
+                        r.rating <= 2
+                          ? 'border-red-300 bg-red-50/70'
+                          : 'border-navy/15 bg-ivory'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-navy">
+                          {r.seating_area} • #{r.table_no}
+                        </span>
+                        <span className="flex items-center gap-0.5 text-gold">
+                          {Array.from({ length: 5 }, (_, idx) => (
+                            <Star
+                              key={idx}
+                              size={13}
+                              className={idx < r.rating ? 'fill-gold text-gold' : 'text-navy/20'}
+                            />
+                          ))}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-ink/85">
+                        {r.comment ? r.comment : <span className="italic text-ink/50">No written comment</span>}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-ink/55">
+                        {new Date(r.created_at).toLocaleString('en-KE', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         ) : tab === 'qr' ? (
           <QrPrintTab />

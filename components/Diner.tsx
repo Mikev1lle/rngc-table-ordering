@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react'
 import type {ReactNode} from 'react'
 import {useSearchParams} from 'next/navigation'
-import {Search,ShoppingBag,X,Plus,Minus,Sparkles,Clock,Check,BellRing} from 'lucide-react'
+import {Search,ShoppingBag,X,Plus,Minus,Sparkles,Clock,Check,BellRing,Star} from 'lucide-react'
 import TopBar from './TopBar'
 import type {Member} from './TopBar'
 import {MENU,DEALS,CATS,SEATING_AREAS,normalizeArea,formatSeat,kes} from '@/lib/data'
@@ -11,6 +11,7 @@ import {supabase} from '@/lib/supabase'
 import {saveOrder,subscribeOrder} from '@/lib/orders'
 import {fetchMenu,subscribeMenu} from '@/lib/menuStock'
 import {sendWaiterCall} from '@/lib/waiterCalls'
+import {saveReview} from '@/lib/reviews'
 import type {Order} from '@/lib/orders'
 import {ask} from '@/lib/concierge'
 import type {Reply} from '@/lib/concierge'
@@ -41,6 +42,10 @@ export default function Diner(){
   const [mpesaPhone,setMpesaPhone]=useState('')
   const [stkStatus,setStkStatus]=useState('')
   const [waiterSent,setWaiterSent]=useState(false)
+  const [rateOrder,setRateOrder]=useState<Order|null>(null)
+  const [rating,setRating]=useState(5)
+  const [reviewText,setReviewText]=useState('')
+  const [reviewDone,setReviewDone]=useState(false)
   const [busy,setBusy]=useState(false)
   const [err,setErr]=useState('')
 
@@ -52,7 +57,19 @@ export default function Diner(){
   },[cart])
   useEffect(()=>{
     if(!done)return
-    return subscribeOrder(done.id,(updated)=>setDone(updated))
+    return subscribeOrder(done.id,(updated)=>{
+      setDone(updated)
+      if(updated.status==='Served'){
+        setTimeout(()=>{
+          setDone(null)
+          setRateOrder(updated)
+          setRating(5)
+          setReviewText('')
+          setReviewDone(false)
+          setOpen('rate')
+        },1200)
+      }
+    })
   },[done?.id])
 
   useEffect(()=>{
@@ -162,6 +179,28 @@ export default function Diner(){
     {pick&&<Custom thing={pick} onClose={()=>setPick(null)} onAdd={(l,n)=>{add(l,n);setPick(null)}}/>}
     {open==='member'&&<MemberModal onClose={()=>setOpen('')} onDone={m=>{setMember(m);setOpen('')}}/>}
     {open==='ai'&&<Concierge menu={menu} deals={deals} onClose={()=>setOpen('')} onAdd={r=>{addMany(r);setOpen('')}}/>}
+    {open==='rate'&&rateOrder&&<Sheet title="Rate the Service" onClose={()=>setOpen('')}>
+      {reviewDone?<div className="py-6 text-center">
+        <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-gold text-navy"><Check size={24}/></div>
+        <p className="font-display text-2xl font-bold text-navy">Asante! Thank you for your feedback.</p>
+        <p className="mt-1 text-sm text-ink/70">Your review helps Royal Nairobi Golf Club serve you better.</p>
+        <button onClick={()=>setOpen('')} className={btn+' mt-5'}>Back to Menu</button>
+      </div>:<div>
+        <p className="text-sm text-ink/80">Your order at <strong>{rateOrder.seating_area?`${rateOrder.seating_area} #${rateOrder.table_no}`:`Table ${rateOrder.table_no}`}</strong> has been served. How was your experience?</p>
+        <div className="my-4 flex justify-center gap-2">
+          {[1,2,3,4,5].map(s=><button key={s} type="button" aria-label={`${s} stars`} onClick={()=>setRating(s)} className="p-1 transition hover:scale-110">
+            <Star size={34} className={s<=rating?'fill-gold text-gold':'text-navy/25'}/>
+          </button>)}
+        </div>
+        <p className="mb-3 text-center text-xs font-semibold text-navy">{rating===5?'Excellent!':rating===4?'Very Good':rating===3?'Good':rating===2?'Fair — could be better':'Poor — we are sorry'}</p>
+        <label className="mb-1 block text-xs font-semibold text-navy">Leave a review (optional — share what you loved or if anything disturbed your experience)</label>
+        <textarea value={reviewText} onChange={e=>setReviewText(e.target.value)} rows={3} placeholder="e.g. Fast service at Poolside, or food arrived cold..." className={inp+' mb-4'}/>
+        <div className="flex gap-2">
+          <button type="button" onClick={()=>setOpen('')} className="flex-1 rounded-full border border-navy/25 py-2.5 text-sm font-semibold text-navy">Skip</button>
+          <button type="button" onClick={async()=>{await saveReview({order_id:rateOrder.id,seating_area:rateOrder.seating_area||'Clubhouse',table_no:rateOrder.table_no,rating,comment:reviewText.trim()});setReviewDone(true)}} className={btn+' flex-1'}>Submit Rating</button>
+        </div>
+      </div>}
+    </Sheet>}
     {open==='cart'&&<Sheet side title={`Your order, ${seatLabel}`} onClose={()=>setOpen('')}>
       {!cart.length?<p>Your order is empty. Pick something from the menu or the deals.</p>:<>
         {cart.map(l=><div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3"><div className="flex-1"><p className="font-semibold">{l.name}</p>{l.notes&&<p className="text-xs text-ink/60">{l.notes}</p>}<p className="text-sm">{kes(l.price*l.qty)}</p></div>
