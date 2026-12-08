@@ -161,6 +161,10 @@ export default function Diner() {
   }, [cart])
 
   useEffect(() => {
+    if (member) setMethod('member')
+  }, [member])
+
+  useEffect(() => {
     if (!done) return
     return subscribeOrder(done.id, (updated) => {
       setDone(updated)
@@ -415,10 +419,22 @@ export default function Diner() {
         table={table}
         setTable={setTable}
         member={member}
+        guestName={returningName}
         onMember={() => setOpen('member')}
         onGuest={() => {
           setMember(null)
           setMethod('mpesa')
+        }}
+        onLogout={() => {
+          setMember(null)
+          setGuestName('')
+          setReturningName('')
+          setMpesaPhone('')
+          setMethod('mpesa')
+          try {
+            localStorage.removeItem('rngc-guest-name')
+            localStorage.removeItem('rngc-guest-phone')
+          } catch {}
         }}
         onSearchToggle={() => {
           setSearchOpen((v) => !v)
