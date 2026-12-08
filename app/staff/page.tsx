@@ -437,6 +437,19 @@ export default function Staff() {
   const activeOrders = [...newOrders, ...preparingOrders, ...outOrders]
   const runningLateCount = activeOrders.filter(isLate).length
 
+  const orderForName = (o: Order): string | null => {
+    const firstNotes = o.items[0]?.notes || ''
+    const m = firstNotes.match(/For:\s*([^•]+)/i)
+    return m ? m[1].trim() : null
+  }
+
+  const stripForPrefix = (notes: string) =>
+    notes
+      .split('•')
+      .map((part) => part.trim())
+      .filter((part) => part && !/^For:/i.test(part))
+      .join(' • ')
+
   const stationTag = (o: Order) => {
     const hasBar = o.items.some((i) => isDrinkName(i.name))
     const hasKitchen = o.items.some((i) => !isDrinkName(i.name))
@@ -746,7 +759,7 @@ export default function Staff() {
                         const late = mins >= 12
                         const displayItems = filterDisplayItems(o)
                         const specialNotes = displayItems
-                          .map((i) => i.notes)
+                          .map((i) => stripForPrefix(i.notes || ''))
                           .filter((n) => n && /allergy|nut|waiter:/i.test(n))
 
                         return (
@@ -761,9 +774,16 @@ export default function Staff() {
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <h4 className="font-display text-xl font-bold text-navy">
-                                {o.seating_area || 'Clubhouse'} #{o.table_no}
-                              </h4>
+                              <div>
+                                <h4 className="font-display text-xl font-bold text-navy">
+                                  {o.seating_area || 'Clubhouse'} #{o.table_no}
+                                </h4>
+                                {orderForName(o) && (
+                                  <p className="text-xs font-semibold text-gold-text">
+                                    Table for {orderForName(o)}
+                                  </p>
+                                )}
+                              </div>
                               <span
                                 className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                                   late
@@ -803,9 +823,12 @@ export default function Staff() {
                                   <p className="text-xs font-bold text-navy">
                                     {item.qty}x {item.name}
                                   </p>
-                                  {item.notes && !/allergy|nut|waiter:/i.test(item.notes) && (
-                                    <p className="text-[11px] text-ink/65">{item.notes}</p>
-                                  )}
+                                  {stripForPrefix(item.notes || '') &&
+                                    !/allergy|nut|waiter:/i.test(item.notes || '') && (
+                                      <p className="text-[11px] text-ink/65">
+                                        {stripForPrefix(item.notes || '')}
+                                      </p>
+                                    )}
                                 </div>
                               ))}
                             </div>
@@ -902,6 +925,7 @@ export default function Staff() {
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="font-display text-lg font-bold text-navy">
                               {o.seating_area || 'Clubhouse'} #{o.table_no}
+                              {orderForName(o) ? ` · Table for ${orderForName(o)}` : ''}
                             </h4>
                             <span className="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold text-ivory">
                               PAID

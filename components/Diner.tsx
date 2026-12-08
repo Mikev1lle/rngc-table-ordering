@@ -69,6 +69,8 @@ export default function Diner() {
   const [editingTip, setEditingTip] = useState(false)
   const [customTip, setCustomTip] = useState('')
   const [method, setMethod] = useState<'mpesa' | 'member'>('mpesa')
+  const [guestName, setGuestName] = useState('')
+  const [returningName, setReturningName] = useState('')
   const [mpesaPhone, setMpesaPhone] = useState('')
   const [stkStatus, setStkStatus] = useState('')
   const [waiterSent, setWaiterSent] = useState(false)
@@ -94,6 +96,13 @@ export default function Diner() {
     try {
       const savedCart = localStorage.getItem('rngc-cart')
       if (savedCart) setCart(JSON.parse(savedCart))
+      const savedName = localStorage.getItem('rngc-guest-name')
+      if (savedName) {
+        setGuestName(savedName)
+        setReturningName(savedName)
+      }
+      const savedPhone = localStorage.getItem('rngc-guest-phone')
+      if (savedPhone) setMpesaPhone(savedPhone)
     } catch {}
   }, [])
 
@@ -180,6 +189,10 @@ export default function Diner() {
     if (found) {
       setMember(found)
       setMethod('member')
+      try {
+        localStorage.setItem('rngc-guest-name', found.name)
+      } catch {}
+      setReturningName(found.name)
       setMemNo('')
       setMemName('')
       setMemPin('')
@@ -201,16 +214,37 @@ export default function Diner() {
       setErr('Please enter and link your Member Card details above, or switch to Phone (M-Pesa).')
       return
     }
+    const m = method === 'member' && member ? 'member' : 'mpesa'
+    if (m === 'mpesa' && !guestName.trim()) {
+      setErr('Please enter your name so the waiter knows who to ask for at your table.')
+      return
+    }
+    const customerName = m === 'member' ? member!.name : guestName.trim()
+    try {
+      if (m === 'mpesa' && guestName.trim()) {
+        localStorage.setItem('rngc-guest-name', guestName.trim())
+        setReturningName(guestName.trim())
+        if (mpesaPhone.trim()) localStorage.setItem('rngc-guest-phone', mpesaPhone.trim())
+      } else if (m === 'member' && member?.name) {
+        localStorage.setItem('rngc-guest-name', member.name)
+        setReturningName(member.name)
+      }
+    } catch {}
     setBusy(true)
     setErr('')
     setStkStatus('')
-    const m = method === 'member' && member ? 'member' : 'mpesa'
     const orderItems = cart.map((l, idx) => ({
       name: l.name,
       qty: l.qty,
       notes:
-        idx === 0 && waiterNote.trim()
-          ? [l.notes, `Waiter: ${waiterNote.trim()}`].filter(Boolean).join(' • ')
+        idx === 0
+          ? [
+              customerName ? `For: ${customerName}` : '',
+              l.notes,
+              waiterNote.trim() ? `Waiter: ${waiterNote.trim()}` : '',
+            ]
+              .filter(Boolean)
+              .join(' • ')
           : l.notes,
     }))
     const finish = (ref: string) =>
@@ -234,7 +268,6 @@ export default function Diner() {
           setSplitWays(1)
           setEditingSplit(false)
           setSplitPhones(['', ''])
-          setMpesaPhone('')
           setStkStatus('')
           setOpen('')
         })
@@ -356,7 +389,13 @@ export default function Diner() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
-                {area === 'poolside' ? 'Poolside Lounge & Service' : 'Clubhouse & Course Dining'}
+                {member
+                  ? `Welcome, ${member.name.split(' ')[0]} • ${area === 'poolside' ? 'Poolside' : 'Clubhouse'}`
+                  : returningName
+                  ? `Welcome back, ${returningName.split(' ')[0]} • ${area === 'poolside' ? 'Poolside' : 'Clubhouse'}`
+                  : area === 'poolside'
+                  ? 'Poolside Lounge & Service'
+                  : 'Clubhouse & Course Dining'}
               </p>
               <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
                 {seatLabel}
@@ -625,6 +664,10 @@ export default function Diner() {
           onDone={(m) => {
             setMember(m)
             setMethod('member')
+            try {
+              localStorage.setItem('rngc-guest-name', m.name)
+            } catch {}
+            setReturningName(m.name)
             setOpen('')
           }}
         />
@@ -801,18 +844,32 @@ export default function Diner() {
 
                   {/* Inline Payment Input for Phone or Card */}
                   {method === 'mpesa' ? (
-                    <div className="mt-3 rounded-xl border border-navy/15 bg-ivory p-3.5">
-                      <label className="mb-1 block text-xs font-semibold text-navy">
-                        M-Pesa Phone Number
-                      </label>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        value={mpesaPhone}
-                        onChange={(e) => setMpesaPhone(e.target.value)}
-                        placeholder="e.g. 0712 345 678"
-                        className={inp}
-                      />
+                    <div className="mt-3 space-y-2.5 rounded-xl border border-navy/15 bg-ivory p-3.5">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-navy">
+                          Your Name (for the waiter)
+                        </label>
+                        <input
+                          type="text"
+                          value={guestName}
+                          onChange={(e) => setGuestName(e.target.value)}
+                          placeholder="e.g. James"
+                          className={inp}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold text-navy">
+                          M-Pesa Phone Number
+                        </label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          value={mpesaPhone}
+                          onChange={(e) => setMpesaPhone(e.target.value)}
+                          placeholder="e.g. 0712 345 678"
+                          className={inp}
+                        />
+                      </div>
                       <p className="mt-1.5 text-[11px] text-ink/65">
                         We&apos;ll send an M-Pesa PIN prompt directly to your phone.
                       </p>
