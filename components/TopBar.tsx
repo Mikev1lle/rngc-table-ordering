@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, MapPin } from 'lucide-react'
+import { ChevronDown, MapPin, Search } from 'lucide-react'
 import RngcLogo from './RngcLogo'
 import HapticButton from './HapticButton'
 import { SEATING_AREAS } from '@/lib/data'
@@ -15,6 +15,7 @@ type P = {
   member?: Member | null
   onMember?: () => void
   onGuest?: () => void
+  onSearchToggle?: () => void
   staff?: boolean
 }
 
@@ -26,11 +27,13 @@ export default function TopBar({
   member,
   onMember,
   onGuest,
+  onSearchToggle,
   staff,
 }: P) {
   const [locOpen, setLocOpen] = useState(false)
   const locRef = useRef<HTMLDivElement>(null)
   const currentArea = SEATING_AREAS[area]
+  const shortArea = area === 'poolside' ? 'PS' : 'CB'
 
   useEffect(() => {
     if (!locOpen) return
@@ -45,14 +48,14 @@ export default function TopBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-gold/40 bg-navy text-ivory shadow-md">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
-        <div className="mr-auto flex items-center gap-3">
-          <RngcLogo className="h-11 w-11 shrink-0" />
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-2.5">
+        <div className="mr-auto flex items-center gap-2.5">
+          <RngcLogo className="h-10 w-10 shrink-0" />
           <div>
-            <h1 className="font-display text-2xl font-bold leading-none text-gold">
+            <h1 className="font-display text-xl sm:text-2xl font-bold leading-none text-gold">
               Royal Nairobi Golf Club
             </h1>
-            <p className="mt-0.5 text-xs text-ivory/80">
+            <p className="mt-0.5 text-[11px] text-ivory/80">
               {staff
                 ? 'Kitchen & Bar Dispatch Console'
                 : '#KaribuRoyal • #TheRealHomeOfGolf'}
@@ -61,24 +64,22 @@ export default function TopBar({
         </div>
 
         {!staff && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Location Picker (MapPin + Area • Seat + Chevron) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Compact CB Table 6 / PS Table 6 Location Pill */}
             {setArea && setTable && (
               <div ref={locRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setLocOpen((v) => !v)}
                   aria-expanded={locOpen}
-                  className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-navy-dark/70 px-3.5 py-1.5 text-xs transition hover:border-gold"
+                  className="flex items-center gap-1.5 rounded-md border border-gold/35 bg-white/10 px-3 py-1.5 text-xs font-semibold text-ivory transition hover:border-gold"
                 >
-                  <MapPin size={14} className="shrink-0 text-gold" />
-                  <span className="font-semibold text-ivory">{currentArea.label}</span>
-                  <span className="text-ivory/50">•</span>
-                  <span className="font-semibold text-gold">
-                    {currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}
+                  <MapPin size={13} className="shrink-0 text-gold" />
+                  <span>
+                    {shortArea} Table {table}
                   </span>
                   <ChevronDown
-                    size={14}
+                    size={13}
                     className={`shrink-0 text-ivory/80 transition ${locOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
@@ -88,7 +89,6 @@ export default function TopBar({
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-navy/70">
                       Seating Area
                     </p>
-                    {/* Delivery/Pickup bubble style for Clubhouse vs Poolside */}
                     <div className="mt-2 flex rounded-full bg-navy/10 p-1">
                       {Object.values(SEATING_AREAS).map((a) => {
                         const active = a.id === area
@@ -110,7 +110,7 @@ export default function TopBar({
                     </div>
 
                     <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-navy/70">
-                      Select {currentArea.unit} Number
+                      Select Table Number
                     </p>
                     <div className="mt-2 grid grid-cols-5 gap-1.5">
                       {Array.from({ length: currentArea.max }, (_, i) => i + 1).map((n) => (
@@ -140,7 +140,7 @@ export default function TopBar({
             <div className="flex items-center rounded-full border border-gold/25 bg-navy-dark/75 p-1">
               <HapticButton
                 onClick={onGuest}
-                className={`rounded-full px-4 py-1 text-xs transition ${
+                className={`rounded-full px-3.5 py-1 text-xs transition ${
                   !member
                     ? 'bg-ivory font-semibold text-navy shadow-sm'
                     : 'font-medium text-ivory/80 hover:text-ivory'
@@ -150,7 +150,7 @@ export default function TopBar({
               </HapticButton>
               <HapticButton
                 onClick={onMember}
-                className={`rounded-full px-4 py-1 text-xs transition ${
+                className={`rounded-full px-3.5 py-1 text-xs transition ${
                   member
                     ? 'bg-ivory font-semibold text-navy shadow-sm'
                     : 'font-medium text-ivory/80 hover:text-ivory'
@@ -159,6 +159,18 @@ export default function TopBar({
                 Member
               </HapticButton>
             </div>
+
+            {/* Search Icon Button (matches reference header) */}
+            {onSearchToggle && (
+              <button
+                type="button"
+                aria-label="Search menu"
+                onClick={onSearchToggle}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-gold/30 bg-white/10 text-ivory transition hover:border-gold hover:text-gold"
+              >
+                <Search size={16} />
+              </button>
+            )}
           </div>
         )}
       </div>

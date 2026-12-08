@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -103,6 +103,8 @@ export default function Diner() {
   const [cat, setCat] = useState('All')
   const [dietFilter, setDietFilter] = useState<string>('')
   const [q, setQ] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [pick, setPick] = useState<Item | Deal | null>(null)
   const [cart, setCart] = useState<Line[]>([])
   const [tip, setTip] = useState(0)
@@ -418,6 +420,10 @@ export default function Diner() {
           setMember(null)
           setMethod('mpesa')
         }}
+        onSearchToggle={() => {
+          setSearchOpen((v) => !v)
+          setTimeout(() => searchRef.current?.focus(), 60)
+        }}
       />
 
       {/* Dynamic Changing Area Banner (Clubhouse vs Poolside) */}
@@ -441,45 +447,56 @@ export default function Diner() {
                 }`}
               />
               <div className="relative mx-auto max-w-5xl">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
-                      {greet.holiday ? '✦ ' : ''}
-                      {greet.headline} &bull; {area === 'poolside' ? 'Poolside' : 'Clubhouse'}
-                    </p>
-                    <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
-                      {seatLabel}
-                    </h2>
-              <p className="mt-1.5 max-w-xl text-sm text-cream/90 drop-shadow-sm">
-                Browse the club menu, pay securely via M-Pesa PIN prompt or Member Account, and we deliver directly to your {area === 'poolside' ? 'lounger' : 'table'}.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              disabled={waiterSent}
-              onClick={async () => {
-                setWaiterSent(true)
-                await sendWaiterCall(areaLabel, table, 'Assistance requested')
-                setTimeout(() => setWaiterSent(false), 30000)
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-gold/80 bg-navy/85 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold backdrop-blur-sm hover:bg-gold hover:text-navy disabled:opacity-60 transition"
-            >
-              <BellRing size={14} />
-              {waiterSent ? 'Waiter Notified ✓' : 'Call Waiter'}
-            </button>
-          </div>
-
-                <div className="relative mt-5 max-w-lg">
-                  <Search size={16} className="absolute left-3.5 top-3 text-ink/50" />
-                  <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder="Search dishes, e.g. chicken, tilapia, dawa..."
-                    aria-label="Search the menu"
-                    className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-4 text-sm text-ink shadow-md backdrop-blur-sm"
-                  />
+                <div>
+                  {first ? (
+                    <>
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
+                        {seatLabel}
+                      </p>
+                      <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
+                        {greet.holiday ? '✦ ' : ''}
+                        {greet.headline}
+                      </h2>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
+                        {greet.holiday ? '✦ ' : ''}
+                        {greet.headline}
+                      </p>
+                      <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
+                        {seatLabel}
+                      </h2>
+                    </>
+                  )}
+                  <p className="mt-1.5 max-w-md text-xs sm:text-sm text-cream/90 drop-shadow-sm">
+                    Order &amp; pay from your {area === 'poolside' ? 'lounger' : 'table'} via M-Pesa or Member Card.
+                  </p>
                 </div>
+
+                {(searchOpen || q.length > 0) && (
+                  <div className="relative mt-4 max-w-lg">
+                    <Search size={16} className="absolute left-3.5 top-3 text-ink/50" />
+                    <input
+                      ref={searchRef}
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                      placeholder="Search dishes, e.g. chicken, tilapia, dawa..."
+                      aria-label="Search the menu"
+                      className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-9 text-sm text-ink shadow-md backdrop-blur-sm"
+                    />
+                    {q && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setQ('')}
+                        className="absolute right-3 top-2.5 text-ink/50 hover:text-navy"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </>
           )
@@ -688,6 +705,42 @@ export default function Diner() {
         <p className="mt-1 text-xs text-gold">www.royalnairobigc.com • info@royalnairobigc.com</p>
       </footer>
 
+      {/* Global Floating Call Waiter Pill (visible until order is served) */}
+      {done?.status !== 'Served' && (
+        <div
+          className={`fixed right-4 z-[55] transition-all ${
+            count > 0 && !open && !done ? 'bottom-20' : 'bottom-5'
+          }`}
+        >
+          <HapticButton
+            disabled={waiterSent}
+            onClick={async () => {
+              vibrateTap([25, 45, 25])
+              setWaiterSent(true)
+              await sendWaiterCall(areaLabel, table, 'Assistance requested')
+              setTimeout(() => setWaiterSent(false), 30000)
+            }}
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold shadow-2xl transition ${
+              waiterSent
+                ? 'border-emerald-400 bg-emerald-800 text-white'
+                : 'border-gold/60 bg-navy text-ivory hover:brightness-110'
+            }`}
+          >
+            {waiterSent ? (
+              <>
+                <Check size={15} className="text-emerald-200" />
+                <span>Assistance on the way</span>
+              </>
+            ) : (
+              <>
+                <BellRing size={14} className="text-gold" />
+                <span>Call Waiter</span>
+              </>
+            )}
+          </HapticButton>
+        </div>
+      )}
+
       {/* Floating View Cart Pill (appears only when items are in cart) */}
       {count > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
@@ -837,20 +890,7 @@ export default function Diner() {
                 <ArrowLeft size={20} />
               </button>
               <h3 className="font-display text-xl font-bold text-navy">Checkout</h3>
-              <button
-                type="button"
-                disabled={waiterSent}
-                onClick={async () => {
-                  vibrateTap(12)
-                  setWaiterSent(true)
-                  await sendWaiterCall(areaLabel, table, 'Assistance requested from Checkout')
-                  setTimeout(() => setWaiterSent(false), 30000)
-                }}
-                className="inline-flex items-center gap-1 rounded-full border border-navy/20 bg-ivory px-3 py-1 text-[11px] font-semibold text-navy hover:border-gold disabled:opacity-60"
-              >
-                <BellRing size={12} className="text-gold-text" />
-                {waiterSent ? 'Notified ✓' : 'Call Waiter'}
-              </button>
+              <span className="w-8" />
             </div>
 
             <div className="flex-1 p-5">
@@ -1552,18 +1592,7 @@ export default function Diner() {
                   >
                     <X size={20} />
                   </button>
-                  <button
-                    type="button"
-                    disabled={waiterSent}
-                    onClick={async () => {
-                      setWaiterSent(true)
-                      await sendWaiterCall(areaLabel, table, `Order ${done.reference} inquiry`)
-                      setTimeout(() => setWaiterSent(false), 30000)
-                    }}
-                    className="rounded-full border border-navy/20 bg-ivory px-4 py-1.5 text-xs font-semibold text-navy hover:border-gold disabled:opacity-60"
-                  >
-                    {waiterSent ? 'Waiter Notified ✓' : 'Call Waiter'}
-                  </button>
+
                 </div>
 
                 {/* ETA & Segmented Progress Bar */}
@@ -1751,18 +1780,7 @@ export default function Diner() {
                 >
                   <X size={20} />
                 </button>
-                <button
-                  type="button"
-                  disabled={waiterSent}
-                  onClick={async () => {
-                    setWaiterSent(true)
-                    await sendWaiterCall(areaLabel, table, `Order ${done.reference} assistance`)
-                    setTimeout(() => setWaiterSent(false), 30000)
-                  }}
-                  className="rounded-full border border-navy/20 bg-ivory px-4 py-1.5 text-xs font-semibold text-navy hover:border-gold disabled:opacity-60"
-                >
-                  {waiterSent ? 'Waiter Notified ✓' : 'Call Waiter'}
-                </button>
+
               </div>
 
               <h2 className="mt-6 font-display text-4xl font-bold text-navy">

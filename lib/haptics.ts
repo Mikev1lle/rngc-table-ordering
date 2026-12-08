@@ -1,7 +1,7 @@
-export function vibrateTap(ms = 12): void {
+export function vibrateTap(pattern: number | number[] = 12): void {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(ms)
+      navigator.vibrate(pattern)
     }
   } catch {}
 }
