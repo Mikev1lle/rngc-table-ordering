@@ -99,3 +99,17 @@ export function isDrinkName(name: string): boolean {
   if (DRINK_NAMES.has(n)) return true
   return /juice|smoothie|milkshake|tea|coffee|cappuccino|latte|mocha|dawa|milk/.test(n)
 }
+
+export const CAT_META: Record<string, { short: string; img: string }> = {
+  'All': { short: 'All Menu', img: '/images/categories/all.jpg' },
+  'Deals & Packages': { short: 'Deals', img: '/images/categories/deals.jpg' },
+  'Breakfast & Pastries': { short: 'Breakfast', img: '/images/categories/breakfast.jpg' },
+  'Barista, Teas & Coffees': { short: 'Tea & Coffee', img: '/images/categories/tea-coffee.jpg' },
+  'Fresh Juices, Shakes & Smoothies': { short: 'Juices', img: '/images/categories/juices.jpg' },
+  'Starters, Salads & Bar Bitings': { short: 'Bar Bitings', img: '/images/categories/starters.jpg' },
+  'Mains: Chicken, Meat & Fish': { short: 'Chicken & Meat', img: '/images/categories/mains.jpg' },
+  'Platters, BBQ & Koroga Specials': { short: 'BBQ & Platters', img: '/images/categories/bbq.jpg' },
+  'Indian Corner (Veg & Non-Veg)': { short: 'Indian', img: '/images/categories/indian.jpg' },
+  'Pizzas, Burgers, Sandwiches & Pasta': { short: 'Pizza & Burgers', img: '/images/categories/pizza.jpg' },
+  'Accompaniments & Sweet Treats': { short: 'Sweets & Sides', img: '/images/categories/sweets.jpg' },
+}

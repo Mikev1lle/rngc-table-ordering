@@ -24,7 +24,7 @@ import TopBar from './TopBar'
 import HapticButton from './HapticButton'
 import { vibrateTap } from '@/lib/haptics'
 import type { Member } from './TopBar'
-import { MENU, DEALS, CATS, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
+import { MENU, DEALS, CATS, CAT_META, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
 import { supabase } from '@/lib/supabase'
 import { saveOrder, subscribeOrder } from '@/lib/orders'
@@ -394,22 +394,41 @@ export default function Diner() {
         </div>
       </section>
 
-      {/* Underlined Category Tabs (no clunky desktop scrollbar) */}
+      {/* Overhead Category Picture Strip */}
       <div className="border-b border-navy/15 bg-ivory">
-        <nav className="no-scrollbar mx-auto flex max-w-5xl gap-6 overflow-x-auto px-4">
+        <nav className="no-scrollbar mx-auto flex max-w-5xl gap-4 overflow-x-auto px-4 py-3.5">
           {CATS.map((c) => {
             const active = cat === c
+            const meta = CAT_META[c] || { short: c, img: '/images/categories/all.jpg' }
             return (
               <button
                 key={c}
+                type="button"
                 onClick={() => setCat(c)}
-                className={`whitespace-nowrap border-b-2 py-3.5 text-sm transition ${
-                  active
-                    ? 'border-navy font-semibold text-navy'
-                    : 'border-transparent text-ink/65 hover:text-navy'
-                }`}
+                className="group flex shrink-0 flex-col items-center gap-1.5 text-center"
               >
-                {c}
+                <div
+                  className={`h-16 w-16 overflow-hidden rounded-full border-2 p-0.5 transition ${
+                    active
+                      ? 'border-navy bg-gold/20 shadow-md scale-105'
+                      : 'border-navy/15 bg-cream group-hover:border-gold'
+                  }`}
+                >
+                  <img
+                    src={meta.img}
+                    alt={meta.short}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </div>
+                <span
+                  className={`max-w-[78px] truncate text-[11px] transition ${
+                    active
+                      ? 'font-bold text-navy underline decoration-gold decoration-2 underline-offset-4'
+                      : 'font-medium text-ink/75 group-hover:text-navy'
+                  }`}
+                >
+                  {meta.short}
+                </span>
               </button>
             )
           })}
