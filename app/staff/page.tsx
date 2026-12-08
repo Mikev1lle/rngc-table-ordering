@@ -85,6 +85,7 @@ export default function Staff() {
   const [areaFilter, setAreaFilter] = useState('All Areas')
   const [station, setStation] = useState<(typeof STATIONS)[number]>('All')
   const [fresh, setFresh] = useState<string[]>([])
+  const [now, setNow] = useState(() => Date.now())
   const seen = useRef<Set<string> | null>(null)
 
   const [menu, setMenu] = useState<Item[]>([])
@@ -160,7 +161,9 @@ export default function Staff() {
       loadCalls()
     })
     const unsubReviews = subscribeReviews(loadReviews)
+    const timer = setInterval(() => setNow(Date.now()), 30000)
     return () => {
+      clearInterval(timer)
       unsubOrders()
       unsubMenu()
       unsubCalls()
@@ -421,12 +424,44 @@ export default function Staff() {
     return true
   })
 
-  const newOrders = visibleOrders
-    .filter((o) => o.status === 'New')
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-  const recordedOrders = visibleOrders.filter((o) => o.status !== 'New')
-  const seatKey = (o: Order) => `${o.seating_area || 'Clubhouse'} • #${o.table_no}`
-  const seats = [...new Set(recordedOrders.map(seatKey))].sort()
+  const byNewest = (a: Order, b: Order) =>
+    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  const newOrders = visibleOrders.filter((o) => o.status === 'New').sort(byNewest)
+  const preparingOrders = visibleOrders.filter((o) => o.status === 'Preparing').sort(byNewest)
+  const outOrders = visibleOrders.filter((o) => o.status === 'Out for Delivery').sort(byNewest)
+  const servedOrders = visibleOrders.filter((o) => o.status === 'Served').sort(byNewest)
+
+  const elapsedMin = (createdAt: string) =>
+    Math.max(0, Math.floor((now - new Date(createdAt).getTime()) / 60000))
+  const isLate = (o: Order) => o.status !== 'Served' && elapsedMin(o.created_at) >= 12
+  const activeOrders = [...newOrders, ...preparingOrders, ...outOrders]
+  const runningLateCount = activeOrders.filter(isLate).length
+
+  const stationTag = (o: Order) => {
+    const hasBar = o.items.some((i) => isDrinkName(i.name))
+    const hasKitchen = o.items.some((i) => !isDrinkName(i.name))
+    if (hasBar && hasKitchen) return 'Kitchen & Bar'
+    return hasBar ? 'Bar' : 'Kitchen'
+  }
+
+  const moveOrder = async (o: Order, nextStatus: string) => {
+    setStatusErr('')
+    const prev = o.status
+    setOrders((cur) => cur.map((x) => (x.id === o.id ? { ...x, status: nextStatus } : x)))
+    try {
+      await setStatus(o.id, nextStatus)
+    } catch (err) {
+      setOrders((cur) => cur.map((x) => (x.id === o.id ? { ...x, status: prev } : x)))
+      setStatusErr(err instanceof Error ? err.message : 'Failed to update status')
+    }
+  }
+
+  const filterDisplayItems = (o: Order) =>
+    station === 'Bar'
+      ? o.items.filter((i) => isDrinkName(i.name))
+      : station === 'Kitchen'
+      ? o.items.filter((i) => !isDrinkName(i.name))
+      : o.items
 
   const soldOutCount = menu.filter((m) => m.available === false).length
   const filteredStock = menu.filter((m) => {
@@ -441,7 +476,7 @@ export default function Staff() {
       <div className="print:hidden">
         <TopBar staff />
       </div>
-      <main className="mx-auto max-w-5xl p-4">
+      <main className="mx-auto max-w-7xl p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-navy/15 pb-3 print:hidden">
           <div className="flex flex-wrap gap-2">
             <button
@@ -527,82 +562,79 @@ export default function Staff() {
                 {statusErr}
               </div>
             )}
-            {/* Shift Sales & Tips Summary Strip */}
-            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-              <div className="rounded-xl border border-navy/15 bg-ivory p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">
-                  Shift Revenue
+            {/* Staff Board Header + 3 KPI Cards */}
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/60">
+                  STAFF BOARD
                 </p>
-                <p className="mt-1 font-display text-2xl font-bold text-navy">
-                  {kes(totalRevenue)}
-                </p>
+                <h2 className="font-display text-4xl font-bold text-navy">Live orders</h2>
               </div>
-              <div className="rounded-xl border border-navy/15 bg-ivory p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">
-                  M-Pesa Sales
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-navy">
-                  {kes(mpesaTotal)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-navy/15 bg-ivory p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">
-                  Member Billing
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-navy">
-                  {kes(memberTotal)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-gold/50 bg-gold/10 p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-navy/75">
-                  Server Tips Pool
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-navy">
-                  {kes(totalTips)}
-                </p>
-              </div>
-              <div className="col-span-2 sm:col-span-1 rounded-xl border border-gold/50 bg-ivory p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/60">
-                  Service Rating
-                </p>
-                <p className="mt-1 flex items-center gap-1 font-display text-2xl font-bold text-navy">
-                  <Star size={18} className="fill-gold text-gold" />
-                  {avgRating}
-                  <span className="ml-1 font-body text-xs font-normal text-ink/65">
-                    ({voteCount} {voteCount === 1 ? 'vote' : 'votes'})
-                  </span>
-                </p>
+
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                <div className="min-w-[100px] rounded-xl border border-navy/15 bg-white px-4 py-2.5 shadow-sm">
+                  <p className="font-display text-2xl font-bold text-navy">
+                    {activeOrders.length}
+                  </p>
+                  <p className="text-[11px] font-medium text-ink/65">Active orders</p>
+                </div>
+                <div
+                  className={`min-w-[100px] rounded-xl border px-4 py-2.5 shadow-sm ${
+                    runningLateCount > 0
+                      ? 'border-red-900 bg-red-900 text-white'
+                      : 'border-navy/15 bg-white text-navy'
+                  }`}
+                >
+                  <p className="font-display text-2xl font-bold">{runningLateCount}</p>
+                  <p
+                    className={`text-[11px] font-medium ${
+                      runningLateCount > 0 ? 'text-white/85' : 'text-ink/65'
+                    }`}
+                  >
+                    Running late
+                  </p>
+                </div>
+                <div className="min-w-[100px] rounded-xl border border-navy/15 bg-white px-4 py-2.5 shadow-sm">
+                  <p className="font-display text-2xl font-bold text-navy">
+                    {servedOrders.length}
+                  </p>
+                  <p className="text-[11px] font-medium text-ink/65">Served today</p>
+                </div>
               </div>
             </div>
 
-            {/* Area & Station Filters + CSV & Clear Actions */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {AREAS.map((a) => (
-                    <button
-                      key={a}
-                      onClick={() => setAreaFilter(a)}
-                      className={`rounded-md border px-3 py-1 text-xs font-semibold ${
-                        areaFilter === a
-                          ? 'border-gold bg-gold text-navy'
-                          : 'border-navy/25 bg-ivory text-ink'
-                      }`}
-                    >
-                      {a}
-                    </button>
-                  ))}
+            {/* Area & Station Pill Filters + Shift CSV/Clear Actions */}
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-xs font-medium text-ink/60">Area</span>
+                  {AREAS.map((a) => {
+                    const label = a === 'All Areas' ? 'All' : a
+                    return (
+                      <button
+                        key={a}
+                        onClick={() => setAreaFilter(a)}
+                        className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
+                          areaFilter === a
+                            ? 'border-navy bg-navy text-ivory shadow-sm'
+                            : 'border-navy/20 bg-white text-ink hover:border-gold'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
                 </div>
-                <span className="text-navy/25">|</span>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-xs font-medium text-ink/60">Station</span>
                   {STATIONS.map((st) => (
                     <button
                       key={st}
                       onClick={() => setStation(st)}
-                      className={`rounded-md border px-3 py-1 text-xs font-semibold ${
+                      className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
                         station === st
-                          ? 'border-navy bg-navy text-gold'
-                          : 'border-navy/25 bg-ivory text-ink'
+                          ? 'border-navy bg-navy text-ivory shadow-sm'
+                          : 'border-navy/20 bg-white text-ink hover:border-gold'
                       }`}
                     >
                       {st}
@@ -615,7 +647,7 @@ export default function Staff() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => downloadShiftCsv(orders)}
-                    className="flex items-center gap-1.5 rounded-md border border-navy/25 bg-ivory px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-gold"
+                    className="flex items-center gap-1.5 rounded-full border border-navy/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-gold"
                   >
                     <Download size={13} />
                     Export CSV
@@ -626,7 +658,7 @@ export default function Staff() {
                       setClearPw('')
                       setClearModalOpen(true)
                     }}
-                    className="flex items-center gap-1.5 rounded-md border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                    className="flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
                   >
                     <Trash2 size={13} />
                     Clear All
@@ -635,186 +667,287 @@ export default function Staff() {
               )}
             </div>
 
-            {/* Pinned New Orders Spotlight (stays at top until server clicks Recorded) */}
-            {newOrders.length > 0 && (
-              <section className="mb-8 rounded-2xl border-2 border-gold bg-gold/10 p-5 shadow-md">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-display text-2xl font-bold text-navy">
-                    New Orders — Tap to Record ({newOrders.length})
-                  </h2>
-                  <span className="rounded-md bg-navy px-3 py-1 text-xs font-bold text-gold animate-pulse">
-                    INCOMING
+            {/* Compact Shift Sales & Tips Strip */}
+            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <div className="rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  Shift Revenue
+                </p>
+                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                  {kes(totalRevenue)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  M-Pesa Sales
+                </p>
+                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                  {kes(mpesaTotal)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  Member Billing
+                </p>
+                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                  {kes(memberTotal)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gold/40 bg-gold/10 px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-navy/75">
+                  Server Tips Pool
+                </p>
+                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                  {kes(totalTips)}
+                </p>
+              </div>
+              <div className="col-span-2 sm:col-span-1 rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  Service Rating
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 font-display text-xl font-bold text-navy">
+                  <Star size={16} className="fill-gold text-gold" />
+                  {avgRating}
+                  <span className="ml-1 font-body text-[11px] font-normal text-ink/60">
+                    ({voteCount})
                   </span>
-                </div>
-                <div className="space-y-3">
-                  {newOrders.map((o) => {
-                    const displayItems =
-                      station === 'Bar'
-                        ? o.items.filter((i) => isDrinkName(i.name))
-                        : station === 'Kitchen'
-                        ? o.items.filter((i) => !isDrinkName(i.name))
-                        : o.items
+                </p>
+              </div>
+            </div>
+
+            {/* 3-Column Kanban Order Board */}
+            <div className="grid gap-4 lg:grid-cols-3 items-start">
+              {(
+                [
+                  { key: 'New', title: 'New', list: newOrders },
+                  { key: 'Preparing', title: 'Preparing', list: preparingOrders },
+                  { key: 'Out for Delivery', title: 'Out for delivery', list: outOrders },
+                ] as const
+              ).map((col) => (
+                <section
+                  key={col.key}
+                  className="rounded-2xl border border-navy/10 bg-[#F3EFE6] p-3.5"
+                >
+                  <div className="mb-3 flex items-center justify-between px-1">
+                    <h3 className="text-sm font-bold text-navy">{col.title}</h3>
+                    <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-ivory">
+                      {col.list.length}
+                    </span>
+                  </div>
+
+                  {col.list.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-navy/15 bg-white/60 py-8 text-center text-xs text-ink/55">
+                      No orders in {col.title.toLowerCase()}
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {col.list.map((o) => {
+                        const mins = elapsedMin(o.created_at)
+                        const late = mins >= 12
+                        const displayItems = filterDisplayItems(o)
+                        const specialNotes = displayItems
+                          .map((i) => i.notes)
+                          .filter((n) => n && /allergy|nut|waiter:/i.test(n))
+
+                        return (
+                          <article
+                            key={o.id}
+                            className={`rounded-xl border bg-white p-4 shadow-sm ${
+                              fresh.includes(o.id)
+                                ? 'flash border-gold'
+                                : late
+                                ? 'border-red-300'
+                                : 'border-navy/10'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="font-display text-xl font-bold text-navy">
+                                {o.seating_area || 'Clubhouse'} #{o.table_no}
+                              </h4>
+                              <span
+                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  late
+                                    ? 'bg-red-900 text-white'
+                                    : mins >= 5
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : 'bg-navy/10 text-navy'
+                                }`}
+                              >
+                                {mins} min{late ? ', Late' : ''}
+                              </span>
+                            </div>
+
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink/65">
+                              <span className="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold text-ivory">
+                                {o.paid ? 'PAID' : 'UNPAID'}
+                              </span>
+                              <span>
+                                {o.member_no ? `Member #${o.member_no}` : 'Guest'},{' '}
+                                {o.method === 'member_account' ? 'Member card' : 'M-Pesa'}
+                              </span>
+                              <span>
+                                Placed{' '}
+                                {new Date(o.created_at).toLocaleTimeString('en-KE', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                              <span className="rounded bg-navy/5 px-1.5 py-0.5 font-semibold text-navy">
+                                {stationTag(o)}
+                              </span>
+                            </div>
+
+                            <div className="mt-3 space-y-1.5">
+                              {displayItems.map((item, idx) => (
+                                <div key={idx}>
+                                  <p className="text-xs font-bold text-navy">
+                                    {item.qty}x {item.name}
+                                  </p>
+                                  {item.notes && !/allergy|nut|waiter:/i.test(item.notes) && (
+                                    <p className="text-[11px] text-ink/65">{item.notes}</p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+
+                            {specialNotes.length > 0 && (
+                              <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950">
+                                {specialNotes.join(' • ')}
+                              </div>
+                            )}
+
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-navy">{kes(o.total)}</span>
+                              {o.tip_kes ? (
+                                <span className="rounded bg-gold/25 px-2 py-0.5 text-[11px] font-semibold text-navy">
+                                  + {kes(o.tip_kes)} tip
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <div className="mt-3 flex items-center gap-2">
+                              {col.key === 'New' && (
+                                <button
+                                  onClick={() => moveOrder(o, 'Preparing')}
+                                  className="w-full rounded-lg bg-navy py-2 text-xs font-semibold text-ivory transition hover:brightness-110"
+                                >
+                                  Start preparing
+                                </button>
+                              )}
+                              {col.key === 'Preparing' && (
+                                <>
+                                  <button
+                                    onClick={() => moveOrder(o, 'New')}
+                                    className="rounded-lg border border-navy/20 bg-white px-3 py-2 text-xs font-semibold text-navy hover:border-navy"
+                                  >
+                                    Undo
+                                  </button>
+                                  <button
+                                    onClick={() => moveOrder(o, 'Out for Delivery')}
+                                    className="flex-1 rounded-lg bg-gold py-2 text-xs font-semibold text-navy transition hover:brightness-105"
+                                  >
+                                    Send out for delivery
+                                  </button>
+                                </>
+                              )}
+                              {col.key === 'Out for Delivery' && (
+                                <>
+                                  <button
+                                    onClick={() => moveOrder(o, 'Preparing')}
+                                    className="rounded-lg border border-navy/20 bg-white px-3 py-2 text-xs font-semibold text-navy hover:border-navy"
+                                  >
+                                    Undo
+                                  </button>
+                                  <button
+                                    onClick={() => moveOrder(o, 'Served')}
+                                    className="flex-1 rounded-lg bg-emerald-700 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+                                  >
+                                    Mark served
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </article>
+                        )
+                      })}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
+
+            {/* Served Section (Full Width Below) */}
+            <section className="mt-5 rounded-2xl border border-navy/10 bg-[#F3EFE6] p-3.5">
+              <div className="mb-3 flex items-center justify-between px-1">
+                <h3 className="text-sm font-bold text-navy">Served</h3>
+                <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-navy px-2 text-xs font-bold text-ivory">
+                  {servedOrders.length}
+                </span>
+              </div>
+
+              {servedOrders.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-navy/15 bg-white/60 py-6 text-center text-xs text-ink/55">
+                  No served orders yet today.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {servedOrders.map((o) => {
+                    const displayItems = filterDisplayItems(o)
                     return (
                       <article
                         key={o.id}
-                        className="rounded-xl border-2 border-navy/25 bg-ivory p-5 shadow-sm"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy/10 bg-white p-4 shadow-sm"
                       >
-                        <div className="flex flex-wrap items-center gap-2 text-sm">
-                          <span className="rounded-md bg-gold px-3 py-0.5 text-xs font-bold text-navy">
-                            NEW
-                          </span>
-                          <span className="font-display text-xl font-bold text-navy">
-                            {o.seating_area || 'Clubhouse'} • #{o.table_no}
-                          </span>
-                          <span className="text-xs text-ink/70">
-                            {o.member_no ? `Member #${o.member_no}` : 'Guest'} •{' '}
-                            {o.method === 'member_account' ? 'Member card' : 'M-Pesa'}
-                          </span>
-                          <span className="ml-auto text-xs font-semibold text-ink/70">
-                            {new Date(o.created_at).toLocaleTimeString('en-KE', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                        <p className="mt-3 text-base font-bold text-navy">
-                          {displayItems.map((i) => `${i.qty}x ${i.name}`).join(', ')}
-                        </p>
-                        {displayItems
-                          .filter((i) => i.notes)
-                          .map((i, k) => (
-                            <p key={k} className="mt-1 text-sm text-ink/75">
-                              {i.name}: {i.notes}
-                            </p>
-                          ))}
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-navy/10 pt-3">
-                          <span className="text-base font-bold text-navy">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-display text-lg font-bold text-navy">
+                              {o.seating_area || 'Clubhouse'} #{o.table_no}
+                            </h4>
+                            <span className="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold text-ivory">
+                              PAID
+                            </span>
+                            <span className="text-[11px] text-ink/65">
+                              {o.member_no ? `Member #${o.member_no}` : 'Guest'},{' '}
+                              {o.method === 'member_account' ? 'Member card' : 'M-Pesa'} &bull; Placed{' '}
+                              {new Date(o.created_at).toLocaleTimeString('en-KE', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
+                            <span className="rounded bg-navy/5 px-1.5 py-0.5 text-[11px] font-semibold text-navy">
+                              {stationTag(o)}
+                            </span>
+                          </div>
+                          <p className="text-xs font-bold text-navy">
+                            {displayItems.map((i) => `${i.qty}x ${i.name}`).join(', ')}
+                          </p>
+                          <p className="text-sm font-bold text-navy">
                             {kes(o.total)}
                             {o.tip_kes ? (
-                              <span className="ml-2 rounded-md bg-gold/25 px-2.5 py-0.5 text-xs text-navy">
+                              <span className="ml-2 rounded bg-gold/25 px-2 py-0.5 text-[11px] font-semibold text-navy">
                                 + {kes(o.tip_kes)} tip
                               </span>
                             ) : null}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="rounded-full bg-navy/10 px-2.5 py-0.5 text-[11px] font-semibold text-navy">
+                            {elapsedMin(o.created_at)} min
                           </span>
                           <button
-                            onClick={async () => {
-                              setStatusErr('')
-                              setOrders((cur) =>
-                                cur.map((x) => (x.id === o.id ? { ...x, status: 'Preparing' } : x))
-                              )
-                              try {
-                                await setStatus(o.id, 'Preparing')
-                              } catch (err) {
-                                setOrders((cur) =>
-                                  cur.map((x) => (x.id === o.id ? { ...x, status: 'New' } : x))
-                                )
-                                setStatusErr(
-                                  err instanceof Error ? err.message : 'Failed to record order'
-                                )
-                              }
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-navy px-5 py-2.5 text-sm font-semibold text-gold shadow-sm hover:brightness-110"
+                            onClick={() => moveOrder(o, 'Out for Delivery')}
+                            className="rounded-lg border border-navy/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-gold"
                           >
-                            <Check size={16} />
-                            Recorded • Start Preparing
+                            Reopen
                           </button>
                         </div>
                       </article>
                     )
                   })}
                 </div>
-              </section>
-            )}
-
-            {!seats.length && !newOrders.length && (
-              <p className="py-10 text-center">
-                No paid orders in this view. New orders appear here the moment they are paid.
-              </p>
-            )}
-
-            {seats.map((seat) => (
-              <section key={seat} className="mb-6">
-                <h2 className="font-display text-3xl font-bold text-navy">{seat}</h2>
-                {recordedOrders
-                  .filter((o) => seatKey(o) === seat)
-                  .map((o) => {
-                    const displayItems =
-                      station === 'Bar'
-                        ? o.items.filter((i) => isDrinkName(i.name))
-                        : station === 'Kitchen'
-                        ? o.items.filter((i) => !isDrinkName(i.name))
-                        : o.items
-
-                    return (
-                      <article
-                        key={o.id}
-                        className={`mt-2 rounded-lg border bg-ivory p-4 ${
-                          fresh.includes(o.id) ? 'flash border-gold' : 'border-navy/15'
-                        } ${o.status === 'Served' ? 'opacity-60' : ''}`}
-                      >
-                        <p className="flex flex-wrap items-center gap-2 text-sm">
-                          <b className="rounded bg-navy px-2 py-0.5 text-cream">
-                            {o.paid ? 'PAID' : 'UNPAID'}
-                          </b>
-                          <span>{o.member_no ? `Member #${o.member_no}` : 'Guest'}</span>
-                          <span>
-                            {o.method === 'member_account' ? 'Member card' : 'M-Pesa'}
-                          </span>
-                          <span className="ml-auto">
-                            {new Date(o.created_at).toLocaleTimeString('en-KE', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </p>
-                        <p className="mt-2 font-semibold">
-                          {displayItems.map((i) => `${i.qty}x ${i.name}`).join(', ')}
-                        </p>
-                        {displayItems
-                          .filter((i) => i.notes)
-                          .map((i, k) => (
-                            <p key={k} className="text-sm text-ink/70">
-                              {i.name}: {i.notes}
-                            </p>
-                          ))}
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <span className="mr-auto font-semibold">
-                            {kes(o.total)}
-                            {o.tip_kes ? (
-                              <span className="ml-2 rounded-md bg-gold/25 px-2 py-0.5 text-xs text-navy">
-                                + {kes(o.tip_kes)} tip
-                              </span>
-                            ) : null}
-                          </span>
-                          {STEPS.map((s) => (
-                            <button
-                              key={s}
-                              onClick={async () => {
-                                setStatusErr('')
-                                const prev = o.status
-                                setOrders((cur) => cur.map((x) => (x.id === o.id ? { ...x, status: s } : x)))
-                                try {
-                                  await setStatus(o.id, s)
-                                } catch (err) {
-                                  setOrders((cur) => cur.map((x) => (x.id === o.id ? { ...x, status: prev } : x)))
-                                  setStatusErr(err instanceof Error ? err.message : 'Failed to update status')
-                                }
-                              }}
-                              className={`rounded-md border px-3 py-1 text-sm ${
-                                o.status === s
-                                  ? 'border-gold bg-gold font-semibold text-navy'
-                                  : 'border-navy/30'
-                              }`}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      </article>
-                    )
-                  })}
-              </section>
-            ))}
+              )}
+            </section>
 
             {reviews.length > 0 && (
               <section className="mt-8 border-t border-navy/15 pt-6">
