@@ -42,6 +42,48 @@ const btn =
   'rounded-md bg-gold px-5 py-2.5 text-sm font-semibold text-navy hover:brightness-105 disabled:opacity-50 transition'
 const inp = 'w-full rounded-md border border-navy/25 bg-ivory px-3 py-2 text-sm'
 
+function getClubGreeting(firstName?: string): { headline: string; isEvening: boolean; holiday: boolean } {
+  const now = new Date()
+  const month = now.getMonth() + 1
+  const day = now.getDate()
+  const hour = now.getHours()
+  const isEvening = hour >= 17 || hour < 5
+
+  let base =
+    hour >= 5 && hour < 12
+      ? 'Good morning'
+      : hour >= 12 && hour < 17
+      ? 'Good afternoon'
+      : 'Good evening'
+  let holiday = false
+
+  if (month === 12 && day >= 24 && day <= 26) {
+    base = 'Merry Christmas'
+    holiday = true
+  } else if ((month === 12 && day === 31) || (month === 1 && day <= 2)) {
+    base = 'Happy New Year'
+    holiday = true
+  } else if (month === 12 && day === 12) {
+    base = 'Happy Jamhuri Day'
+    holiday = true
+  } else if (month === 10 && day === 20) {
+    base = 'Happy Mashujaa Day'
+    holiday = true
+  } else if (month === 6 && day === 1) {
+    base = 'Happy Madaraka Day'
+    holiday = true
+  } else if (month === 5 && day === 1) {
+    base = 'Happy Labour Day'
+    holiday = true
+  }
+
+  return {
+    headline: firstName ? `${base}, ${firstName}` : base,
+    isEvening,
+    holiday,
+  }
+}
+
 export default function Diner() {
   const sp = useSearchParams()
   const [area, setArea] = useState<AreaId>(normalizeArea(sp.get('area')))
@@ -81,6 +123,10 @@ export default function Diner() {
   const [waiterNote, setWaiterNote] = useState('')
   const [editingWaiterNote, setEditingWaiterNote] = useState(false)
   const [editingSeat, setEditingSeat] = useState(false)
+  const [movingTable, setMovingTable] = useState(false)
+  const [moveArea, setMoveArea] = useState<AreaId>('clubhouse')
+  const [moveTableNum, setMoveTableNum] = useState(6)
+  const [moveNotice, setMoveNotice] = useState('')
   const [splitWays, setSplitWays] = useState(1)
   const [editingSplit, setEditingSplit] = useState(false)
   const [splitPhones, setSplitPhones] = useState<string[]>(['', ''])
@@ -381,25 +427,29 @@ export default function Diner() {
           alt={area === 'poolside' ? 'Royal Nairobi Golf Club Poolside' : 'Royal Nairobi Golf Club Clubhouse & Course'}
           className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-navy/95 via-navy/80 to-navy/55"
-        />
-        <div className="relative mx-auto max-w-5xl">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
-                {member
-                  ? `Welcome, ${member.name.split(' ')[0]} • ${area === 'poolside' ? 'Poolside' : 'Clubhouse'}`
-                  : returningName
-                  ? `Welcome back, ${returningName.split(' ')[0]} • ${area === 'poolside' ? 'Poolside' : 'Clubhouse'}`
-                  : area === 'poolside'
-                  ? 'Poolside Lounge & Service'
-                  : 'Clubhouse & Course Dining'}
-              </p>
-              <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
-                {seatLabel}
-              </h2>
+        {(() => {
+          const first = (member?.name || returningName || '').trim().split(' ')[0]
+          const greet = getClubGreeting(first || undefined)
+          return (
+            <>
+              <div
+                aria-hidden="true"
+                className={`absolute inset-0 ${
+                  greet.isEvening
+                    ? 'bg-gradient-to-r from-[#061833]/95 via-navy/85 to-navy/60'
+                    : 'bg-gradient-to-r from-navy/95 via-navy/75 to-navy/50'
+                }`}
+              />
+              <div className="relative mx-auto max-w-5xl">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
+                      {greet.holiday ? '✦ ' : ''}
+                      {greet.headline} &bull; {area === 'poolside' ? 'Poolside' : 'Clubhouse'}
+                    </p>
+                    <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
+                      {seatLabel}
+                    </h2>
               <p className="mt-1.5 max-w-xl text-sm text-cream/90 drop-shadow-sm">
                 Browse the club menu, pay securely via M-Pesa PIN prompt or Member Account, and we deliver directly to your {area === 'poolside' ? 'lounger' : 'table'}.
               </p>
@@ -420,17 +470,20 @@ export default function Diner() {
             </button>
           </div>
 
-          <div className="relative mt-5 max-w-lg">
-            <Search size={16} className="absolute left-3.5 top-3 text-ink/50" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search dishes, e.g. chicken, tilapia, dawa..."
-              aria-label="Search the menu"
-              className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-4 text-sm text-ink shadow-md backdrop-blur-sm"
-            />
-          </div>
-        </div>
+                <div className="relative mt-5 max-w-lg">
+                  <Search size={16} className="absolute left-3.5 top-3 text-ink/50" />
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Search dishes, e.g. chicken, tilapia, dawa..."
+                    aria-label="Search the menu"
+                    className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-4 text-sm text-ink shadow-md backdrop-blur-sm"
+                  />
+                </div>
+              </div>
+            </>
+          )
+        })()}
       </section>
 
       {/* Overhead Category Picture Strip */}
@@ -1325,6 +1378,35 @@ export default function Diner() {
           ? `${done.seating_area} #${done.table_no}`
           : `Table ${done.table_no}`
         const stepIdx = ['New', 'Preparing', 'Out for Delivery', 'Served'].indexOf(done.status)
+        const confirmTableMove = async (nextArea: AreaId, nextNum: number) => {
+          const newLabel = SEATING_AREAS[nextArea].label
+          const newSeatText = `${newLabel} #${nextNum}`
+          setArea(nextArea)
+          setTable(nextNum)
+          setDone((cur) => (cur ? { ...cur, seating_area: newLabel, table_no: nextNum } : cur))
+          try {
+            const raw = localStorage.getItem('rngc-orders')
+            if (raw) {
+              const list = JSON.parse(raw) as Order[]
+              localStorage.setItem(
+                'rngc-orders',
+                JSON.stringify(
+                  list.map((o) =>
+                    o.id === done.id ? { ...o, seating_area: newLabel, table_no: nextNum } : o
+                  )
+                )
+              )
+            }
+          } catch {}
+          await sendWaiterCall(
+            newLabel,
+            nextNum,
+            `Moved table: ${seatText} → ${newSeatText} (Ref ${done.reference})`
+          )
+          setMovingTable(false)
+          setMoveNotice(`Staff notified: moved to ${newSeatText}`)
+          setTimeout(() => setMoveNotice(''), 6000)
+        }
 
         if (done.status === 'New') {
           return (
@@ -1339,12 +1421,71 @@ export default function Diner() {
                 </div>
 
                 <div className="mt-6 divide-y divide-navy/10 border-t border-navy/10">
-                  <div className="flex items-start gap-3.5 py-4">
-                    <Check size={18} className="mt-0.5 shrink-0 text-navy" />
-                    <div>
-                      <p className="text-sm font-semibold text-navy">{seatText}</p>
-                      <p className="text-xs text-ink/70">Deliver directly to your table</p>
+                  <div className="py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3.5">
+                        <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                        <div>
+                          <p className="text-sm font-semibold text-navy">{seatText}</p>
+                          <p className="text-xs text-ink/70">Deliver directly to your table</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMoveArea(area)
+                          setMoveTableNum(table)
+                          setMovingTable((v) => !v)
+                        }}
+                        className="text-xs font-semibold text-gold-text underline underline-offset-2"
+                      >
+                        {movingTable ? 'Cancel' : 'Moved tables?'}
+                      </button>
                     </div>
+                    {moveNotice && (
+                      <p className="mt-2 rounded-md bg-gold/20 px-2.5 py-1 text-xs font-semibold text-navy">
+                        {moveNotice}
+                      </p>
+                    )}
+                    {movingTable && (
+                      <div className="mt-3 space-y-2 rounded-xl border border-navy/15 bg-ivory p-3">
+                        <div className="flex rounded-full bg-navy/10 p-1">
+                          {Object.values(SEATING_AREAS).map((a) => (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => {
+                                setMoveArea(a.id)
+                                if (moveTableNum > a.max) setMoveTableNum(1)
+                              }}
+                              className={`flex-1 rounded-full py-1 text-xs ${
+                                moveArea === a.id
+                                  ? 'bg-white font-semibold text-navy shadow-sm'
+                                  : 'text-ink/70'
+                              }`}
+                            >
+                              {a.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-6 gap-1">
+                          {Array.from({ length: SEATING_AREAS[moveArea].max }, (_, i) => i + 1).map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => confirmTableMove(moveArea, n)}
+                              className={`rounded py-1 text-xs font-semibold ${
+                                moveTableNum === n && moveArea === area
+                                  ? 'bg-navy text-gold'
+                                  : 'bg-cream text-navy hover:bg-gold/25'
+                              }`}
+                            >
+                              #{n}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-start gap-3.5 py-4">
@@ -1527,13 +1668,70 @@ export default function Diner() {
                 {/* Bottom Delivery Details Drawer */}
                 <div className="rounded-t-2xl border-t border-gold/40 bg-ivory p-5 shadow-lg">
                   <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-navy/20" />
-                  <h3 className="font-display text-xl font-bold text-navy">Delivery Details</h3>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-xl font-bold text-navy">Delivery Details</h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoveArea(area)
+                        setMoveTableNum(table)
+                        setMovingTable((v) => !v)
+                      }}
+                      className="text-xs font-semibold text-gold-text underline underline-offset-2"
+                    >
+                      {movingTable ? 'Cancel' : 'Moved tables?'}
+                    </button>
+                  </div>
                   <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink/60">
                     Table Location
                   </p>
                   <p className="mt-0.5 text-sm font-medium text-navy">
                     {seatText} &bull; Ref {done.reference}
                   </p>
+                  {moveNotice && (
+                    <p className="mt-2 rounded-md bg-gold/20 px-2.5 py-1 text-xs font-semibold text-navy">
+                      {moveNotice}
+                    </p>
+                  )}
+                  {movingTable && (
+                    <div className="mt-3 space-y-2 rounded-xl border border-navy/15 bg-cream p-3">
+                      <div className="flex rounded-full bg-navy/10 p-1">
+                        {Object.values(SEATING_AREAS).map((a) => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setMoveArea(a.id)
+                              if (moveTableNum > a.max) setMoveTableNum(1)
+                            }}
+                            className={`flex-1 rounded-full py-1 text-xs ${
+                              moveArea === a.id
+                                ? 'bg-white font-semibold text-navy shadow-sm'
+                                : 'text-ink/70'
+                            }`}
+                          >
+                            {a.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-6 gap-1">
+                        {Array.from({ length: SEATING_AREAS[moveArea].max }, (_, i) => i + 1).map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => confirmTableMove(moveArea, n)}
+                            className={`rounded py-1 text-xs font-semibold ${
+                              moveTableNum === n && moveArea === area
+                                ? 'bg-navy text-gold'
+                                : 'bg-ivory text-navy hover:bg-gold/25'
+                            }`}
+                          >
+                            #{n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
