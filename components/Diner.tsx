@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import TopBar from './TopBar'
 import type { Member } from './TopBar'
-import { MENU, DEALS, CATS, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
+import { MENU, DEALS, CATS, SEATING_AREAS, CATEGORY_SHOWCASE, getItemImage, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
 import { supabase } from '@/lib/supabase'
 import { saveOrder, subscribeOrder } from '@/lib/orders'
@@ -388,60 +388,112 @@ export default function Diner() {
         {menuCategoriesInView.map((sectionCat) => {
           const itemsInCat = shown.filter((i) => i.category === sectionCat)
           if (!itemsInCat.length) return null
+          const showcase = CATEGORY_SHOWCASE[sectionCat] || []
           return (
             <section key={sectionCat} className="mb-10">
               <div className="mb-3 flex items-baseline justify-between border-b border-navy/20 pb-2">
                 <h3 className="font-display text-3xl font-bold text-navy">{sectionCat}</h3>
-                <span className="text-xs text-ink/60">{itemsInCat.length} items</span>
+                <span className="text-xs font-medium text-ink/60">{itemsInCat.length} items</span>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+
+              {showcase.length > 0 && (
+                <div
+                  className={`mb-4 grid gap-2.5 ${
+                    showcase.length === 1
+                      ? 'grid-cols-1 max-w-sm'
+                      : showcase.length === 2
+                      ? 'grid-cols-2'
+                      : 'grid-cols-3'
+                  }`}
+                >
+                  {showcase.map((photo) => (
+                    <div
+                      key={photo.src + photo.label}
+                      className="group relative h-24 sm:h-28 overflow-hidden rounded-md border border-navy/20 bg-navy"
+                    >
+                      <img
+                        src={photo.src}
+                        alt={photo.label}
+                        loading="lazy"
+                        className="h-full w-full object-cover opacity-90 transition duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 via-navy/50 to-transparent px-2.5 py-1.5">
+                        <p className="truncate text-[11px] font-semibold tracking-wide text-gold">
+                          {photo.label}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 {itemsInCat.map((i) => {
                   const out = i.available === false
+                  const imgSrc = getItemImage(i)
                   return (
                     <button
                       key={i.id}
                       disabled={out}
                       onClick={() => !out && setPick(i)}
-                      className={`flex flex-col justify-between rounded-md border p-4 text-left transition ${
+                      className={`group flex items-stretch justify-between gap-3 rounded-lg border p-3.5 text-left transition ${
                         out
                           ? 'cursor-not-allowed border-navy/10 bg-ivory/60 opacity-60'
-                          : 'border-navy/15 bg-ivory hover:border-gold'
+                          : 'border-navy/15 bg-ivory hover:border-gold hover:shadow-sm'
                       }`}
                     >
-                      <div>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="font-display text-xl font-bold text-navy">
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <h4 className="font-display text-lg font-bold leading-snug text-navy">
                             {i.name}
-                          </span>
-                          <span className="whitespace-nowrap font-semibold text-navy">
+                          </h4>
+                          <p className="mt-0.5 text-sm font-semibold text-navy">
                             {out ? (
-                              <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-red-800">
+                              <span className="inline-block rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-800">
                                 Sold Out
                               </span>
                             ) : (
                               kes(i.price)
                             )}
-                          </span>
+                          </p>
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink/70">
+                            {i.description}
+                          </p>
                         </div>
-                        <p className="mt-1 text-sm text-ink/70">{i.description}</p>
-                      </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy/5 pt-2.5 text-xs">
-                        <span className="flex flex-wrap items-center gap-1.5 text-ink/65">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink/60">
                           <span className="inline-flex items-center gap-1">
-                            <Clock size={12} />
+                            <Clock size={11} />
                             {i.prep_min} min
                           </span>
-                          {i.tags.length > 0 && <span>· {i.tags.join(' · ')}</span>}
-                          {i.nuts && (
-                            <span className="font-semibold text-amber-800">
-                              · Contains Nuts
+                          {i.tags.length > 0 && (
+                            <span className="font-semibold text-gold-text">
+                              · {i.tags[0]}
                             </span>
                           )}
-                        </span>
+                          {i.nuts && (
+                            <span className="font-semibold text-amber-800">
+                              · Nuts
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-md border border-navy/10 bg-cream">
+                        <img
+                          src={imgSrc}
+                          alt={i.name}
+                          loading="lazy"
+                          className={`h-full w-full object-cover transition duration-300 ${
+                            out ? 'grayscale' : 'group-hover:scale-105'
+                          }`}
+                        />
                         {!out && (
-                          <span className="shrink-0 font-semibold uppercase tracking-wider text-gold-text">
-                            + Add
+                          <span
+                            aria-hidden="true"
+                            className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-md border border-gold/40 bg-navy text-gold shadow-md transition group-hover:brightness-110"
+                          >
+                            <Plus size={16} strokeWidth={2.5} />
                           </span>
                         )}
                       </div>
