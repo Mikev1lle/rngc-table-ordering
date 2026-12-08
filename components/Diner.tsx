@@ -1698,14 +1698,45 @@ export default function Diner() {
                         <rect x="86" y="34" width="7" height="32" rx="3.5" transform="rotate(22 86 34)" fill="#C8A24B" />
                       </svg>
                     )
-                  })() : (
-                    <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
-                      <circle cx="80" cy="48" r="8" fill="#C8A24B" />
-                      <path d="M30 106a50 50 0 0 1 100 0Z" fill="#0B2D5B" />
-                      <path d="M46 96a36 36 0 0 1 22-30" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-                      <rect x="20" y="106" width="120" height="10" rx="5" fill="#C8A24B" />
-                    </svg>
-                  )}
+                  })() : (() => {
+                    const outVariant =
+                      done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
+                    if (outVariant === 1) {
+                      // Serving tray with plate & drink glass in motion
+                      return (
+                        <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
+                          <path d="M22 72h18M16 86h24" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" />
+                          <circle cx="84" cy="84" r="24" fill="#FAF9F6" stroke="#0B2D5B" strokeWidth="5" />
+                          <circle cx="84" cy="84" r="12" fill="#C8A24B" opacity="0.85" />
+                          <path d="M122 54h22l-4 40h-14l-4-40Z" fill="#0B2D5B" />
+                          <rect x="120" y="48" width="26" height="6" rx="3" fill="#C8A24B" />
+                          <rect x="38" y="108" width="118" height="10" rx="5" fill="#0B2D5B" />
+                        </svg>
+                      )
+                    }
+                    if (outVariant === 2) {
+                      // Golf club / runner express delivery motion
+                      return (
+                        <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
+                          <path d="M24 66h28M18 82h34M28 98h24" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" />
+                          <rect x="64" y="54" width="76" height="54" rx="12" fill="#0B2D5B" />
+                          <circle cx="102" cy="81" r="14" fill="#C8A24B" />
+                          <path d="M96 81h12M102 75v12" stroke="#0B2D5B" strokeWidth="3" strokeLinecap="round" />
+                          <circle cx="80" cy="120" r="10" fill="#0B2D5B" stroke="#C8A24B" strokeWidth="3" />
+                          <circle cx="126" cy="120" r="10" fill="#0B2D5B" stroke="#C8A24B" strokeWidth="3" />
+                        </svg>
+                      )
+                    }
+                    // Default variant 0: Royal cloche dome
+                    return (
+                      <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                        <circle cx="80" cy="48" r="8" fill="#C8A24B" />
+                        <path d="M30 106a50 50 0 0 1 100 0Z" fill="#0B2D5B" />
+                        <path d="M46 96a36 36 0 0 1 22-30" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                        <rect x="20" y="106" width="120" height="10" rx="5" fill="#C8A24B" />
+                      </svg>
+                    )
+                  })()}
                 </div>
 
                 {/* Bottom Delivery Details Drawer */}
@@ -1805,13 +1836,52 @@ export default function Diner() {
               </p>
 
               <div className="flex flex-1 items-center justify-center p-6">
-                <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
-                  <path d="M56 58V48a24 24 0 0 1 48 0v10" stroke="#0B2D5B" strokeWidth="5" fill="none" strokeLinecap="round" />
-                  <rect x="42" y="56" width="76" height="72" rx="10" fill="#0B2D5B" />
-                  <circle cx="80" cy="92" r="16" fill="#C8A24B" />
-                  <path d="M73 92l5 5 10-10" stroke="#0B2D5B" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                  <path d="M32 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM126 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#C8A24B" />
-                </svg>
+                {(() => {
+                  const servedVariant =
+                    done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
+                  if (servedVariant === 1) {
+                    // Plated gourmet dish with fork & knife + gold sparkles
+                    return (
+                      <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
+                        <circle cx="90" cy="86" r="44" fill="#0B2D5B" />
+                        <circle cx="90" cy="86" r="32" fill="#FAF9F6" />
+                        <circle cx="90" cy="86" r="18" fill="#C8A24B" />
+                        <rect x="28" y="48" width="6" height="72" rx="3" fill="#0B2D5B" />
+                        <rect x="146" y="48" width="6" height="72" rx="3" fill="#0B2D5B" />
+                        <path d="M34 26l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM142 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#C8A24B" />
+                      </svg>
+                    )
+                  }
+                  if (servedVariant === 2) {
+                    // Two celebratory glasses / drinks toast with gold stars
+                    return (
+                      <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
+                        <g transform="rotate(-10 66 80)">
+                          <path d="M48 48h36l-4 42H52l-4-42Z" fill="#0B2D5B" />
+                          <rect x="63" y="90" width="6" height="28" fill="#0B2D5B" />
+                          <rect x="52" y="116" width="28" height="6" rx="3" fill="#C8A24B" />
+                        </g>
+                        <g transform="rotate(10 114 80)">
+                          <path d="M96 48h36l-4 42h-28l-4-42Z" fill="#C8A24B" />
+                          <rect x="111" y="90" width="6" height="28" fill="#0B2D5B" />
+                          <rect x="100" y="116" width="28" height="6" rx="3" fill="#0B2D5B" />
+                        </g>
+                        <path d="M90 22l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#C8A24B" />
+                      </svg>
+                    )
+                  }
+                  // Default variant 0: Royal dining bag & gift box with gold ribbon
+                  return (
+                    <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                      <path d="M56 58V48a24 24 0 0 1 48 0v10" stroke="#C8A24B" strokeWidth="5" fill="none" strokeLinecap="round" />
+                      <rect x="38" y="58" width="84" height="68" rx="10" fill="#0B2D5B" />
+                      <rect x="74" y="58" width="12" height="68" fill="#C8A24B" />
+                      <circle cx="80" cy="92" r="15" fill="#FAF9F6" />
+                      <path d="M74 92l4 4 9-9" stroke="#0B2D5B" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                      <path d="M30 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM128 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#C8A24B" />
+                    </svg>
+                  )
+                })()}
               </div>
 
               <div className="space-y-2.5 pb-4">
