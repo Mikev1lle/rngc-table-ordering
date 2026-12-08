@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, MapPin } from 'lucide-react'
 import RngcLogo from './RngcLogo'
+import HapticButton from './HapticButton'
 import { SEATING_AREAS } from '@/lib/data'
 import type { AreaId } from '@/lib/data'
 
@@ -137,8 +138,7 @@ export default function TopBar({
 
             {/* Delivery/Pickup Bubble Toggle for Guest vs Member */}
             <div className="flex items-center rounded-full border border-gold/25 bg-navy-dark/75 p-1">
-              <button
-                type="button"
+              <HapticButton
                 onClick={onGuest}
                 className={`rounded-full px-4 py-1 text-xs transition ${
                   !member
@@ -147,9 +147,8 @@ export default function TopBar({
                 }`}
               >
                 Guest
-              </button>
-              <button
-                type="button"
+              </HapticButton>
+              <HapticButton
                 onClick={onMember}
                 className={`rounded-full px-4 py-1 text-xs transition ${
                   member
@@ -158,7 +157,7 @@ export default function TopBar({
                 }`}
               >
                 Member
-              </button>
+              </HapticButton>
             </div>
           </div>
         )}

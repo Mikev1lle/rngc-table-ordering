@@ -21,6 +21,7 @@ import {
   Users,
 } from 'lucide-react'
 import TopBar from './TopBar'
+import HapticButton from './HapticButton'
 import type { Member } from './TopBar'
 import { MENU, DEALS, CATS, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
@@ -574,14 +575,13 @@ export default function Diner() {
       {/* Floating View Cart Pill (appears only when items are in cart) */}
       {count > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
-          <button
-            type="button"
+          <HapticButton
             onClick={() => setOpen('cart')}
             className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-gold/50 bg-navy px-6 py-3.5 text-sm font-semibold tracking-wide text-ivory shadow-2xl transition hover:brightness-110"
           >
             <ShoppingCart size={18} className="text-gold" />
             <span>View cart &bull; {count}</span>
-          </button>
+          </HapticButton>
         </div>
       )}
 
@@ -732,8 +732,7 @@ export default function Diner() {
                     Pay with
                   </p>
                   <div className="flex items-center rounded-full bg-navy/10 p-1">
-                    <button
-                      type="button"
+                    <HapticButton
                       onClick={() => {
                         setMethod('mpesa')
                         setErr('')
@@ -746,9 +745,8 @@ export default function Diner() {
                     >
                       <Smartphone size={15} />
                       Phone
-                    </button>
-                    <button
-                      type="button"
+                    </HapticButton>
+                    <HapticButton
                       onClick={() => {
                         setMethod('member')
                         setErr('')
@@ -761,7 +759,7 @@ export default function Diner() {
                     >
                       <CreditCard size={15} />
                       Card
-                    </button>
+                    </HapticButton>
                   </div>
 
                   {/* Inline Payment Input for Phone or Card */}
@@ -1150,13 +1148,13 @@ export default function Diner() {
                       {err}
                     </p>
                   )}
-                  <button
+                  <HapticButton
                     disabled={busy}
                     onClick={pay}
-                    className="w-full rounded-full bg-navy py-3.5 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
+                    className="flex w-full items-center justify-center rounded-full bg-navy py-3.5 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
                   >
                     {busy ? 'Processing payment...' : splitWays > 1 ? `Pay ${kes(grandTotal)} (${splitWays} shares)` : `Pay ${kes(grandTotal)}`}
-                  </button>
+                  </HapticButton>
                 </>
               )}
             </div>
@@ -1538,8 +1536,8 @@ function Custom({
             <Plus size={16} />
           </button>
         </div>
-        <button
-          className={btn + ' flex-1'}
+        <HapticButton
+          className={btn + ' flex-1 text-center'}
           onClick={() =>
             onAdd(
               {
@@ -1554,7 +1552,7 @@ function Custom({
           }
         >
           Add to order · {kes(thing.price * n)}
-        </button>
+        </HapticButton>
       </div>
     </Sheet>
   )
