@@ -99,16 +99,6 @@ export default function Diner() {
     if (!done) return
     return subscribeOrder(done.id, (updated) => {
       setDone(updated)
-      if (updated.status === 'Served') {
-        setTimeout(() => {
-          setDone(null)
-          setRateOrder(updated)
-          setRating(5)
-          setReviewText('')
-          setReviewDone(false)
-          setOpen('rate')
-        }, 1200)
-      }
     })
   }, [done?.id])
 
@@ -1030,41 +1020,264 @@ export default function Diner() {
           </div>
         </div>
       )}
-      {done && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-navy p-6 text-center text-cream">
-          <div className="max-w-sm">
-            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-md bg-gold text-navy">
-              <Check size={36} />
+      {done && (() => {
+        const createdMs = new Date(done.created_at).getTime() || Date.now()
+        const estArrival = new Date(createdMs + 15 * 60000).toLocaleTimeString('en-KE', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+        const latestArrival = new Date(createdMs + 25 * 60000).toLocaleTimeString('en-KE', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+        const seatText = done.seating_area
+          ? `${done.seating_area} #${done.table_no}`
+          : `Table ${done.table_no}`
+        const stepIdx = ['New', 'Preparing', 'Out for Delivery', 'Served'].indexOf(done.status)
+
+        if (done.status === 'New') {
+          return (
+            <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
+              <div className="h-1.5 w-full bg-navy" />
+              <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-6">
+                <div className="flex items-center justify-between pt-2">
+                  <h2 className="font-display text-3xl font-bold text-navy">
+                    Placing order...
+                  </h2>
+                  <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-gold/30 border-t-navy" />
+                </div>
+
+                <div className="mt-6 divide-y divide-navy/10 border-t border-navy/10">
+                  <div className="flex items-start gap-3.5 py-4">
+                    <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                    <div>
+                      <p className="text-sm font-semibold text-navy">{seatText}</p>
+                      <p className="text-xs text-ink/70">Deliver directly to your table</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5 py-4">
+                    <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-navy">
+                        Your order{done.member_no ? `, Member #${done.member_no}` : ''}
+                      </p>
+                      <div className="mt-2.5 space-y-2">
+                        {done.items.map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-2.5 text-sm">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-navy/20 bg-ivory text-xs font-bold text-navy">
+                              {item.qty}
+                            </span>
+                            <span className="text-ink">{item.name}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5 py-4">
+                    <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                    <div>
+                      <p className="text-sm font-semibold text-navy">
+                        Table Service &bull; Paid ({kes(done.total)})
+                      </p>
+                      <p className="text-xs text-ink/70">
+                        Ref {done.reference}
+                        {done.tip_kes ? ` • Includes ${kes(done.tip_kes)} server tip` : ''}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-auto space-y-3 pb-4 text-center">
+                  <p className="rounded-full border border-gold/50 bg-gold/15 px-4 py-2 text-xs font-semibold text-navy">
+                    Waiting for kitchen &amp; bar staff to confirm...
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDone(null)}
+                    className="w-full rounded-full border border-navy/20 bg-ivory py-3 text-sm font-semibold text-navy"
+                  >
+                    Back to Menu
+                  </button>
+                </div>
+              </div>
             </div>
-            <h2 className="font-display text-3xl font-bold">
-              Order Sent to Kitchen &amp; Bar • Paid • Delivering to{' '}
-              {done.seating_area
-                ? `${done.seating_area} #${done.table_no}`
-                : `Table ${done.table_no}`}
-            </h2>
-            <p className="mt-3 text-cream/80">
-              {kes(done.total)} paid
-              {done.tip_kes ? ` (includes ${kes(done.tip_kes)} server tip)` : ''}. Reference{' '}
-              {done.reference}
-            </p>
-            <div className="mt-5 flex justify-center gap-2 text-xs">
-              {['New', 'Preparing', 'Out for Delivery', 'Served'].map((st) => (
-                <span
-                  key={st}
-                  className={`rounded-md px-3 py-1 font-semibold ${
-                    done.status === st ? 'bg-gold text-navy' : 'bg-white/15 text-cream/70'
-                  }`}
+          )
+        }
+
+        if (done.status === 'Preparing' || done.status === 'Out for Delivery') {
+          return (
+            <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
+              <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+                {/* Top bar: X & Call Waiter */}
+                <div className="flex items-center justify-between px-5 pt-5">
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    onClick={() => setDone(null)}
+                    className="rounded-full p-2 text-navy hover:bg-navy/10"
+                  >
+                    <X size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={waiterSent}
+                    onClick={async () => {
+                      setWaiterSent(true)
+                      await sendWaiterCall(areaLabel, table, `Order ${done.reference} inquiry`)
+                      setTimeout(() => setWaiterSent(false), 30000)
+                    }}
+                    className="rounded-full border border-navy/20 bg-ivory px-4 py-1.5 text-xs font-semibold text-navy hover:border-gold disabled:opacity-60"
+                  >
+                    {waiterSent ? 'Waiter Notified ✓' : 'Call Waiter'}
+                  </button>
+                </div>
+
+                {/* ETA & Segmented Progress Bar */}
+                <div className="px-5 pt-4">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display text-4xl font-bold text-navy">
+                      {estArrival}
+                    </span>
+                    <span className="text-xs font-medium text-ink/70">Estimated arrival</span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-4 gap-1.5">
+                    {[0, 1, 2, 3].map((idx) => (
+                      <div
+                        key={idx}
+                        className={`h-1.5 rounded-full transition-all ${
+                          idx < stepIdx
+                            ? 'bg-navy'
+                            : idx === stepIdx
+                            ? 'bg-gold animate-pulse'
+                            : 'bg-navy/15'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <h2 className="mt-3 font-display text-2xl font-bold text-navy">
+                    {done.status === 'Preparing'
+                      ? 'Preparing your order...'
+                      : 'On the way to your table...'}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink/70">
+                    Latest arrival by {latestArrival}
+                  </p>
+                </div>
+
+                {/* Center Royal Illustration */}
+                <div className="flex flex-1 items-center justify-center p-6">
+                  {done.status === 'Preparing' ? (
+                    <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                      <path d="M58 34c0-8 8-10 8-18M80 30c0-8 8-10 8-18M102 34c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                      <rect x="38" y="64" width="84" height="62" rx="10" fill="#0B2D5B" />
+                      <rect x="46" y="72" width="12" height="46" rx="4" fill="#173D73" />
+                      <rect x="26" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
+                      <rect x="122" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
+                      <path d="M44 64c6-12 22-18 36-18s30 6 36 18Z" fill="#FAF9F6" stroke="#C8A24B" strokeWidth="3" />
+                      <rect x="86" y="34" width="7" height="32" rx="3.5" transform="rotate(22 86 34)" fill="#C8A24B" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                      <circle cx="80" cy="48" r="8" fill="#C8A24B" />
+                      <path d="M30 106a50 50 0 0 1 100 0Z" fill="#0B2D5B" />
+                      <path d="M46 96a36 36 0 0 1 22-30" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                      <rect x="20" y="106" width="120" height="10" rx="5" fill="#C8A24B" />
+                    </svg>
+                  )}
+                </div>
+
+                {/* Bottom Delivery Details Drawer */}
+                <div className="rounded-t-2xl border-t border-gold/40 bg-ivory p-5 shadow-lg">
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-navy/20" />
+                  <h3 className="font-display text-xl font-bold text-navy">Delivery Details</h3>
+                  <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink/60">
+                    Table Location
+                  </p>
+                  <p className="mt-0.5 text-sm font-medium text-navy">
+                    {seatText} &bull; Ref {done.reference}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )
+        }
+
+        // Stage 3: Served -> "Enjoy your order!" (matches image_545206.png)
+        return (
+          <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
+            <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-6">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setDone(null)}
+                  className="rounded-full p-2 text-navy hover:bg-navy/10"
                 >
-                  {st === 'New' ? 'Paid' : st}
-                </span>
-              ))}
+                  <X size={20} />
+                </button>
+                <button
+                  type="button"
+                  disabled={waiterSent}
+                  onClick={async () => {
+                    setWaiterSent(true)
+                    await sendWaiterCall(areaLabel, table, `Order ${done.reference} assistance`)
+                    setTimeout(() => setWaiterSent(false), 30000)
+                  }}
+                  className="rounded-full border border-navy/20 bg-ivory px-4 py-1.5 text-xs font-semibold text-navy hover:border-gold disabled:opacity-60"
+                >
+                  {waiterSent ? 'Waiter Notified ✓' : 'Call Waiter'}
+                </button>
+              </div>
+
+              <h2 className="mt-6 font-display text-4xl font-bold text-navy">
+                Enjoy your order!
+              </h2>
+              <p className="mt-2 text-sm text-ink/75">
+                Thank you for dining at Royal Nairobi Golf Club. Let us know how it went.
+              </p>
+
+              <div className="flex flex-1 items-center justify-center p-6">
+                <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                  <path d="M56 58V48a24 24 0 0 1 48 0v10" stroke="#0B2D5B" strokeWidth="5" fill="none" strokeLinecap="round" />
+                  <rect x="42" y="56" width="76" height="72" rx="10" fill="#0B2D5B" />
+                  <circle cx="80" cy="92" r="16" fill="#C8A24B" />
+                  <path d="M73 92l5 5 10-10" stroke="#0B2D5B" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  <path d="M32 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM126 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#C8A24B" />
+                </svg>
+              </div>
+
+              <div className="space-y-2.5 pb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = done
+                    setDone(null)
+                    setRateOrder(current)
+                    setRating(5)
+                    setReviewText('')
+                    setReviewDone(false)
+                    setOpen('rate')
+                  }}
+                  className="w-full rounded-lg bg-navy py-3.5 text-sm font-semibold text-gold shadow-md transition hover:brightness-110"
+                >
+                  Rate Order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDone(null)}
+                  className="w-full rounded-lg border border-navy/25 bg-ivory py-3.5 text-sm font-semibold text-navy transition hover:border-gold"
+                >
+                  Close
+                </button>
+              </div>
             </div>
-            <button onClick={() => setDone(null)} className={btn + ' mt-6'}>
-              Order something else
-            </button>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </div>
   )
 }
