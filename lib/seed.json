@@ -63,7 +63,7 @@
     ],
     [
       "bf6",
-      "Saut\u00e9ed Mushrooms",
+      "Sautéed Mushrooms",
       "Breakfast & Pastries",
       170,
       8,
@@ -72,7 +72,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Fresh mushrooms saut\u00e9ed with glazed onions.",
+      "Fresh mushrooms sautéed with glazed onions.",
       false
     ],
     [
@@ -365,7 +365,7 @@
     ],
     [
       "br1",
-      "Tea (Kenyan / Masala / Ginger / Lemon / English)",
+      "Tea",
       "Barista, Teas & Coffees",
       100,
       5,
@@ -374,7 +374,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Pot or mug of Kenyan, Masala, Ginger, Lemon, or English tea.",
+      "Freshly brewed pot or mug — choose Kenyan Style, Masala, Ginger, Lemon, or English.",
       false
     ],
     [
@@ -420,7 +420,7 @@
     ],
     [
       "br5",
-      "Cappuccino (Single)",
+      "Cappuccino",
       "Barista, Teas & Coffees",
       150,
       5,
@@ -429,7 +429,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Single espresso shot with steamed milk and silky foam.",
+      "Espresso with steamed milk and silky foam. Choose Single (Regular) or Double (Large).",
       false
     ],
     [
@@ -447,7 +447,7 @@
     ],
     [
       "br7",
-      "Caf\u00e9 Latte",
+      "Café Latte",
       "Barista, Teas & Coffees",
       160,
       5,
@@ -461,7 +461,7 @@
     ],
     [
       "br8",
-      "Caf\u00e9 Mocha (Single)",
+      "Café Mocha",
       "Barista, Teas & Coffees",
       190,
       5,
@@ -470,12 +470,12 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Espresso blended with rich chocolate and steamed milk.",
+      "Espresso blended with rich chocolate and steamed milk. Choose Single (Regular) or Double (Large).",
       false
     ],
     [
       "br9",
-      "Caf\u00e9 Mocha (Double)",
+      "Café Mocha (Double)",
       "Barista, Teas & Coffees",
       380,
       5,
@@ -851,7 +851,7 @@
       [
         "Spicy"
       ],
-      "Served dry fry, Chinese style, or in tangy Poussin sauce with chips, saut\u00e9ed potatoes, ugali, or roast potatoes.",
+      "Served dry fry, Chinese style, or in tangy Poussin sauce with chips, sautéed potatoes, ugali, or roast potatoes.",
       false
     ],
     [
@@ -1029,7 +1029,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Tender pork spare ribs glazed with honey, served with chips, roast/saut\u00e9ed potatoes, or ugali.",
+      "Tender pork spare ribs glazed with honey, served with chips, roast/sautéed potatoes, or ugali.",
       false
     ],
     [
@@ -1374,7 +1374,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Char-roasted goat served with kachumbari, ugali, chips, or saut\u00e9ed potatoes.",
+      "Char-roasted goat served with kachumbari, ugali, chips, or sautéed potatoes.",
       false
     ],
     [
@@ -1927,7 +1927,7 @@
     ],
     [
       "ac1",
-      "Potatoes (Chips / Saut\u00e9e / Mashed / Roast)",
+      "Potatoes (Chips / Sautée / Mashed / Roast)",
       "Accompaniments & Sweet Treats",
       135,
       10,
@@ -1936,7 +1936,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Choice of chips, saut\u00e9ed, mashed, or roast potatoes.",
+      "Choice of chips, sautéed, mashed, or roast potatoes.",
       false
     ],
     [
@@ -2004,7 +2004,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Saut\u00e9ed garden spinach or cabbage.",
+      "Sautéed garden spinach or cabbage.",
       false
     ],
     [
@@ -2018,7 +2018,7 @@
         "Gluten-Free",
         "Mild"
       ],
-      "Steamed and saut\u00e9ed seasonal mixed vegetables.",
+      "Steamed and sautéed seasonal mixed vegetables.",
       false
     ],
     [
@@ -2112,7 +2112,7 @@
           "key": "Accompaniment",
           "choices": [
             "Ugali & Kachumbari",
-            "Saut\u00e9ed Potatoes & Greens",
+            "Sautéed Potatoes & Greens",
             "Chips & Chapati"
           ]
         }

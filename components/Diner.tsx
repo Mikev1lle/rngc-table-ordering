@@ -22,7 +22,6 @@ import {
 } from 'lucide-react'
 import TopBar from './TopBar'
 import HapticButton from './HapticButton'
-import RngcLogo from './RngcLogo'
 import { vibrateTap } from '@/lib/haptics'
 import type { Member } from './TopBar'
 import { MENU, DEALS, CATS, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
@@ -67,8 +66,6 @@ export default function Diner() {
   const [tip, setTip] = useState(0)
   const [open, setOpen] = useState('')
   const [done, setDone] = useState<Order | null>(null)
-  const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null)
-  const [toastNotif, setToastNotif] = useState<{ title: string; body: string; order: Order } | null>(null)
   const [editingTip, setEditingTip] = useState(false)
   const [customTip, setCustomTip] = useState('')
   const [method, setMethod] = useState<'mpesa' | 'member'>('mpesa')
@@ -107,38 +104,11 @@ export default function Diner() {
   }, [cart])
 
   useEffect(() => {
-    if (!trackedOrderId) return
-    let lastStatus = ''
-    return subscribeOrder(trackedOrderId, (updated) => {
-      setDone((cur) => (cur && cur.id === updated.id ? updated : cur))
-      if (updated.status !== lastStatus && updated.status !== 'New') {
-        lastStatus = updated.status
-        const seatText = updated.seating_area
-          ? `${updated.seating_area} #${updated.table_no}`
-          : `Table ${updated.table_no}`
-        const msg =
-          updated.status === 'Preparing'
-            ? `Kitchen & Bar started preparing your order for ${seatText}.`
-            : updated.status === 'Out for Delivery'
-            ? `Your order is on the way to ${seatText}!`
-            : `It's here! Enjoy your order at ${seatText}, and don't forget to rate.`
-        vibrateTap(30)
-        setToastNotif({
-          title: 'ROYAL NAIROBI GOLF CLUB',
-          body: msg,
-          order: updated,
-        })
-        try {
-          if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-            new Notification('Royal Nairobi Golf Club', { body: msg })
-          }
-        } catch {}
-        setTimeout(() => {
-          setToastNotif((cur) => (cur?.order.id === updated.id && cur.body === msg ? null : cur))
-        }, 7000)
-      }
+    if (!done) return
+    return subscribeOrder(done.id, (updated) => {
+      setDone(updated)
     })
-  }, [trackedOrderId])
+  }, [done?.id])
 
   useEffect(() => {
     const loadMenu = () => fetchMenu().then(setMenu)
@@ -158,6 +128,7 @@ export default function Diner() {
 
   const has = (s: string) => s.toLowerCase().includes(q.toLowerCase())
   const shown = menu.filter((i) => {
+    if (i.id === 'br6' || i.id === 'br9') return false
     if (cat !== 'All' && i.category !== cat) return false
     if (dietFilter === 'Nut-Free' && i.nuts) return false
     if (dietFilter && dietFilter !== 'Nut-Free' && !i.tags.includes(dietFilter)) return false
@@ -218,11 +189,6 @@ export default function Diner() {
   }
 
   const pay = async () => {
-    try {
-      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {})
-      }
-    } catch {}
     const soldOutInCart = cart.filter((l) => {
       const m = menu.find((i) => i.id === l.id)
       return m && m.available === false
@@ -262,7 +228,6 @@ export default function Diner() {
       })
         .then((o) => {
           setDone(o)
-          setTrackedOrderId(o.id)
           setCart([])
           setTip(0)
           setWaiterNote('')
@@ -362,33 +327,7 @@ export default function Diner() {
 
   return (
     <div className="min-h-screen pb-24">
-      {toastNotif && (
-        <div className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-md">
-          <button
-            type="button"
-            onClick={() => {
-              setDone(toastNotif.order)
-              setToastNotif(null)
-            }}
-            className="flex w-full items-center gap-3 rounded-2xl border border-gold/50 bg-navy/95 p-3.5 text-left text-ivory shadow-2xl backdrop-blur-md transition hover:brightness-110"
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ivory p-1">
-              <RngcLogo className="h-8 w-8" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
-                  {toastNotif.title}
-                </span>
-                <span className="text-[10px] text-ivory/70">now</span>
-              </div>
-              <p className="mt-0.5 text-xs font-medium leading-snug text-ivory">
-                {toastNotif.body}
-              </p>
-            </div>
-          </button>
-        </div>
-      )}
+
       <TopBar
         area={area}
         setArea={changeArea}
@@ -1446,17 +1385,60 @@ export default function Diner() {
 
                 {/* Center Royal Illustration */}
                 <div className="flex flex-1 items-center justify-center p-6">
-                  {done.status === 'Preparing' ? (
-                    <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
-                      <path d="M58 34c0-8 8-10 8-18M80 30c0-8 8-10 8-18M102 34c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-                      <rect x="38" y="64" width="84" height="62" rx="10" fill="#0B2D5B" />
-                      <rect x="46" y="72" width="12" height="46" rx="4" fill="#173D73" />
-                      <rect x="26" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
-                      <rect x="122" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
-                      <path d="M44 64c6-12 22-18 36-18s30 6 36 18Z" fill="#FAF9F6" stroke="#C8A24B" strokeWidth="3" />
-                      <rect x="86" y="34" width="7" height="32" rx="3.5" transform="rotate(22 86 34)" fill="#C8A24B" />
-                    </svg>
-                  ) : (
+                  {done.status === 'Preparing' ? (() => {
+                    const variant =
+                      done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
+                    if (variant === 1) {
+                      // Wok over flames with pouring oil bottle & spice bowls (Royal Navy & Gold)
+                      return (
+                        <svg viewBox="0 0 180 160" className="h-48 w-48" aria-hidden="true">
+                          {/* Pouring bottle */}
+                          <g transform="rotate(-24 48 48)">
+                            <rect x="28" y="30" width="38" height="22" rx="5" fill="#0B2D5B" />
+                            <rect x="66" y="36" width="12" height="10" rx="2" fill="#C8A24B" />
+                            <rect x="36" y="35" width="18" height="12" rx="2" fill="#C8A24B" opacity="0.85" />
+                          </g>
+                          {/* Flames */}
+                          <path d="M74 92c0-10 8-18 8-18s8 8 8 18c0 5-3 8-8 8s-8-3-8-8Z" fill="#C8A24B" />
+                          <path d="M92 92c0-12 9-22 9-22s9 10 9 22c0 6-4 9-9 9s-9-3-9-9Z" fill="#D97706" />
+                          <path d="M110 92c0-9 7-16 7-16s7 7 7 16c0 5-3 8-7 8s-7-3-7-8Z" fill="#C8A24B" />
+                          {/* Spatula */}
+                          <rect x="103" y="42" width="6" height="44" rx="3" transform="rotate(14 103 42)" fill="#0B2D5B" />
+                          {/* Wok */}
+                          <rect x="34" y="96" width="112" height="8" rx="4" fill="#0B2D5B" />
+                          <path d="M46 100h88c-4 22-20 34-44 34s-40-12-44-34Z" fill="#0B2D5B" />
+                          {/* Spice bowls */}
+                          <path d="M112 128h24c-2 8-6 12-12 12s-10-4-12-12Z" fill="#C8A24B" />
+                          <path d="M138 128h24c-2 8-6 12-12 12s-10-4-12-12Z" fill="#173D73" />
+                        </svg>
+                      )
+                    }
+                    if (variant === 2) {
+                      // Chef's skillet & cloche prep
+                      return (
+                        <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                          <path d="M52 44c0-8 8-10 8-18M80 40c0-8 8-10 8-18M108 44c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                          <rect x="14" y="88" width="36" height="9" rx="4.5" fill="#C8A24B" />
+                          <path d="M46 84h84v14c0 16-14 26-42 26s-42-10-42-26V84Z" fill="#0B2D5B" />
+                          <ellipse cx="88" cy="84" rx="42" ry="8" fill="#173D73" />
+                          <circle cx="78" cy="76" r="7" fill="#C8A24B" />
+                          <circle cx="96" cy="78" r="6" fill="#FAF9F6" />
+                        </svg>
+                      )
+                    }
+                    // Default variant 0: Simmering pot
+                    return (
+                      <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                        <path d="M58 34c0-8 8-10 8-18M80 30c0-8 8-10 8-18M102 34c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                        <rect x="38" y="64" width="84" height="62" rx="10" fill="#0B2D5B" />
+                        <rect x="46" y="72" width="12" height="46" rx="4" fill="#173D73" />
+                        <rect x="26" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
+                        <rect x="122" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
+                        <path d="M44 64c6-12 22-18 36-18s30 6 36 18Z" fill="#FAF9F6" stroke="#C8A24B" strokeWidth="3" />
+                        <rect x="86" y="34" width="7" height="32" rx="3.5" transform="rotate(22 86 34)" fill="#C8A24B" />
+                      </svg>
+                    )
+                  })() : (
                     <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
                       <circle cx="80" cy="48" r="8" fill="#C8A24B" />
                       <path d="M30 106a50 50 0 0 1 100 0Z" fill="#0B2D5B" />
@@ -1591,6 +1573,11 @@ function Sheet({
   )
 }
 
+const SHOT_VARIANTS: Record<string, { doubleId: string; doubleName: string; doublePrice: number }> = {
+  br5: { doubleId: 'br6', doubleName: 'Cappuccino (Double / Large)', doublePrice: 300 },
+  br8: { doubleId: 'br9', doubleName: 'Café Mocha (Double / Large)', doublePrice: 380 },
+}
+
 function Custom({
   thing,
   onClose,
@@ -1602,9 +1589,17 @@ function Custom({
 }) {
   const it = thing as Item
   const deal = 'options' in thing
+  const shotVariant = !deal ? SHOT_VARIANTS[thing.id] : undefined
   const fields: Field[] = deal
     ? (thing as Deal).options
     : [
+        ...(it.id === 'br1'
+          ? [{ key: 'Tea Style', choices: ['Kenyan Style', 'Masala', 'Ginger', 'Lemon', 'English'] }]
+          : []),
+        ...(it.id === 'br11' ? [{ key: 'Serve', choices: ['Hot', 'Cold'] }] : []),
+        ...(shotVariant
+          ? [{ key: 'Size / Shots', choices: ['Single (1 Shot · Regular)', 'Double (2 Shots · Large)'] }]
+          : []),
         ...(it.tags.includes('Spicy') ? [{ key: 'Spice', choices: ['Mild', 'Medium', 'Hot'] }] : []),
         ...(['Mains: Chicken, Meat & Fish', 'Indian Corner (Veg & Non-Veg)'].includes(it.category)
           ? [{ key: 'Side', choices: ['Chips', 'Ugali', 'Rice', 'Kachumbari'] }]
@@ -1615,6 +1610,16 @@ function Custom({
   )
   const [note, setNote] = useState('')
   const [n, setN] = useState(1)
+
+  const isDouble = !!shotVariant && v['Size / Shots']?.startsWith('Double')
+  const effectiveId = isDouble ? shotVariant.doubleId : thing.id
+  const effectiveName = isDouble
+    ? shotVariant.doubleName
+    : shotVariant
+    ? `${thing.name} (Single / Regular)`
+    : thing.name
+  const effectivePrice = isDouble ? shotVariant.doublePrice : thing.price
+
   const notes = [...Object.entries(v), ['Note', note]]
     .filter((e) => e[1])
     .map((e) => e.join(': '))
@@ -1630,19 +1635,29 @@ function Custom({
           </p>
           {f.choices ? (
             <div className="flex flex-wrap gap-2">
-              {f.choices.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setV({ ...v, [f.key]: c })}
-                  className={`rounded-md border px-3 py-1.5 text-sm ${
-                    v[f.key] === c
-                      ? 'border-navy bg-navy font-semibold text-gold'
-                      : 'border-navy/25 bg-ivory'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+              {f.choices.map((c) => {
+                const active = v[f.key] === c
+                const priceHint =
+                  f.key === 'Size / Shots' && shotVariant
+                    ? c.startsWith('Double')
+                      ? ` · ${kes(shotVariant.doublePrice)}`
+                      : ` · ${kes(thing.price)}`
+                    : ''
+                return (
+                  <button
+                    key={c}
+                    onClick={() => setV({ ...v, [f.key]: c })}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs sm:text-sm transition ${
+                      active
+                        ? 'border-navy bg-navy font-semibold text-gold shadow-sm'
+                        : 'border-navy/25 bg-ivory text-navy hover:border-gold'
+                    }`}
+                  >
+                    {c}
+                    {priceHint}
+                  </button>
+                )
+              })}
             </div>
           ) : (
             <input
@@ -1676,17 +1691,17 @@ function Custom({
           onClick={() =>
             onAdd(
               {
-                id: thing.id,
-                name: thing.name,
-                price: thing.price,
-                was: deal ? (thing as Deal).was : thing.price,
+                id: effectiveId,
+                name: effectiveName,
+                price: effectivePrice,
+                was: deal ? (thing as Deal).was : effectivePrice,
                 notes,
               },
               n
             )
           }
         >
-          Add to order · {kes(thing.price * n)}
+          Add to order · {kes(effectivePrice * n)}
         </HapticButton>
       </div>
     </Sheet>
