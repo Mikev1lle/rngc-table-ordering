@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import TopBar from './TopBar'
 import type { Member } from './TopBar'
-import { MENU, DEALS, CATS, SEATING_AREAS, CATEGORY_SHOWCASE, getItemImage, normalizeArea, formatSeat, kes } from '@/lib/data'
+import { MENU, DEALS, CATS, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
 import { supabase } from '@/lib/supabase'
 import { saveOrder, subscribeOrder } from '@/lib/orders'
@@ -242,19 +242,28 @@ export default function Diner() {
         }}
       />
 
-      {/* Editorial Hero */}
-      <section className="bg-navy px-4 pb-7 pt-6 text-cream border-b border-gold/30">
-        <div className="mx-auto max-w-5xl">
+      {/* Dynamic Changing Area Banner (Clubhouse vs Poolside) */}
+      <section className="relative overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
+        <img
+          src={SEATING_AREAS[area].banner}
+          alt={area === 'poolside' ? 'Royal Nairobi Golf Club Poolside' : 'Royal Nairobi Golf Club Clubhouse & Course'}
+          className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-navy/95 via-navy/80 to-navy/55"
+        />
+        <div className="relative mx-auto max-w-5xl">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
-                À La Carte Table Service
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
+                {area === 'poolside' ? 'Poolside Lounge & Service' : 'Clubhouse & Course Dining'}
               </p>
-              <h2 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
+              <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
                 {seatLabel}
               </h2>
-              <p className="mt-1.5 max-w-xl text-sm text-cream/80">
-                Browse the club menu, pay securely via M-Pesa PIN prompt or Member Account, and we deliver directly to your table.
+              <p className="mt-1.5 max-w-xl text-sm text-cream/90 drop-shadow-sm">
+                Browse the club menu, pay securely via M-Pesa PIN prompt or Member Account, and we deliver directly to your {area === 'poolside' ? 'lounger' : 'table'}.
               </p>
             </div>
 
@@ -266,7 +275,7 @@ export default function Diner() {
                 await sendWaiterCall(areaLabel, table, 'Assistance requested')
                 setTimeout(() => setWaiterSent(false), 30000)
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-gold/70 bg-navy-dark/70 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-gold hover:bg-gold hover:text-navy disabled:opacity-60 transition"
+              className="inline-flex items-center gap-1.5 rounded-full border border-gold/80 bg-navy/85 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold backdrop-blur-sm hover:bg-gold hover:text-navy disabled:opacity-60 transition"
             >
               <BellRing size={14} />
               {waiterSent ? 'Waiter Notified ✓' : 'Call Waiter'}
@@ -280,7 +289,7 @@ export default function Diner() {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search dishes, e.g. chicken, tilapia, dawa..."
               aria-label="Search the menu"
-              className="w-full rounded-md border border-gold/40 bg-ivory py-2.5 pl-10 pr-4 text-sm text-ink"
+              className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-4 text-sm text-ink shadow-md backdrop-blur-sm"
             />
           </div>
         </div>
@@ -388,112 +397,60 @@ export default function Diner() {
         {menuCategoriesInView.map((sectionCat) => {
           const itemsInCat = shown.filter((i) => i.category === sectionCat)
           if (!itemsInCat.length) return null
-          const showcase = CATEGORY_SHOWCASE[sectionCat] || []
           return (
             <section key={sectionCat} className="mb-10">
               <div className="mb-3 flex items-baseline justify-between border-b border-navy/20 pb-2">
                 <h3 className="font-display text-3xl font-bold text-navy">{sectionCat}</h3>
-                <span className="text-xs font-medium text-ink/60">{itemsInCat.length} items</span>
+                <span className="text-xs text-ink/60">{itemsInCat.length} items</span>
               </div>
-
-              {showcase.length > 0 && (
-                <div
-                  className={`mb-4 grid gap-2.5 ${
-                    showcase.length === 1
-                      ? 'grid-cols-1 max-w-sm'
-                      : showcase.length === 2
-                      ? 'grid-cols-2'
-                      : 'grid-cols-3'
-                  }`}
-                >
-                  {showcase.map((photo) => (
-                    <div
-                      key={photo.src + photo.label}
-                      className="group relative h-24 sm:h-28 overflow-hidden rounded-md border border-navy/20 bg-navy"
-                    >
-                      <img
-                        src={photo.src}
-                        alt={photo.label}
-                        loading="lazy"
-                        className="h-full w-full object-cover opacity-90 transition duration-300 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 via-navy/50 to-transparent px-2.5 py-1.5">
-                        <p className="truncate text-[11px] font-semibold tracking-wide text-gold">
-                          {photo.label}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {itemsInCat.map((i) => {
                   const out = i.available === false
-                  const imgSrc = getItemImage(i)
                   return (
                     <button
                       key={i.id}
                       disabled={out}
                       onClick={() => !out && setPick(i)}
-                      className={`group flex items-stretch justify-between gap-3 rounded-lg border p-3.5 text-left transition ${
+                      className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
                         out
                           ? 'cursor-not-allowed border-navy/10 bg-ivory/60 opacity-60'
                           : 'border-navy/15 bg-ivory hover:border-gold hover:shadow-sm'
                       }`}
                     >
-                      <div className="flex min-w-0 flex-1 flex-col justify-between">
-                        <div>
-                          <h4 className="font-display text-lg font-bold leading-snug text-navy">
+                      <div>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-display text-xl font-bold text-navy">
                             {i.name}
-                          </h4>
-                          <p className="mt-0.5 text-sm font-semibold text-navy">
+                          </span>
+                          <span className="whitespace-nowrap font-semibold text-navy">
                             {out ? (
-                              <span className="inline-block rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-800">
+                              <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-red-800">
                                 Sold Out
                               </span>
                             ) : (
                               kes(i.price)
                             )}
-                          </p>
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink/70">
-                            {i.description}
-                          </p>
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink/60">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={11} />
-                            {i.prep_min} min
                           </span>
-                          {i.tags.length > 0 && (
-                            <span className="font-semibold text-gold-text">
-                              · {i.tags[0]}
-                            </span>
-                          )}
-                          {i.nuts && (
-                            <span className="font-semibold text-amber-800">
-                              · Nuts
-                            </span>
-                          )}
                         </div>
+                        <p className="mt-1 text-sm text-ink/70">{i.description}</p>
                       </div>
 
-                      <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-md border border-navy/10 bg-cream">
-                        <img
-                          src={imgSrc}
-                          alt={i.name}
-                          loading="lazy"
-                          className={`h-full w-full object-cover transition duration-300 ${
-                            out ? 'grayscale' : 'group-hover:scale-105'
-                          }`}
-                        />
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy/5 pt-2.5 text-xs">
+                        <span className="flex flex-wrap items-center gap-1.5 text-ink/65">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={12} />
+                            {i.prep_min} min
+                          </span>
+                          {i.tags.length > 0 && <span>· {i.tags.join(' · ')}</span>}
+                          {i.nuts && (
+                            <span className="font-semibold text-amber-800">
+                              · Contains Nuts
+                            </span>
+                          )}
+                        </span>
                         {!out && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-md border border-gold/40 bg-navy text-gold shadow-md transition group-hover:brightness-110"
-                          >
-                            <Plus size={16} strokeWidth={2.5} />
+                          <span className="shrink-0 rounded-full bg-navy px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold">
+                            + Add
                           </span>
                         )}
                       </div>

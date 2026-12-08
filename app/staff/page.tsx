@@ -15,7 +15,7 @@ import type { Item } from '@/lib/data'
 import { isDrinkName, kes } from '@/lib/data'
 
 const STEPS = ['Preparing', 'Out for Delivery', 'Served']
-const AREAS = ['All Areas', 'Clubhouse', 'Poolside', 'Café Side']
+const AREAS = ['All Areas', 'Clubhouse', 'Poolside']
 const STATIONS = ['All', 'Kitchen', 'Bar'] as const
 const STAFF_TAB_KEY = 'rngc_staff_tab_unlocked'
 

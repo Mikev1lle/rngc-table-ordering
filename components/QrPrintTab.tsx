@@ -121,7 +121,7 @@ export default function QrPrintTab() {
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap gap-1.5">
-            {(['all', 'clubhouse', 'poolside', 'cafe'] as const).map((f) => (
+            {(['all', 'clubhouse', 'poolside'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
@@ -132,7 +132,7 @@ export default function QrPrintTab() {
                     : 'border-navy/25 bg-cream text-ink'
                 }`}
               >
-                {f === 'all' ? 'All Areas (42)' : SEATING_AREAS[f].label}
+                {f === 'all' ? 'All Areas (32)' : SEATING_AREAS[f].label}
               </button>
             ))}
           </div>

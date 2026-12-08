@@ -1,5 +1,6 @@
 'use client'
-import { Flag, MapPin } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, MapPin } from 'lucide-react'
 import RngcLogo from './RngcLogo'
 import { SEATING_AREAS } from '@/lib/data'
 import type { AreaId } from '@/lib/data'
@@ -26,13 +27,24 @@ export default function TopBar({
   onGuest,
   staff,
 }: P) {
-  const t = 'rounded px-3 py-1 text-xs font-medium tracking-wide transition'
-  const on = 'bg-gold text-navy font-semibold shadow-sm'
+  const [locOpen, setLocOpen] = useState(false)
+  const locRef = useRef<HTMLDivElement>(null)
   const currentArea = SEATING_AREAS[area]
 
+  useEffect(() => {
+    if (!locOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (locRef.current && !locRef.current.contains(e.target as Node)) {
+        setLocOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [locOpen])
+
   return (
-    <header className="sticky top-0 z-40 bg-navy text-ivory shadow-md border-b border-gold/40">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+    <header className="sticky top-0 z-40 border-b border-gold/40 bg-navy text-ivory shadow-md">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3">
         <div className="mr-auto flex items-center gap-3">
           <RngcLogo className="h-11 w-11 shrink-0" />
           <div>
@@ -47,51 +59,107 @@ export default function TopBar({
           </div>
         </div>
 
-        {!staff && setArea && (
-          <label className="flex items-center gap-1.5 rounded-md border border-gold/60 bg-navy-dark/40 px-2.5 py-1 text-xs font-medium">
-            <MapPin size={13} className="text-gold" />
-            <select
-              aria-label="Seating area"
-              value={area}
-              onChange={(e) => setArea(e.target.value as AreaId)}
-              className="bg-transparent font-semibold outline-none cursor-pointer"
-            >
-              {Object.values(SEATING_AREAS).map((a) => (
-                <option key={a.id} value={a.id} className="text-ink">
-                  {a.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        {!staff && setTable && (
-          <label className="flex items-center gap-1.5 rounded-md border border-gold/60 bg-navy-dark/40 px-2.5 py-1 text-xs font-medium">
-            <Flag size={13} className="text-gold" />
-            {currentArea.unit}
-            <select
-              aria-label="Seat or table number"
-              value={table}
-              onChange={(e) => setTable(Number(e.target.value))}
-              className="bg-transparent font-semibold outline-none cursor-pointer"
-            >
-              {Array.from({ length: currentArea.max }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n} className="text-ink">
-                  #{n}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
         {!staff && (
-          <div className="flex rounded-md border border-gold/30 bg-navy-dark/60 p-0.5">
-            <button onClick={onGuest} className={`${t} ${!member ? on : 'text-ivory/80'}`}>
-              Guest
-            </button>
-            <button onClick={onMember} className={`${t} ${member ? on : 'text-ivory/80'}`}>
-              Member
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Location Picker (MapPin + Area • Seat + Chevron) */}
+            {setArea && setTable && (
+              <div ref={locRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setLocOpen((v) => !v)}
+                  aria-expanded={locOpen}
+                  className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-navy-dark/70 px-3.5 py-1.5 text-xs transition hover:border-gold"
+                >
+                  <MapPin size={14} className="shrink-0 text-gold" />
+                  <span className="font-semibold text-ivory">{currentArea.label}</span>
+                  <span className="text-ivory/50">•</span>
+                  <span className="font-semibold text-gold">
+                    {currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`shrink-0 text-ivory/80 transition ${locOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {locOpen && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-gold/40 bg-ivory p-4 text-ink shadow-2xl">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-navy/70">
+                      Seating Area
+                    </p>
+                    {/* Delivery/Pickup bubble style for Clubhouse vs Poolside */}
+                    <div className="mt-2 flex rounded-full bg-navy/10 p-1">
+                      {Object.values(SEATING_AREAS).map((a) => {
+                        const active = a.id === area
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => setArea(a.id)}
+                            className={`flex-1 rounded-full py-1.5 text-xs transition ${
+                              active
+                                ? 'bg-white font-semibold text-navy shadow-sm'
+                                : 'font-medium text-ink/70 hover:text-navy'
+                            }`}
+                          >
+                            {a.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-navy/70">
+                      Select {currentArea.unit} Number
+                    </p>
+                    <div className="mt-2 grid grid-cols-5 gap-1.5">
+                      {Array.from({ length: currentArea.max }, (_, i) => i + 1).map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => {
+                            setTable(n)
+                            setLocOpen(false)
+                          }}
+                          className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                            table === n
+                              ? 'bg-navy text-gold shadow-sm'
+                              : 'bg-cream text-navy hover:bg-gold/25'
+                          }`}
+                        >
+                          #{n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Delivery/Pickup Bubble Toggle for Guest vs Member */}
+            <div className="flex items-center rounded-full border border-gold/25 bg-navy-dark/75 p-1">
+              <button
+                type="button"
+                onClick={onGuest}
+                className={`rounded-full px-4 py-1 text-xs transition ${
+                  !member
+                    ? 'bg-ivory font-semibold text-navy shadow-sm'
+                    : 'font-medium text-ivory/80 hover:text-ivory'
+                }`}
+              >
+                Guest
+              </button>
+              <button
+                type="button"
+                onClick={onMember}
+                className={`rounded-full px-4 py-1 text-xs transition ${
+                  member
+                    ? 'bg-ivory font-semibold text-navy shadow-sm'
+                    : 'font-medium text-ivory/80 hover:text-ivory'
+                }`}
+              >
+                Member
+              </button>
+            </div>
           </div>
         )}
       </div>
