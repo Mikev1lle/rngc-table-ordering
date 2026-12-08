@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Smartphone,
   CreditCard,
+  Users,
 } from 'lucide-react'
 import TopBar from './TopBar'
 import type { Member } from './TopBar'
@@ -74,6 +75,9 @@ export default function Diner() {
   const [waiterNote, setWaiterNote] = useState('')
   const [editingWaiterNote, setEditingWaiterNote] = useState(false)
   const [editingSeat, setEditingSeat] = useState(false)
+  const [splitWays, setSplitWays] = useState(1)
+  const [editingSplit, setEditingSplit] = useState(false)
+  const [splitPhones, setSplitPhones] = useState<string[]>(['', ''])
   const [memNo, setMemNo] = useState('')
   const [memName, setMemName] = useState('')
   const [memPin, setMemPin] = useState('')
@@ -222,12 +226,60 @@ export default function Diner() {
           setCart([])
           setTip(0)
           setWaiterNote('')
+          setSplitWays(1)
+          setEditingSplit(false)
+          setSplitPhones(['', ''])
           setMpesaPhone('')
           setStkStatus('')
           setOpen('')
         })
         .catch(() => setErr('Payment went through but the order did not send. Show this screen to a waiter.'))
         .finally(() => setBusy(false))
+
+    if (splitWays > 1) {
+      const startIdx = m === 'member' ? 1 : 0
+      for (let i = startIdx; i < splitWays; i++) {
+        if (!splitPhones[i]?.trim()) {
+          setErr(`Enter the M-Pesa phone number for Share ${i + 1}.`)
+          setBusy(false)
+          return
+        }
+      }
+      try {
+        setStkStatus(`Sending M-Pesa prompts to ${splitWays - startIdx} phone(s)...`)
+        const refs: string[] = m === 'member' ? [`ACCT-${member!.member_no}`] : []
+        for (let i = startIdx; i < splitWays; i++) {
+          const res = await fetch('/api/mpesa/stkpush', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              phone: splitPhones[i],
+              items: cart.map((l) => ({ id: l.id, qty: l.qty })),
+              tip_kes: tip,
+              table_no: table,
+              seating_area: areaLabel,
+              split_ways: splitWays,
+              split_index: i,
+            }),
+          })
+          const data = (await res.json()) as { ok?: boolean; reference?: string; error?: string }
+          if (!res.ok || !data.ok) {
+            setErr(`Share ${i + 1}: ${data.error || 'Could not send M-Pesa prompt.'}`)
+            setStkStatus('')
+            setBusy(false)
+            return
+          }
+          if (data.reference) refs.push(data.reference)
+        }
+        setStkStatus(`All ${splitWays} share prompts sent! Confirming order...`)
+        setTimeout(() => finish(`SPLIT-${splitWays}-${refs[0]?.slice(-4) || Date.now().toString().slice(-4)}`), 2000)
+      } catch {
+        setErr('Network error while sending split M-Pesa prompts. Please try again.')
+        setStkStatus('')
+        setBusy(false)
+      }
+      return
+    }
 
     if (m === 'member') {
       setTimeout(() => finish('ACCT-' + Date.now().toString().slice(-6)), 900)
@@ -918,6 +970,97 @@ export default function Diner() {
                         </div>
                       )}
                     </div>
+
+                    {/* Split Bill Equally Row */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingSplit((v) => !v)}
+                        className="flex w-full items-center gap-3.5 py-3.5 text-left"
+                      >
+                        <Users size={19} className="shrink-0 text-navy" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-navy">Split bill equally</p>
+                          <p className="truncate text-xs text-ink/70">
+                            {splitWays === 1
+                              ? 'Full bill (1 person)'
+                              : `Split ${splitWays} ways • ${kes(Math.ceil(grandTotal / splitWays))} each`}
+                          </p>
+                        </div>
+                        <ChevronRight
+                          size={18}
+                          className={`text-ink/50 transition ${editingSplit ? 'rotate-90' : ''}`}
+                        />
+                      </button>
+                      {editingSplit && (
+                        <div className="pb-3.5 pl-8 space-y-2.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            {[1, 2, 3, 4, 5, 6].map((w) => (
+                              <button
+                                key={w}
+                                type="button"
+                                onClick={() => {
+                                  setSplitWays(w)
+                                  if (w > 1) {
+                                    setSplitPhones((prev) => {
+                                      const next = Array.from({ length: w }, (_, idx) =>
+                                        idx === 0 && !prev[0] ? mpesaPhone : prev[idx] || ''
+                                      )
+                                      return next
+                                    })
+                                  }
+                                }}
+                                className={`rounded-md border px-3 py-1 text-xs font-semibold ${
+                                  splitWays === w
+                                    ? 'border-navy bg-navy text-gold'
+                                    : 'border-navy/25 bg-ivory text-navy'
+                                }`}
+                              >
+                                {w === 1 ? '1 (Full)' : `${w} ways`}
+                              </button>
+                            ))}
+                          </div>
+                          {splitWays > 1 && (
+                            <div className="space-y-2">
+                              {Array.from({ length: splitWays }, (_, idx) => {
+                                const base = Math.floor(grandTotal / splitWays)
+                                const rem = grandTotal - base * splitWays
+                                const amt = base + (idx < rem ? 1 : 0)
+                                const isMemberShare = idx === 0 && method === 'member' && !!member
+                                return (
+                                  <div key={idx} className="flex items-center gap-2">
+                                    <span className="w-28 shrink-0 text-xs font-semibold text-navy">
+                                      Share {idx + 1} • {kes(amt)}
+                                    </span>
+                                    {isMemberShare ? (
+                                      <span className="flex-1 rounded-md border border-gold/60 bg-gold/10 px-2.5 py-1.5 text-xs font-semibold text-navy">
+                                        Member Card #{member!.member_no}
+                                      </span>
+                                    ) : (
+                                      <input
+                                        type="tel"
+                                        inputMode="numeric"
+                                        value={splitPhones[idx] || ''}
+                                        onChange={(e) => {
+                                          const val = e.target.value
+                                          setSplitPhones((prev) => {
+                                            const copy = [...prev]
+                                            copy[idx] = val
+                                            return copy
+                                          })
+                                        }}
+                                        placeholder="M-Pesa 07XX..."
+                                        className={inp + ' py-1.5 text-xs'}
+                                      />
+                                    )}
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Basket Items */}
@@ -1012,7 +1155,7 @@ export default function Diner() {
                     onClick={pay}
                     className="w-full rounded-full bg-navy py-3.5 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
                   >
-                    {busy ? 'Processing payment...' : `Pay ${kes(grandTotal)}`}
+                    {busy ? 'Processing payment...' : splitWays > 1 ? `Pay ${kes(grandTotal)} (${splitWays} shares)` : `Pay ${kes(grandTotal)}`}
                   </button>
                 </>
               )}

@@ -57,6 +57,8 @@ export async function POST(req: Request) {
       tip_kes?: number
       table_no?: number
       seating_area?: string
+      split_ways?: number
+      split_index?: number
       _hp?: string
     }
     if (body._hp) {
@@ -71,13 +73,18 @@ export async function POST(req: Request) {
       )
     }
 
-    const verifiedAmount = verifyServerTotal(body.items || [], body.tip_kes || 0)
-    if (!verifiedAmount || verifiedAmount <= 0) {
+    const fullAmount = verifyServerTotal(body.items || [], body.tip_kes || 0)
+    if (!fullAmount || fullAmount <= 0) {
       return NextResponse.json(
         { ok: false, error: 'Invalid order items or amount.' },
         { status: 400 }
       )
     }
+    const splitWays = Math.max(1, Math.min(10, Math.floor(Number(body.split_ways) || 1)))
+    const splitIndex = Math.max(0, Math.min(splitWays - 1, Math.floor(Number(body.split_index) || 0)))
+    const baseShare = Math.floor(fullAmount / splitWays)
+    const remainder = fullAmount - baseShare * splitWays
+    const verifiedAmount = splitWays > 1 ? baseShare + (splitIndex < remainder ? 1 : 0) : fullAmount
 
     const darajaKey = process.env.DARAJA_CONSUMER_KEY
     const darajaSecret = process.env.DARAJA_CONSUMER_SECRET
