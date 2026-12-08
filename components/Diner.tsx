@@ -22,6 +22,8 @@ import {
 } from 'lucide-react'
 import TopBar from './TopBar'
 import HapticButton from './HapticButton'
+import RngcLogo from './RngcLogo'
+import { vibrateTap } from '@/lib/haptics'
 import type { Member } from './TopBar'
 import { MENU, DEALS, CATS, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
@@ -65,6 +67,10 @@ export default function Diner() {
   const [tip, setTip] = useState(0)
   const [open, setOpen] = useState('')
   const [done, setDone] = useState<Order | null>(null)
+  const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null)
+  const [toastNotif, setToastNotif] = useState<{ title: string; body: string; order: Order } | null>(null)
+  const [editingTip, setEditingTip] = useState(false)
+  const [customTip, setCustomTip] = useState('')
   const [method, setMethod] = useState<'mpesa' | 'member'>('mpesa')
   const [mpesaPhone, setMpesaPhone] = useState('')
   const [stkStatus, setStkStatus] = useState('')
@@ -101,11 +107,38 @@ export default function Diner() {
   }, [cart])
 
   useEffect(() => {
-    if (!done) return
-    return subscribeOrder(done.id, (updated) => {
-      setDone(updated)
+    if (!trackedOrderId) return
+    let lastStatus = ''
+    return subscribeOrder(trackedOrderId, (updated) => {
+      setDone((cur) => (cur && cur.id === updated.id ? updated : cur))
+      if (updated.status !== lastStatus && updated.status !== 'New') {
+        lastStatus = updated.status
+        const seatText = updated.seating_area
+          ? `${updated.seating_area} #${updated.table_no}`
+          : `Table ${updated.table_no}`
+        const msg =
+          updated.status === 'Preparing'
+            ? `Kitchen & Bar started preparing your order for ${seatText}.`
+            : updated.status === 'Out for Delivery'
+            ? `Your order is on the way to ${seatText}!`
+            : `It's here! Enjoy your order at ${seatText}, and don't forget to rate.`
+        vibrateTap(30)
+        setToastNotif({
+          title: 'ROYAL NAIROBI GOLF CLUB',
+          body: msg,
+          order: updated,
+        })
+        try {
+          if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('Royal Nairobi Golf Club', { body: msg })
+          }
+        } catch {}
+        setTimeout(() => {
+          setToastNotif((cur) => (cur?.order.id === updated.id && cur.body === msg ? null : cur))
+        }, 7000)
+      }
     })
-  }, [done?.id])
+  }, [trackedOrderId])
 
   useEffect(() => {
     const loadMenu = () => fetchMenu().then(setMenu)
@@ -185,6 +218,11 @@ export default function Diner() {
   }
 
   const pay = async () => {
+    try {
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {})
+      }
+    } catch {}
     const soldOutInCart = cart.filter((l) => {
       const m = menu.find((i) => i.id === l.id)
       return m && m.available === false
@@ -224,6 +262,7 @@ export default function Diner() {
       })
         .then((o) => {
           setDone(o)
+          setTrackedOrderId(o.id)
           setCart([])
           setTip(0)
           setWaiterNote('')
@@ -323,6 +362,33 @@ export default function Diner() {
 
   return (
     <div className="min-h-screen pb-24">
+      {toastNotif && (
+        <div className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-md">
+          <button
+            type="button"
+            onClick={() => {
+              setDone(toastNotif.order)
+              setToastNotif(null)
+            }}
+            className="flex w-full items-center gap-3 rounded-2xl border border-gold/50 bg-navy/95 p-3.5 text-left text-ivory shadow-2xl backdrop-blur-md transition hover:brightness-110"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ivory p-1">
+              <RngcLogo className="h-8 w-8" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
+                  {toastNotif.title}
+                </span>
+                <span className="text-[10px] text-ivory/70">now</span>
+              </div>
+              <p className="mt-0.5 text-xs font-medium leading-snug text-ivory">
+                {toastNotif.body}
+              </p>
+            </div>
+          </button>
+        </div>
+      )}
       <TopBar
         area={area}
         setArea={changeArea}
@@ -717,7 +783,20 @@ export default function Diner() {
                 <ArrowLeft size={20} />
               </button>
               <h3 className="font-display text-xl font-bold text-navy">Checkout</h3>
-              <span className="w-8" />
+              <button
+                type="button"
+                disabled={waiterSent}
+                onClick={async () => {
+                  vibrateTap(12)
+                  setWaiterSent(true)
+                  await sendWaiterCall(areaLabel, table, 'Assistance requested from Checkout')
+                  setTimeout(() => setWaiterSent(false), 30000)
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-navy/20 bg-ivory px-3 py-1 text-[11px] font-semibold text-navy hover:border-gold disabled:opacity-60"
+              >
+                <BellRing size={12} className="text-gold-text" />
+                {waiterSent ? 'Notified ✓' : 'Call Waiter'}
+              </button>
             </div>
 
             <div className="flex-1 p-5">
@@ -1100,37 +1179,93 @@ export default function Diner() {
                     </p>
                   )}
 
-                  {/* Tip */}
-                  <div className="my-3 rounded-xl border border-gold/50 bg-ivory p-3">
-                    <div className="flex items-center justify-between text-xs font-semibold text-navy">
-                      <span>Tip the servers (optional)</span>
-                      {tip > 0 && <span>{kes(tip)}</span>}
+                  {/* Tip (horizontal tile strip: Not now | 10% | 15% | 20% | 25% | Edit) */}
+                  <div className="my-4">
+                    <div className="mb-2 flex items-center justify-between text-xs font-semibold text-navy">
+                      <span>Tip the servers</span>
+                      {tip > 0 && <span className="text-gold-text">{kes(tip)}</span>}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {[0, 100, 200, 500].map((amt) => (
-                        <button
-                          key={amt}
-                          type="button"
-                          onClick={() => setTip(amt)}
-                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                            tip === amt ? 'border-navy bg-navy text-gold' : 'border-navy/25'
-                          }`}
-                        >
-                          {amt === 0 ? 'No tip' : kes(amt)}
-                        </button>
-                      ))}
+                    <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                       <button
                         type="button"
-                        onClick={() => setTip(Math.round(total * 0.1))}
-                        className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                          tip > 0 && tip === Math.round(total * 0.1)
-                            ? 'border-navy bg-navy text-gold'
-                            : 'border-navy/25'
+                        onClick={() => {
+                          vibrateTap(10)
+                          setTip(0)
+                          setEditingTip(false)
+                        }}
+                        className={`flex min-w-[74px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2.5 text-center transition ${
+                          tip === 0 && !editingTip
+                            ? 'border-navy bg-navy text-gold shadow-sm'
+                            : 'border-navy/15 bg-ivory text-navy hover:border-gold'
                         }`}
                       >
-                        10% ({kes(Math.round(total * 0.1))})
+                        <span className="text-xs font-semibold">Not now</span>
+                      </button>
+
+                      {[10, 15, 20, 25].map((pct) => {
+                        const amt = Math.round((total * pct) / 100)
+                        const active = !editingTip && tip > 0 && tip === amt
+                        return (
+                          <button
+                            key={pct}
+                            type="button"
+                            onClick={() => {
+                              vibrateTap(10)
+                              setTip(amt)
+                              setEditingTip(false)
+                            }}
+                            className={`flex min-w-[76px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2 text-center transition ${
+                              active
+                                ? 'border-navy bg-navy text-gold shadow-sm'
+                                : 'border-navy/15 bg-ivory text-navy hover:border-gold'
+                            }`}
+                          >
+                            <span className="text-xs font-bold">{pct}%</span>
+                            <span
+                              className={`mt-0.5 text-[11px] ${
+                                active ? 'text-ivory/90' : 'text-ink/65'
+                              }`}
+                            >
+                              {kes(amt)}
+                            </span>
+                          </button>
+                        )
+                      })}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap(10)
+                          setEditingTip((v) => !v)
+                          setCustomTip(tip > 0 ? String(tip) : '')
+                        }}
+                        className={`flex min-w-[68px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2.5 text-center transition ${
+                          editingTip
+                            ? 'border-navy bg-navy text-gold shadow-sm'
+                            : 'border-navy/15 bg-ivory text-navy hover:border-gold'
+                        }`}
+                      >
+                        <span className="text-xs font-semibold">Edit</span>
                       </button>
                     </div>
+
+                    {editingTip && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="number"
+                          min={0}
+                          inputMode="numeric"
+                          value={customTip}
+                          onChange={(e) => {
+                            setCustomTip(e.target.value)
+                            const val = Math.max(0, Math.round(Number(e.target.value) || 0))
+                            setTip(val)
+                          }}
+                          placeholder="Custom tip in KES"
+                          className={inp}
+                        />
+                      </div>
+                    )}
                   </div>
 
                   <p className="mb-4 flex justify-between text-lg font-bold text-navy">
