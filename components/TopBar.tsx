@@ -110,24 +110,10 @@ export default function TopBar({
           </div>
         </div>
 
-        {(member || guestName) && (
-          <div className="flex items-center justify-center gap-3 bg-navy-dark px-4 py-1 text-xs text-gold">
-            <span>
-              {member
-                ? `Member #${member.member_no} (${member.name}) • Card •••• ${member.card_last4}`
-                : `Guest: ${guestName}`}
-            </span>
-            {onLogout && (
-              <button
-                type="button"
-                onClick={onLogout}
-                className="inline-flex items-center gap-1 rounded-full border border-gold/40 px-2.5 py-0.5 text-[11px] font-semibold text-ivory hover:bg-gold hover:text-navy transition"
-              >
-                <LogOut size={11} />
-                Log out
-              </button>
-            )}
-          </div>
+        {member && (
+          <p className="bg-navy-dark px-4 py-1 text-center text-xs text-gold">
+            Member #{member.member_no} ({member.name}) • Card linked ending {member.card_last4}
+          </p>
         )}
       </header>
 

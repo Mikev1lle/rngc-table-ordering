@@ -464,27 +464,13 @@ export default function Diner() {
               />
               <div className="relative mx-auto max-w-5xl">
                 <div>
-                  {first ? (
-                    <>
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
-                        {seatLabel}
-                      </p>
-                      <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
-                        {greet.holiday ? '✦ ' : ''}
-                        {greet.headline}
-                      </h2>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
-                        {greet.holiday ? '✦ ' : ''}
-                        {greet.headline}
-                      </p>
-                      <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
-                        {seatLabel}
-                      </h2>
-                    </>
-                  )}
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold drop-shadow-sm">
+                    {seatLabel}
+                  </p>
+                  <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">
+                    {greet.holiday ? '✦ ' : ''}
+                    {greet.headline}
+                  </h2>
                   <p className="mt-1.5 max-w-md text-xs sm:text-sm text-cream/90 drop-shadow-sm">
                     Order &amp; pay from your {area === 'poolside' ? 'lounger' : 'table'} via M-Pesa or Member Card.
                   </p>
@@ -961,7 +947,13 @@ export default function Diner() {
                         <input
                           type="text"
                           value={guestName}
-                          onChange={(e) => setGuestName(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setGuestName(val)
+                            try {
+                              if (val.trim()) localStorage.setItem('rngc-guest-name', val.trim())
+                            } catch {}
+                          }}
                           placeholder="e.g. James"
                           className={inp}
                         />
@@ -974,7 +966,13 @@ export default function Diner() {
                           type="tel"
                           inputMode="numeric"
                           value={mpesaPhone}
-                          onChange={(e) => setMpesaPhone(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setMpesaPhone(val)
+                            try {
+                              if (val.trim()) localStorage.setItem('rngc-guest-phone', val.trim())
+                            } catch {}
+                          }}
                           placeholder="e.g. 0712 345 678"
                           className={inp}
                         />
