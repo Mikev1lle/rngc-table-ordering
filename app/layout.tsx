@@ -1,13 +1,17 @@
 import './globals.css'
-import { Cormorant_Garamond, Figtree } from 'next/font/google'
+import { Plus_Jakarta_Sans } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 
-const display = Cormorant_Garamond({
+const display = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['500', '700'],
+  weight: ['600', '700', '800'],
   variable: '--font-display',
 })
-const body = Figtree({ subsets: ['latin'], variable: '--font-body' })
+const body = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+})
 
 export const metadata: Metadata = {
   title: 'Royal Nairobi Golf Club | À La Carte Table Ordering',
