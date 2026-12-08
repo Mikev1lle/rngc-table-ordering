@@ -70,6 +70,12 @@ export default function Staff() {
   const [loginPw, setLoginPw] = useState('')
   const [loginErr, setLoginErr] = useState('')
   const [loginBusy, setLoginBusy] = useState(false)
+  const [resetMode, setResetMode] = useState<'none' | 'send' | 'verify'>('none')
+  const [otpMsg, setOtpMsg] = useState('')
+  const [otpCode, setOtpCode] = useState('')
+  const [newPw, setNewPw] = useState('')
+  const [resetErr, setResetErr] = useState('')
+  const [resetBusy, setResetBusy] = useState(false)
 
   const [tab, setTab] = useState<'orders' | 'stock' | 'qr'>('orders')
   const [orders, setOrders] = useState<Order[]>([])
@@ -215,34 +221,164 @@ export default function Staff() {
             Royal Nairobi Golf Club • Authorized Servers &amp; Kitchen Only
           </p>
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-3 text-left">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
-              Staff Password
-            </label>
-            <div className="relative">
-              <Lock size={15} className="absolute left-3 top-3 text-ink/50" />
+          {resetMode === 'none' ? (
+            <form onSubmit={handleLogin} className="mt-6 space-y-3 text-left">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
+                Staff Password
+              </label>
+              <div className="relative">
+                <Lock size={15} className="absolute left-3 top-3 text-ink/50" />
+                <input
+                  type="password"
+                  value={loginPw}
+                  onChange={(e) => setLoginPw(e.target.value)}
+                  placeholder="Enter staff password"
+                  autoFocus
+                  className="w-full rounded-md border border-navy/25 bg-cream py-2.5 pl-9 pr-3 text-sm"
+                />
+              </div>
+              {loginErr && (
+                <p role="alert" className="text-xs font-semibold text-red-700">
+                  {loginErr}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={loginBusy || !loginPw}
+                className="w-full rounded-md bg-gold py-2.5 text-sm font-semibold text-navy hover:brightness-110 disabled:opacity-50"
+              >
+                {loginBusy ? 'Verifying...' : 'Unlock Dispatch Console'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetErr('')
+                  setOtpMsg('')
+                  setResetMode('send')
+                }}
+                className="w-full pt-1 text-center text-xs font-medium text-navy/75 underline underline-offset-2 hover:text-navy"
+              >
+                Change / Reset Password via Manager Phone OTP
+              </button>
+            </form>
+          ) : resetMode === 'send' ? (
+            <div className="mt-6 space-y-3 text-left">
+              <p className="text-xs text-ink/75">
+                Send a 6-digit verification OTP to the <strong>Club Manager&apos;s phone</strong> to set a new staff password.
+              </p>
+              {resetErr && (
+                <p role="alert" className="text-xs font-semibold text-red-700">
+                  {resetErr}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={resetBusy}
+                onClick={async () => {
+                  setResetBusy(true)
+                  setResetErr('')
+                  try {
+                    const res = await fetch('/api/staff/otp', { method: 'POST' })
+                    const d = (await res.json()) as {
+                      ok?: boolean
+                      message?: string
+                      error?: string
+                    }
+                    if (!res.ok || !d.ok) {
+                      setResetErr(d.error || 'Failed to send OTP.')
+                    } else {
+                      setOtpMsg(d.message || 'OTP sent.')
+                      setResetMode('verify')
+                    }
+                  } catch {
+                    setResetErr('Network error sending OTP.')
+                  } finally {
+                    setResetBusy(false)
+                  }
+                }}
+                className="w-full rounded-md bg-navy py-2.5 text-sm font-semibold text-gold disabled:opacity-50"
+              >
+                {resetBusy ? 'Sending OTP...' : 'Send OTP to Manager Phone'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setResetMode('none')}
+                className="w-full text-center text-xs text-ink/70 underline"
+              >
+                Back to Login
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setResetBusy(true)
+                setResetErr('')
+                try {
+                  const res = await fetch('/api/staff/otp', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ otp: otpCode, newPassword: newPw }),
+                  })
+                  const d = (await res.json()) as { ok?: boolean; error?: string }
+                  if (!res.ok || !d.ok) {
+                    setResetErr(d.error || 'Could not update password.')
+                  } else {
+                    setResetMode('none')
+                    setOtpCode('')
+                    setNewPw('')
+                    setAuthed(true)
+                  }
+                } catch {
+                  setResetErr('Network error verifying OTP.')
+                } finally {
+                  setResetBusy(false)
+                }
+              }}
+              className="mt-6 space-y-3 text-left"
+            >
+              {otpMsg && (
+                <p className="rounded-md border border-gold/50 bg-gold/15 px-3 py-2 text-xs font-medium text-navy">
+                  {otpMsg}
+                </p>
+              )}
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="6-digit OTP"
+                className="w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm tracking-widest"
+              />
               <input
                 type="password"
-                value={loginPw}
-                onChange={(e) => setLoginPw(e.target.value)}
-                placeholder="Enter staff password"
-                autoFocus
-                className="w-full rounded-lg border border-navy/25 bg-cream py-2.5 pl-9 pr-3 text-sm"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                placeholder="New staff password (min 6 chars)"
+                className="w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm"
               />
-            </div>
-            {loginErr && (
-              <p role="alert" className="text-xs font-semibold text-red-700">
-                {loginErr}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={loginBusy || !loginPw}
-              className="w-full rounded-md bg-gold py-2.5 text-sm font-semibold text-navy hover:brightness-110 disabled:opacity-50"
-            >
-              {loginBusy ? 'Verifying...' : 'Unlock Dispatch Console'}
-            </button>
-          </form>
+              {resetErr && (
+                <p role="alert" className="text-xs font-semibold text-red-700">
+                  {resetErr}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={resetBusy || otpCode.length !== 6 || newPw.length < 6}
+                className="w-full rounded-md bg-gold py-2.5 text-sm font-semibold text-navy disabled:opacity-50"
+              >
+                {resetBusy ? 'Updating...' : 'Verify OTP & Update Password'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setResetMode('none')}
+                className="w-full text-center text-xs text-ink/70 underline"
+              >
+                Cancel
+              </button>
+            </form>
+          )}
         </div>
       </div>
     )

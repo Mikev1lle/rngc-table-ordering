@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { isStaffAuthenticated, timingSafeEqualStr } from '@/lib/adminSession'
+import { isStaffAuthenticated } from '@/lib/adminSession'
+import { verifyStoredStaffPassword } from '@/lib/staffAuthStore'
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit'
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin'
 
@@ -37,8 +38,7 @@ export async function DELETE(req: Request) {
   }
 
   const { password } = (await req.json()) as { password?: string }
-  const expected = process.env.STAFF_ADMIN_PASSWORD || 'RNGC1906'
-  if (!password || !timingSafeEqualStr(password, expected)) {
+  if (!(await verifyStoredStaffPassword(password || ''))) {
     return NextResponse.json(
       { ok: false, error: 'Incorrect password. Order list was NOT cleared.' },
       { status: 401 }

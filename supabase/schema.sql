@@ -278,3 +278,11 @@ create policy "reviews select" on service_reviews for select using (true);
 create policy "reviews insert" on service_reviews for insert with check (true);
 grant select, insert on public.service_reviews to anon, authenticated;
 alter publication supabase_realtime add table service_reviews;
+
+-- Server-Only Settings (Staff password hash & OTP — zero public RLS policies)
+create table if not exists app_settings(
+  key text primary key,
+  value text not null,
+  updated_at timestamptz default now()
+);
+alter table app_settings enable row level security;

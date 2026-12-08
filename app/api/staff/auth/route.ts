@@ -3,9 +3,9 @@ import {
   isStaffAuthenticated,
   signSessionToken,
   STAFF_COOKIE,
-  timingSafeEqualStr,
 } from '@/lib/adminSession'
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit'
+import { verifyStoredStaffPassword } from '@/lib/staffAuthStore'
 
 export async function GET() {
   return NextResponse.json({ ok: isStaffAuthenticated() })
@@ -13,25 +13,19 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const ip = getClientIp(req)
-  const limit = checkRateLimit(`staff-auth:${ip}`, 5, 10 * 60 * 1000) // 5 tries / 10 mins
+  const limit = checkRateLimit(`staff-auth:${ip}`, 5, 10 * 60 * 1000)
   if (!limit.allowed) {
     return NextResponse.json(
-      {
-        ok: false,
-        error: `Too many login attempts. Try again in ${limit.retryAfterSec}s.`,
-      },
+      { ok: false, error: `Too many login attempts. Try again in ${limit.retryAfterSec}s.` },
       { status: 429 }
     )
   }
 
   try {
     const { password } = (await req.json()) as { password?: string }
-    const expected = process.env.STAFF_ADMIN_PASSWORD || 'RNGC1906'
-    if (!password || !timingSafeEqualStr(password, expected)) {
-      return NextResponse.json(
-        { ok: false, error: 'Incorrect staff password.' },
-        { status: 401 }
-      )
+    const valid = await verifyStoredStaffPassword(password || '')
+    if (!valid) {
+      return NextResponse.json({ ok: false, error: 'Incorrect staff password.' }, { status: 401 })
     }
 
     const token = signSessionToken()
