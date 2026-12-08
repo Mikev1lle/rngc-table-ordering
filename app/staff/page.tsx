@@ -17,6 +17,7 @@ import { isDrinkName, kes } from '@/lib/data'
 const STEPS = ['Preparing', 'Out for Delivery', 'Served']
 const AREAS = ['All Areas', 'Clubhouse', 'Poolside', 'Café Side']
 const STATIONS = ['All', 'Kitchen', 'Bar'] as const
+const STAFF_TAB_KEY = 'rngc_staff_tab_unlocked'
 
 const beep = () => {
   try {
@@ -97,10 +98,22 @@ export default function Staff() {
   const [statusErr, setStatusErr] = useState('')
 
   useEffect(() => {
+    const tabUnlocked =
+      typeof window !== 'undefined' && sessionStorage.getItem(STAFF_TAB_KEY) === '1'
+    if (!tabUnlocked) {
+      fetch('/api/staff/auth', { method: 'DELETE' }).catch(() => {})
+      setAuthed(false)
+      setCheckingSession(false)
+      return
+    }
     fetch('/api/staff/auth')
       .then((r) => r.json())
       .then((d: { ok?: boolean }) => {
-        if (d.ok) setAuthed(true)
+        if (d.ok) {
+          setAuthed(true)
+        } else {
+          sessionStorage.removeItem(STAFF_TAB_KEY)
+        }
       })
       .catch(() => {})
       .finally(() => setCheckingSession(false))
@@ -162,6 +175,7 @@ export default function Staff() {
     try {
       const ok = await verifyStaffPassword(loginPw)
       if (ok) {
+        sessionStorage.setItem(STAFF_TAB_KEY, '1')
         setAuthed(true)
         setLoginPw('')
       } else {
@@ -175,6 +189,7 @@ export default function Staff() {
   }
 
   const handleLogout = async () => {
+    sessionStorage.removeItem(STAFF_TAB_KEY)
     await fetch('/api/staff/auth', { method: 'DELETE' }).catch(() => {})
     setAuthed(false)
     seen.current = null
@@ -324,6 +339,7 @@ export default function Staff() {
                   if (!res.ok || !d.ok) {
                     setResetErr(d.error || 'Could not update password.')
                   } else {
+                    sessionStorage.setItem(STAFF_TAB_KEY, '1')
                     setResetMode('none')
                     setOtpCode('')
                     setNewPw('')

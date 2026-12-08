@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { Printer } from 'lucide-react'
+import { Printer, Wifi } from 'lucide-react'
 import RngcLogo from './RngcLogo'
 import { SEATING_AREAS } from '@/lib/data'
 import type { AreaId } from '@/lib/data'
@@ -17,6 +17,9 @@ type CardItem = {
 
 export default function QrPrintTab() {
   const [baseUrl, setBaseUrl] = useState('https://rngc-table-ordering.vercel.app')
+  const [wifiName, setWifiName] = useState('RNGC-Guest')
+  const [wifiPassword, setWifiPassword] = useState('KaribuRoyal1906')
+  const [showWifi, setShowWifi] = useState(true)
   const [filter, setFilter] = useState<'all' | AreaId>('all')
   const [cards, setCards] = useState<CardItem[]>([])
 
@@ -67,23 +70,63 @@ export default function QrPrintTab() {
   return (
     <section>
       {/* Controls (hidden when printing) */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 rounded-xl border border-navy/15 bg-ivory p-4 print:hidden">
-        <div className="space-y-2 flex-1 min-w-[240px]">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
-            QR Target Base URL
-          </label>
-          <input
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-            className="w-full rounded-lg border border-navy/25 bg-cream px-3 py-2 text-sm"
-          />
-          <div className="flex flex-wrap gap-1.5 pt-1">
+      <div className="mb-6 space-y-4 rounded-xl border border-navy/15 bg-ivory p-4 print:hidden">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2 flex-1 min-w-[240px]">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
+              QR Target Base URL
+            </label>
+            <input
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              className="w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="flex items-center gap-2 rounded-md bg-navy px-5 py-2.5 text-sm font-semibold text-gold shadow-sm hover:brightness-110"
+          >
+            <Printer size={16} />
+            Print / Save PDF ({cards.length} Cards)
+          </button>
+        </div>
+
+        {/* Guest Wi-Fi Credentials */}
+        <div className="grid gap-3 border-t border-navy/10 pt-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
+              Club Wi-Fi Name (SSID)
+            </label>
+            <input
+              value={wifiName}
+              onChange={(e) => setWifiName(e.target.value)}
+              placeholder="e.g. RNGC-Guest"
+              className="mt-1 w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
+              Club Wi-Fi Password
+            </label>
+            <input
+              value={wifiPassword}
+              onChange={(e) => setWifiPassword(e.target.value)}
+              placeholder="Enter guest Wi-Fi password"
+              className="mt-1 w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap gap-1.5">
             {(['all', 'clubhouse', 'poolside', 'cafe'] as const).map((f) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                className={`rounded-md border px-3 py-1 text-xs font-semibold ${
                   filter === f
                     ? 'border-gold bg-gold text-navy'
                     : 'border-navy/25 bg-cream text-ink'
@@ -93,16 +136,17 @@ export default function QrPrintTab() {
               </button>
             ))}
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-gold shadow-sm hover:brightness-110"
-        >
-          <Printer size={16} />
-          Print / Save PDF ({cards.length} Cards)
-        </button>
+          <label className="flex items-center gap-2 text-xs font-semibold text-navy cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showWifi}
+              onChange={(e) => setShowWifi(e.target.checked)}
+              className="h-4 w-4 accent-navy"
+            />
+            Show Wi-Fi credentials on cards
+          </label>
+        </div>
       </div>
 
       {/* Printable Table Tent Grid */}
@@ -110,7 +154,7 @@ export default function QrPrintTab() {
         {cards.map((c) => (
           <div
             key={`${c.area}-${c.num}`}
-            className="break-inside-avoid rounded-2xl border-2 border-navy bg-white p-5 text-center shadow-sm"
+            className="break-inside-avoid rounded-xl border-2 border-navy bg-white p-5 text-center shadow-sm"
           >
             <div className="flex items-center justify-center gap-2 border-b border-gold/40 pb-3">
               <RngcLogo className="h-9 w-9 shrink-0" />
@@ -125,7 +169,7 @@ export default function QrPrintTab() {
             </div>
 
             <div className="my-3">
-              <span className="inline-block rounded-full bg-navy px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-gold">
+              <span className="inline-block rounded-md bg-navy px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-gold">
                 {c.areaLabel} • {c.unit} #{c.num}
               </span>
             </div>
@@ -140,8 +184,31 @@ export default function QrPrintTab() {
               Scan to Order &amp; Pay at Your Table
             </p>
             <p className="mt-0.5 text-[10px] text-ink/65">
-              M-Pesa • Card • Member Account
+              M-Pesa • Member Account
             </p>
+
+            {showWifi && (wifiName.trim() || wifiPassword.trim()) && (
+              <div className="mt-3 rounded-md border border-navy/20 bg-cream/70 px-3 py-2 text-left">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-navy">
+                  <Wifi size={12} className="text-gold shrink-0" />
+                  <span>Complimentary Club Wi-Fi</span>
+                </div>
+                <div className="mt-1 space-y-0.5 text-[11px] text-ink">
+                  {wifiName.trim() && (
+                    <p>
+                      <span className="text-ink/65">Network:</span>{' '}
+                      <span className="font-semibold text-navy">{wifiName.trim()}</span>
+                    </p>
+                  )}
+                  {wifiPassword.trim() && (
+                    <p>
+                      <span className="text-ink/65">Password:</span>{' '}
+                      <span className="font-mono font-bold text-navy">{wifiPassword.trim()}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>

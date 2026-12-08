@@ -95,7 +95,6 @@ export async function PUT(req: Request) {
       sameSite: 'strict',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: 12 * 60 * 60,
     })
     return res
   } catch {
