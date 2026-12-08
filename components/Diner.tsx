@@ -3,16 +3,21 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
+  ArrowLeft,
   Search,
-  ShoppingBag,
+  ShoppingCart,
   X,
   Plus,
   Minus,
-  UtensilsCrossed,
   Clock,
   Check,
   BellRing,
   Star,
+  MapPin,
+  User,
+  ChevronRight,
+  Smartphone,
+  CreditCard,
 } from 'lucide-react'
 import TopBar from './TopBar'
 import type { Member } from './TopBar'
@@ -24,8 +29,7 @@ import type { Order } from '@/lib/orders'
 import { fetchMenu, subscribeMenu } from '@/lib/menuStock'
 import { sendWaiterCall } from '@/lib/waiterCalls'
 import { saveReview } from '@/lib/reviews'
-import { ask } from '@/lib/concierge'
-import type { Reply } from '@/lib/concierge'
+
 
 type Line = { key: string; id: string; name: string; price: number; was: number; qty: number; notes: string }
 type Pick = { id: string; name: string; price: number; was: number; notes: string }
@@ -67,6 +71,14 @@ export default function Diner() {
   const [rating, setRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
   const [reviewDone, setReviewDone] = useState(false)
+  const [waiterNote, setWaiterNote] = useState('')
+  const [editingWaiterNote, setEditingWaiterNote] = useState(false)
+  const [editingSeat, setEditingSeat] = useState(false)
+  const [memNo, setMemNo] = useState('')
+  const [memName, setMemName] = useState('')
+  const [memPin, setMemPin] = useState('')
+  const [memBusy, setMemBusy] = useState(false)
+  const [memErr, setMemErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -145,11 +157,37 @@ export default function Diner() {
     })
   const step = (k: string, d: number) =>
     setCart((c) => c.map((l) => (l.key === k ? { ...l, qty: l.qty + d } : l)).filter((l) => l.qty > 0))
-  const addMany = (r: Reply) =>
-    r.add?.forEach((a) => {
-      const x = menu.find((i) => i.id === a.id)
-      if (x) add({ id: x.id, name: x.name, price: x.price, was: x.price, notes: '' }, a.qty)
-    })
+
+
+  const verifyInlineMember = async () => {
+    setMemBusy(true)
+    setMemErr('')
+    let found: Member | null = null
+    if (supabase) {
+      const r = await supabase.rpc('verify_member', {
+        p_no: memNo.trim(),
+        p_name: memName.trim(),
+        p_pin: memPin,
+      })
+      found = (r.data as Member[] | null)?.[0] || null
+    } else if (
+      memNo.trim() === '1682' &&
+      memName.trim().toLowerCase() === 'andrew' &&
+      memPin === '1234'
+    ) {
+      found = { member_no: '1682', name: 'Andrew', card_last4: '4417' }
+    }
+    setMemBusy(false)
+    if (found) {
+      setMember(found)
+      setMethod('member')
+      setMemNo('')
+      setMemName('')
+      setMemPin('')
+    } else {
+      setMemErr('Those details do not match a member. Check the number, name and PIN.')
+    }
+  }
 
   const pay = async () => {
     const soldOutInCart = cart.filter((l) => {
@@ -160,10 +198,22 @@ export default function Diner() {
       setErr(`Just sold out: ${soldOutInCart.map((x) => x.name).join(', ')}. Please remove before paying.`)
       return
     }
+    if (method === 'member' && !member) {
+      setErr('Please enter and link your Member Card details above, or switch to Phone (M-Pesa).')
+      return
+    }
     setBusy(true)
     setErr('')
     setStkStatus('')
-    const m = member ? method : 'mpesa'
+    const m = method === 'member' && member ? 'member' : 'mpesa'
+    const orderItems = cart.map((l, idx) => ({
+      name: l.name,
+      qty: l.qty,
+      notes:
+        idx === 0 && waiterNote.trim()
+          ? [l.notes, `Waiter: ${waiterNote.trim()}`].filter(Boolean).join(' • ')
+          : l.notes,
+    }))
     const finish = (ref: string) =>
       saveOrder({
         table_no: table,
@@ -175,12 +225,13 @@ export default function Diner() {
         status: 'New',
         tip_kes: tip,
         total: grandTotal,
-        items: cart.map((l) => ({ name: l.name, qty: l.qty, notes: l.notes })),
+        items: orderItems,
       })
         .then((o) => {
           setDone(o)
           setCart([])
           setTip(0)
+          setWaiterNote('')
           setMpesaPhone('')
           setStkStatus('')
           setOpen('')
@@ -478,25 +529,19 @@ export default function Diner() {
         <p className="mt-1 text-xs text-gold">www.royalnairobigc.com • info@royalnairobigc.com</p>
       </footer>
 
-      {/* Solid Bottom Action Bar (zero bleed-through) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gold/40 bg-navy px-4 py-3 shadow-2xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+      {/* Floating View Cart Pill (appears only when items are in cart) */}
+      {count > 0 && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
           <button
-            onClick={() => setOpen('ai')}
-            className="flex items-center gap-2 rounded-md border border-gold/70 px-3.5 py-2 text-xs sm:text-sm font-semibold text-gold hover:bg-navy-dark transition"
-          >
-            <UtensilsCrossed size={15} />
-            Menu Assistant
-          </button>
-          <button
+            type="button"
             onClick={() => setOpen('cart')}
-            className={btn + ' flex items-center gap-2'}
+            className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-gold/50 bg-navy px-6 py-3.5 text-sm font-semibold tracking-wide text-ivory shadow-2xl transition hover:brightness-110"
           >
-            <ShoppingBag size={15} />
-            {count ? `${count} items · ${kes(total)}` : 'Your order'}
+            <ShoppingCart size={18} className="text-gold" />
+            <span>View cart &bull; {count}</span>
           </button>
         </div>
-      </div>
+      )}
 
       {pick && (
         <Custom
@@ -513,21 +558,12 @@ export default function Diner() {
           onClose={() => setOpen('')}
           onDone={(m) => {
             setMember(m)
+            setMethod('member')
             setOpen('')
           }}
         />
       )}
-      {open === 'ai' && (
-        <Concierge
-          menu={menu}
-          deals={deals}
-          onClose={() => setOpen('')}
-          onAdd={(r) => {
-            addMany(r)
-            setOpen('')
-          }}
-        />
-      )}
+
       {open === 'rate' && rateOrder && (
         <Sheet title="Rate the Service" onClose={() => setOpen('')}>
           {reviewDone ? (
@@ -623,129 +659,376 @@ export default function Diner() {
         </Sheet>
       )}
       {open === 'cart' && (
-        <Sheet side title={`Your order, ${seatLabel}`} onClose={() => setOpen('')}>
-          {!cart.length ? (
-            <p className="text-sm text-ink/70">
-              Your order is empty. Select a dish or package from the menu.
-            </p>
-          ) : (
-            <>
-              {cart.map((l) => (
-                <div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3">
-                  <div className="flex-1">
-                    <p className="font-semibold text-navy">{l.name}</p>
-                    {l.notes && <p className="text-xs text-ink/60">{l.notes}</p>}
-                    <p className="text-sm">{kes(l.price * l.qty)}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button aria-label="Remove one" onClick={() => step(l.key, -1)}>
-                      <Minus size={16} />
-                    </button>
-                    {l.qty}
-                    <button aria-label="Add one" onClick={() => step(l.key, 1)}>
-                      <Plus size={16} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {saved > 0 && (
-                <p className="flex justify-between text-sm text-navy">
-                  <span>Deal savings</span>
-                  <span>-{kes(saved)}</span>
+        <div className="fixed inset-0 z-50 flex bg-black/50" onClick={() => setOpen('')}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="ml-auto flex h-full w-full max-w-md flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
+          >
+            {/* Checkout Header (<-  Checkout) */}
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-navy/10 bg-cream px-4 py-3.5">
+              <button
+                type="button"
+                aria-label="Back to menu"
+                onClick={() => setOpen('')}
+                className="rounded-full p-1.5 text-navy hover:bg-navy/10"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h3 className="font-display text-xl font-bold text-navy">Checkout</h3>
+              <span className="w-8" />
+            </div>
+
+            <div className="flex-1 p-5">
+              {!cart.length ? (
+                <p className="py-10 text-center text-sm text-ink/70">
+                  Your basket is empty. Add a dish or drink from the menu.
                 </p>
-              )}
-              <div className="my-3 rounded-md border border-gold/50 bg-ivory p-3">
-                <div className="flex items-center justify-between text-sm font-semibold text-navy">
-                  <span>Tip the servers (optional)</span>
-                  {tip > 0 && <span>{kes(tip)}</span>}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {[0, 100, 200, 500].map((amt) => (
+              ) : (
+                <>
+                  {/* Pay with + Phone / Card bubble toggle */}
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-navy/75">
+                    Pay with
+                  </p>
+                  <div className="flex items-center rounded-full bg-navy/10 p-1">
                     <button
-                      key={amt}
                       type="button"
-                      onClick={() => setTip(amt)}
-                      className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                        tip === amt ? 'border-navy bg-navy text-gold' : 'border-navy/25'
+                      onClick={() => {
+                        setMethod('mpesa')
+                        setErr('')
+                      }}
+                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition ${
+                        method === 'mpesa'
+                          ? 'bg-white font-semibold text-navy shadow-sm'
+                          : 'font-medium text-ink/75 hover:text-navy'
                       }`}
                     >
-                      {amt === 0 ? 'No tip' : kes(amt)}
+                      <Smartphone size={15} />
+                      Phone
                     </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setTip(Math.round(total * 0.1))}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                      tip > 0 && tip === Math.round(total * 0.1)
-                        ? 'border-navy bg-navy text-gold'
-                        : 'border-navy/25'
-                    }`}
-                  >
-                    10% ({kes(Math.round(total * 0.1))})
-                  </button>
-                </div>
-              </div>
-              <p className="mb-4 flex justify-between text-lg font-semibold">
-                <span>Total</span>
-                <span>{kes(grandTotal)}</span>
-              </p>
-              <label className="mb-2 flex items-center gap-2 rounded-md border border-navy/20 bg-ivory p-3 text-sm">
-                <input
-                  type="radio"
-                  checked={method === 'mpesa' || !member}
-                  onChange={() => setMethod('mpesa')}
-                />
-                M-Pesa (Prompt my phone for PIN)
-              </label>
-              {(!member || method === 'mpesa') && (
-                <div className="mb-3 rounded-md border border-navy/15 bg-ivory p-3">
-                  <label className="mb-1 block text-xs font-semibold text-navy">
-                    Safaricom / M-Pesa Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    value={mpesaPhone}
-                    onChange={(e) => setMpesaPhone(e.target.value)}
-                    placeholder="e.g. 0712 345 678"
-                    className={inp}
-                  />
-                  <p className="mt-1.5 text-[11px] text-ink/65">
-                    Used only to send the M-Pesa PIN prompt to your phone. Never stored.
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMethod('member')
+                        setErr('')
+                      }}
+                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition ${
+                        method === 'member'
+                          ? 'bg-white font-semibold text-navy shadow-sm'
+                          : 'font-medium text-ink/75 hover:text-navy'
+                      }`}
+                    >
+                      <CreditCard size={15} />
+                      Card
+                    </button>
+                  </div>
+
+                  {/* Inline Payment Input for Phone or Card */}
+                  {method === 'mpesa' ? (
+                    <div className="mt-3 rounded-xl border border-navy/15 bg-ivory p-3.5">
+                      <label className="mb-1 block text-xs font-semibold text-navy">
+                        M-Pesa Phone Number
+                      </label>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        value={mpesaPhone}
+                        onChange={(e) => setMpesaPhone(e.target.value)}
+                        placeholder="e.g. 0712 345 678"
+                        className={inp}
+                      />
+                      <p className="mt-1.5 text-[11px] text-ink/65">
+                        We&apos;ll send an M-Pesa PIN prompt directly to your phone.
+                      </p>
+                    </div>
+                  ) : member ? (
+                    <div className="mt-3 flex items-center justify-between rounded-xl border border-gold/60 bg-gold/10 px-3.5 py-3">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-navy">
+                          Member Card Linked
+                        </p>
+                        <p className="text-sm font-semibold text-navy">
+                          #{member.member_no} ({member.name}) •••• {member.card_last4}
+                        </p>
+                      </div>
+                      <Check size={18} className="text-navy" />
+                    </div>
+                  ) : (
+                    <div className="mt-3 space-y-2.5 rounded-xl border border-navy/15 bg-ivory p-3.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold text-navy">
+                          Enter Member Card Details
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMemNo('1682')
+                            setMemName('Andrew')
+                            setMemPin('1234')
+                          }}
+                          className="text-[11px] font-semibold text-gold-text underline"
+                        >
+                          Use Demo (#1682)
+                        </button>
+                      </div>
+                      <input
+                        value={memNo}
+                        onChange={(e) => setMemNo(e.target.value)}
+                        placeholder="Member number (e.g. 1682)"
+                        inputMode="numeric"
+                        className={inp}
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          value={memName}
+                          onChange={(e) => setMemName(e.target.value)}
+                          placeholder="First name"
+                          className={inp}
+                        />
+                        <input
+                          value={memPin}
+                          onChange={(e) => setMemPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="4-digit PIN"
+                          inputMode="numeric"
+                          type="password"
+                          className={inp}
+                        />
+                      </div>
+                      {memErr && (
+                        <p role="alert" className="text-xs font-semibold text-red-700">
+                          {memErr}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        disabled={memBusy || memPin.length < 4 || !memNo || !memName}
+                        onClick={verifyInlineMember}
+                        className="w-full rounded-md bg-navy py-2 text-xs font-semibold text-gold disabled:opacity-50"
+                      >
+                        {memBusy ? 'Verifying...' : 'Link Member Card'}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Location Row (Clubhouse / Poolside + Table #) */}
+                  <div className="mt-4 divide-y divide-navy/10 border-y border-navy/10">
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingSeat((v) => !v)}
+                        className="flex w-full items-center gap-3.5 py-3.5 text-left"
+                      >
+                        <MapPin size={19} className="shrink-0 text-navy" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-navy">{areaLabel}</p>
+                          <p className="text-xs text-ink/70">
+                            {SEATING_AREAS[area].unit} #{table}
+                          </p>
+                        </div>
+                        <ChevronRight
+                          size={18}
+                          className={`text-ink/50 transition ${editingSeat ? 'rotate-90' : ''}`}
+                        />
+                      </button>
+                      {editingSeat && (
+                        <div className="pb-3.5 pl-8 space-y-2">
+                          <div className="flex rounded-full bg-navy/10 p-1">
+                            {Object.values(SEATING_AREAS).map((a) => (
+                              <button
+                                key={a.id}
+                                type="button"
+                                onClick={() => changeArea(a.id)}
+                                className={`flex-1 rounded-full py-1 text-xs ${
+                                  area === a.id
+                                    ? 'bg-white font-semibold text-navy shadow-sm'
+                                    : 'text-ink/70'
+                                }`}
+                              >
+                                {a.label}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="grid grid-cols-6 gap-1">
+                            {Array.from({ length: SEATING_AREAS[area].max }, (_, i) => i + 1).map(
+                              (n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() => {
+                                    setTable(n)
+                                    setEditingSeat(false)
+                                  }}
+                                  className={`rounded py-1 text-xs font-semibold ${
+                                    table === n
+                                      ? 'bg-navy text-gold'
+                                      : 'bg-ivory text-navy hover:bg-gold/20'
+                                  }`}
+                                >
+                                  #{n}
+                                </button>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Instructions for waiter Row */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setEditingWaiterNote((v) => !v)}
+                        className="flex w-full items-center gap-3.5 py-3.5 text-left"
+                      >
+                        <User size={19} className="shrink-0 text-navy" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-navy">
+                            Instructions for waiter
+                          </p>
+                          <p className="truncate text-xs text-ink/70">
+                            {waiterNote.trim()
+                              ? waiterNote
+                              : 'Add note (extra cutlery, tissue, extra salt...)'}
+                          </p>
+                        </div>
+                        <ChevronRight
+                          size={18}
+                          className={`text-ink/50 transition ${editingWaiterNote ? 'rotate-90' : ''}`}
+                        />
+                      </button>
+                      {editingWaiterNote && (
+                        <div className="pb-3.5 pl-8 space-y-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {['Extra cutlery', 'Extra tissue', 'Extra salt', 'No ice'].map(
+                              (preset) => (
+                                <button
+                                  key={preset}
+                                  type="button"
+                                  onClick={() =>
+                                    setWaiterNote((cur) =>
+                                      cur.includes(preset)
+                                        ? cur
+                                        : cur
+                                        ? `${cur}, ${preset}`
+                                        : preset
+                                    )
+                                  }
+                                  className="rounded-full border border-navy/20 bg-ivory px-2.5 py-1 text-[11px] font-medium text-navy hover:border-gold"
+                                >
+                                  + {preset}
+                                </button>
+                              )
+                            )}
+                          </div>
+                          <input
+                            value={waiterNote}
+                            onChange={(e) => setWaiterNote(e.target.value)}
+                            placeholder="e.g. Bring extra cutlery & serviettes"
+                            className={inp}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Basket Items */}
+                  <div className="mt-4">
+                    {cart.map((l) => (
+                      <div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3">
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-navy">{l.name}</p>
+                          {l.notes && <p className="text-xs text-ink/60">{l.notes}</p>}
+                          <p className="text-xs font-medium text-ink/80">
+                            {kes(l.price * l.qty)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <button
+                            aria-label="Remove one"
+                            onClick={() => step(l.key, -1)}
+                            className="rounded-full border border-navy/20 p-1 hover:border-gold"
+                          >
+                            <Minus size={14} />
+                          </button>
+                          <span className="w-4 text-center font-semibold">{l.qty}</span>
+                          <button
+                            aria-label="Add one"
+                            onClick={() => step(l.key, 1)}
+                            className="rounded-full border border-navy/20 p-1 hover:border-gold"
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {saved > 0 && (
+                    <p className="flex justify-between text-sm text-navy">
+                      <span>Deal savings</span>
+                      <span>-{kes(saved)}</span>
+                    </p>
+                  )}
+
+                  {/* Tip */}
+                  <div className="my-3 rounded-xl border border-gold/50 bg-ivory p-3">
+                    <div className="flex items-center justify-between text-xs font-semibold text-navy">
+                      <span>Tip the servers (optional)</span>
+                      {tip > 0 && <span>{kes(tip)}</span>}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {[0, 100, 200, 500].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setTip(amt)}
+                          className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                            tip === amt ? 'border-navy bg-navy text-gold' : 'border-navy/25'
+                          }`}
+                        >
+                          {amt === 0 ? 'No tip' : kes(amt)}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setTip(Math.round(total * 0.1))}
+                        className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                          tip > 0 && tip === Math.round(total * 0.1)
+                            ? 'border-navy bg-navy text-gold'
+                            : 'border-navy/25'
+                        }`}
+                      >
+                        10% ({kes(Math.round(total * 0.1))})
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="mb-4 flex justify-between text-lg font-bold text-navy">
+                    <span>Total</span>
+                    <span>{kes(grandTotal)}</span>
                   </p>
-                </div>
+
+                  {stkStatus && (
+                    <p className="mb-3 rounded-md border border-gold bg-gold/15 px-3 py-2 text-xs font-semibold text-navy">
+                      {stkStatus}
+                    </p>
+                  )}
+                  {err && (
+                    <p role="alert" className="mb-3 text-sm text-red-700">
+                      {err}
+                    </p>
+                  )}
+                  <button
+                    disabled={busy}
+                    onClick={pay}
+                    className="w-full rounded-full bg-navy py-3.5 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
+                  >
+                    {busy ? 'Processing payment...' : `Pay ${kes(grandTotal)}`}
+                  </button>
+                </>
               )}
-              <label
-                className={`mb-3 flex items-center gap-2 rounded-md border border-navy/20 bg-ivory p-3 text-sm ${
-                  member ? '' : 'opacity-50'
-                }`}
-              >
-                <input
-                  type="radio"
-                  disabled={!member}
-                  checked={!!member && method === 'member'}
-                  onChange={() => setMethod('member')}
-                />
-                {member
-                  ? `Charge to linked member card #${member.member_no}`
-                  : 'Charge to member card (sign in as a member first)'}
-              </label>
-              {stkStatus && (
-                <p className="mb-3 rounded-md border border-gold bg-gold/15 px-3 py-2 text-xs font-semibold text-navy">
-                  {stkStatus}
-                </p>
-              )}
-              {err && (
-                <p role="alert" className="mb-3 text-sm text-red-700">
-                  {err}
-                </p>
-              )}
-              <button disabled={busy} onClick={pay} className={btn + ' w-full'}>
-                {busy ? 'Processing payment...' : `Pay ${kes(grandTotal)}`}
-              </button>
-            </>
-          )}
-        </Sheet>
+            </div>
+          </div>
+        </div>
       )}
       {done && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-navy p-6 text-center text-cream">
@@ -996,81 +1279,6 @@ function MemberModal({
       >
         {busy ? 'Checking...' : 'Verify and sign in'}
       </button>
-    </Sheet>
-  )
-}
-
-function Concierge({
-  menu,
-  deals,
-  onAdd,
-  onClose,
-}: {
-  menu: Item[]
-  deals: Deal[]
-  onAdd: (r: Reply) => void
-  onClose: () => void
-}) {
-  const [msgs, setMsgs] = useState<{ me?: boolean; text: string; r?: Reply }[]>([
-    {
-      text: 'Tell me who is at the table and a budget, or ask about ingredients and allergies. I only recommend dishes currently in stock.',
-    },
-  ])
-  const [t, setT] = useState('')
-  const send = (x: string) => {
-    if (!x.trim()) return
-    setMsgs((m) => [...m, { me: true, text: x }, { text: '', r: ask(x, menu, deals) }])
-    setT('')
-  }
-  const tips = [
-    'We are 4 guys after a round, chicken, bites and juices under KES 3,000',
-    'Which dishes are mild for kids?',
-    'Any nut-free chicken options?',
-  ]
-  return (
-    <Sheet title="Menu Assistant" onClose={onClose}>
-      <div className="mb-4 space-y-3">
-        {msgs.map((m, i) => (
-          <div
-            key={i}
-            className={`max-w-[90%] rounded-md border px-4 py-2.5 text-sm ${
-              m.me
-                ? 'ml-auto border-navy bg-navy text-cream'
-                : 'border-navy/15 bg-ivory text-ink'
-            }`}
-          >
-            {m.r?.text ?? m.text}
-            {m.r?.add && (
-              <button onClick={() => onAdd(m.r!)} className={btn + ' mt-2.5 block text-xs'}>
-                Add all to my order
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="mb-3 flex flex-wrap gap-1.5">
-        {tips.map((x) => (
-          <button
-            key={x}
-            onClick={() => send(x)}
-            className="rounded-md border border-navy/20 bg-ivory px-2.5 py-1 text-left text-xs text-navy hover:border-gold"
-          >
-            {x}
-          </button>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <input
-          value={t}
-          onChange={(e) => setT(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && send(t)}
-          placeholder="Ask about combos or ingredients..."
-          className={inp}
-        />
-        <button onClick={() => send(t)} className={btn}>
-          Send
-        </button>
-      </div>
     </Sheet>
   )
 }
