@@ -581,7 +581,7 @@ export default function Staff() {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/60">
                   STAFF BOARD
                 </p>
-                <h2 className="font-display text-4xl font-bold text-navy">Live orders</h2>
+                <h2 className="font-display tracking-tight text-4xl font-bold text-navy">Live orders</h2>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
@@ -686,7 +686,7 @@ export default function Staff() {
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
                   Shift Revenue
                 </p>
-                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
                   {kes(totalRevenue)}
                 </p>
               </div>
@@ -694,7 +694,7 @@ export default function Staff() {
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
                   M-Pesa Sales
                 </p>
-                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
                   {kes(mpesaTotal)}
                 </p>
               </div>
@@ -702,7 +702,7 @@ export default function Staff() {
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
                   Member Billing
                 </p>
-                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
                   {kes(memberTotal)}
                 </p>
               </div>
@@ -710,7 +710,7 @@ export default function Staff() {
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-navy/75">
                   Server Tips Pool
                 </p>
-                <p className="mt-0.5 font-display text-xl font-bold text-navy">
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
                   {kes(totalTips)}
                 </p>
               </div>
@@ -718,7 +718,7 @@ export default function Staff() {
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
                   Service Rating
                 </p>
-                <p className="mt-0.5 flex items-center gap-1 font-display text-xl font-bold text-navy">
+                <p className="mt-0.5 flex items-center gap-1 font-display tracking-tight text-xl font-bold text-navy">
                   <Star size={16} className="fill-gold text-gold" />
                   {avgRating}
                   <span className="ml-1 font-body text-[11px] font-normal text-ink/60">
@@ -775,7 +775,7 @@ export default function Staff() {
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <h4 className="font-display text-xl font-bold text-navy">
+                                <h4 className="font-display tracking-tight text-xl font-bold text-navy">
                                   {o.seating_area || 'Clubhouse'} #{o.table_no}
                                 </h4>
                                 {orderForName(o) && (
