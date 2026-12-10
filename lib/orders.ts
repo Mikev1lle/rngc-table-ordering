@@ -78,6 +78,26 @@ export async function setStatus(id: string, status: string) {
   )
 }
 
+export async function moveOrderTable(id: string, seating_area: string, table_no: number) {
+  if (supabase) {
+    const { error } = await supabase
+      .from('orders')
+      .update({ seating_area, table_no })
+      .eq('id', id)
+    if (error && error.message?.includes('seating_area')) {
+      const retry = await supabase.from('orders').update({ table_no }).eq('id', id)
+      if (retry.error) throw retry.error
+      return
+    }
+    if (error) throw error
+    return
+  }
+  localStorage.setItem(
+    KEY,
+    JSON.stringify(local().map((o) => (o.id === id ? { ...o, seating_area, table_no } : o)))
+  )
+}
+
 export function subscribe(cb: () => void) {
   if (supabase) {
     const ch = supabase

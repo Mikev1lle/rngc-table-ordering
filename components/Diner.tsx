@@ -27,7 +27,7 @@ import type { Member } from './TopBar'
 import { MENU, DEALS, CATS, CAT_META, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
 import { supabase } from '@/lib/supabase'
-import { saveOrder, subscribeOrder } from '@/lib/orders'
+import { moveOrderTable, saveOrder, subscribeOrder } from '@/lib/orders'
 import type { Order } from '@/lib/orders'
 import { fetchMenu, subscribeMenu } from '@/lib/menuStock'
 import { sendWaiterCall } from '@/lib/waiterCalls'
@@ -1451,6 +1451,9 @@ export default function Diner() {
                 )
               )
             }
+          } catch {}
+          try {
+            await moveOrderTable(done.id, newLabel, nextNum)
           } catch {}
           await sendWaiterCall(
             newLabel,

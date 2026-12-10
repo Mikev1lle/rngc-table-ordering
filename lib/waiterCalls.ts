@@ -60,7 +60,11 @@ export async function resolveWaiterCall(id: string): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     })
-    if (res.ok) return
+    if (!res.ok) {
+      const j = (await res.json().catch(() => ({}))) as { error?: string }
+      throw new Error(j.error || `Could not mark attended (${res.status})`)
+    }
+    return
   }
   localStorage.setItem(
     KEY,

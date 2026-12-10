@@ -557,8 +557,13 @@ export default function Staff() {
                     </div>
                     <button
                       onClick={async () => {
-                        await resolveWaiterCall(c.id)
-                        loadCalls()
+                        setStatusErr('')
+                        try {
+                          await resolveWaiterCall(c.id)
+                          setCalls((prev) => prev.filter((x) => x.id !== c.id))
+                        } catch (e) {
+                          setStatusErr(e instanceof Error ? e.message : 'Could not mark attended')
+                        }
                       }}
                       className="inline-flex items-center gap-1 rounded-md bg-navy px-3 py-1 text-xs font-semibold text-gold"
                     >
