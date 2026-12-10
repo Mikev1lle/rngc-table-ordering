@@ -12,6 +12,7 @@ import {
   Clock,
   Check,
   BellRing,
+  Calendar,
   Star,
   MapPin,
   User,
@@ -21,6 +22,7 @@ import {
   Users,
 } from 'lucide-react'
 import TopBar from './TopBar'
+import { ReserveTableModal } from './ReserveTableModal'
 import HapticButton from './HapticButton'
 import { vibrateTap } from '@/lib/haptics'
 import type { Member } from './TopBar'
@@ -104,6 +106,7 @@ export default function Diner() {
   const [dietFilter, setDietFilter] = useState<string>('')
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [reserveOpen, setReserveOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const [pick, setPick] = useState<Item | Deal | null>(null)
   const [cart, setCart] = useState<Line[]>([])
@@ -474,6 +477,14 @@ export default function Diner() {
                   <p className="mt-1.5 max-w-md text-xs sm:text-sm text-cream/90 drop-shadow-sm">
                     Order &amp; pay from your {area === 'poolside' ? 'lounger' : 'table'} via M-Pesa or Member Card.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setReserveOpen(true)}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-navy-dark/75 px-3.5 py-1.5 text-xs font-semibold text-gold backdrop-blur-sm transition hover:bg-gold hover:text-navy"
+                  >
+                    <Calendar size={13} />
+                    Reserve Table
+                  </button>
                 </div>
 
                 {(searchOpen || q.length > 0) && (
@@ -706,6 +717,15 @@ export default function Diner() {
         </p>
         <p className="mt-1 text-xs text-gold">www.royalnairobigc.com • info@royalnairobigc.com</p>
       </footer>
+
+      <ReserveTableModal
+        open={reserveOpen}
+        onClose={() => setReserveOpen(false)}
+        defaultArea={area}
+        defaultName={member?.name || returningName}
+        defaultPhone={returningPhone}
+        memberNo={member?.member_no || null}
+      />
 
       {/* Global Floating Call Waiter Pill (visible until order is served) */}
       {done?.status !== 'Served' && (

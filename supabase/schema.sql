@@ -286,3 +286,26 @@ create table if not exists app_settings(
   updated_at timestamptz default now()
 );
 alter table app_settings enable row level security;
+
+-- Table Reservations
+create table if not exists reservations(
+  id uuid primary key default gen_random_uuid(),
+  reference text not null,
+  meal_period text not null default 'Lunch',
+  reserve_date text not null,
+  reserve_time text not null,
+  guests int not null default 2,
+  seating_area text not null default 'Clubhouse',
+  guest_name text not null,
+  phone text default '',
+  member_no text,
+  notes text default '',
+  status text not null default 'Pending',
+  created_at timestamptz default now()
+);
+alter table reservations enable row level security;
+create policy "reservations select" on reservations for select using (true);
+create policy "reservations insert" on reservations for insert with check (true);
+create policy "reservations update" on reservations for update using (true);
+grant select, insert, update on public.reservations to anon, authenticated, service_role;
+alter publication supabase_realtime add table reservations;

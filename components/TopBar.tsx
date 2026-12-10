@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { LogOut, MapPin, Menu, Search, X } from 'lucide-react'
+import { Calendar, LogOut, MapPin, Menu, Search, X } from 'lucide-react'
 import RngcLogo from './RngcLogo'
 import HapticButton from './HapticButton'
 import { SEATING_AREAS } from '@/lib/data'
@@ -17,6 +17,7 @@ type P = {
   onMember?: () => void
   onGuest?: () => void
   onLogout?: () => void
+  onOpenReserve?: () => void
   onSearchToggle?: () => void
   staff?: boolean
 }
@@ -31,6 +32,7 @@ export default function TopBar({
   onMember,
   onGuest,
   onLogout,
+  onOpenReserve,
   onSearchToggle,
   staff,
 }: P) {
@@ -202,6 +204,25 @@ export default function TopBar({
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {onOpenReserve && (
+                <div className="border-t border-navy/10 pt-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-navy/70">
+                    Table Bookings
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      onOpenReserve()
+                    }}
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-navy py-2.5 text-xs font-bold text-gold shadow-sm hover:brightness-110"
+                  >
+                    <Calendar size={14} />
+                    Reserve a Table
+                  </button>
                 </div>
               )}
 

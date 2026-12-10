@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { BellRing, Check, Download, Lock, LogOut, Radio, Search, ShieldAlert, Star, Trash2, X } from 'lucide-react'
+import { BellRing, Calendar, Check, Download, Lock, LogOut, Radio, Search, ShieldAlert, Star, Trash2, X } from 'lucide-react'
 import TopBar from '@/components/TopBar'
 import QrPrintTab from '@/components/QrPrintTab'
 import RngcLogo from '@/components/RngcLogo'
@@ -11,6 +11,8 @@ import { listWaiterCalls, resolveWaiterCall, subscribeWaiterCalls } from '@/lib/
 import type { WaiterCall } from '@/lib/waiterCalls'
 import { listReviews, subscribeReviews } from '@/lib/reviews'
 import type { ServiceReview } from '@/lib/reviews'
+import { listReservations, subscribeReservations, updateReservationStatus } from '@/lib/reservations'
+import type { Reservation, ReservationStatus } from '@/lib/reservations'
 import type { Item } from '@/lib/data'
 import { isDrinkName, kes } from '@/lib/data'
 
@@ -78,7 +80,8 @@ export default function Staff() {
   const [resetErr, setResetErr] = useState('')
   const [resetBusy, setResetBusy] = useState(false)
 
-  const [tab, setTab] = useState<'orders' | 'stock' | 'qr'>('orders')
+  const [tab, setTab] = useState<'orders' | 'reservations' | 'stock' | 'qr'>('orders')
+  const [reservations, setReservations] = useState<Reservation[]>([])
   const [orders, setOrders] = useState<Order[]>([])
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([])
   const [reviews, setReviews] = useState<ServiceReview[]>([])
@@ -154,6 +157,7 @@ export default function Staff() {
     loadMenu()
     loadCalls()
     loadReviews()
+    loadReservations()
     const unsubOrders = subscribe(loadOrders)
     const unsubMenu = subscribeMenu(loadMenu)
     const unsubCalls = subscribeWaiterCalls(() => {
@@ -161,6 +165,10 @@ export default function Staff() {
       loadCalls()
     })
     const unsubReviews = subscribeReviews(loadReviews)
+    const unsubReservations = subscribeReservations(() => {
+      beep()
+      loadReservations()
+    })
     const timer = setInterval(() => setNow(Date.now()), 30000)
     return () => {
       clearInterval(timer)
@@ -168,6 +176,7 @@ export default function Staff() {
       unsubMenu()
       unsubCalls()
       unsubReviews()
+      unsubReservations()
     }
   }, [authed])
 
@@ -511,6 +520,16 @@ export default function Staff() {
               }`}
             >
               Menu Stock {soldOutCount > 0 ? `(${soldOutCount} Sold Out)` : ''}
+            </button>
+            <button
+              onClick={() => setTab('reservations')}
+              className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
+                tab === 'reservations'
+                  ? 'bg-navy text-gold shadow-sm'
+                  : 'border border-navy/25 bg-ivory text-ink'
+              }`}
+            >
+              Reservations ({reservations.filter((r) => r.status === 'Pending' || r.status === 'Confirmed').length})
             </button>
             <button
               onClick={() => setTab('qr')}
@@ -1024,6 +1043,101 @@ export default function Staff() {
               </section>
             )}
           </>
+        ) : tab === 'reservations' ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/60">
+                  Table Bookings
+                </p>
+                <h2 className="font-display text-2xl font-bold text-navy">
+                  Upcoming Reservations
+                </h2>
+              </div>
+            </div>
+            {reservations.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-navy/20 bg-ivory p-10 text-center text-sm text-ink/60">
+                No table reservations yet. Guest bookings from the menu appear here live.
+              </div>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {reservations.map((r) => (
+                  <div
+                    key={r.id}
+                    className="rounded-2xl border border-navy/15 bg-ivory p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-base font-bold text-navy">{r.guest_name}</p>
+                        <p className="text-xs font-semibold text-gold-text">
+                          {r.seating_area} &bull; {r.guests} {r.guests === 1 ? 'guest' : 'guests'}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          r.status === 'Confirmed'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : r.status === 'Seated'
+                            ? 'bg-navy text-gold'
+                            : r.status === 'Cancelled'
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-gold/25 text-navy'
+                        }`}
+                      >
+                        {r.status}
+                      </span>
+                    </div>
+                    <div className="mt-3 space-y-1 text-xs text-ink/80">
+                      <p className="flex items-center gap-1.5 font-semibold text-navy">
+                        <Calendar size={13} />
+                        {r.reserve_date} &bull; {r.reserve_time} ({r.meal_period})
+                      </p>
+                      {r.phone && <p>Phone: {r.phone}</p>}
+                      {r.member_no && <p>Member #{r.member_no}</p>}
+                      {r.notes && <p className="italic text-ink/70">Note: {r.notes}</p>}
+                      <p className="text-[11px] text-ink/50">Ref {r.reference}</p>
+                    </div>
+                    {(r.status === 'Pending' || r.status === 'Confirmed') && (
+                      <div className="mt-3 flex gap-2">
+                        {r.status === 'Pending' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await updateReservationStatus(r.id, 'Confirmed' as ReservationStatus)
+                              loadReservations()
+                            }}
+                            className="flex-1 rounded-lg bg-navy py-1.5 text-xs font-semibold text-gold"
+                          >
+                            Confirm
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await updateReservationStatus(r.id, 'Seated' as ReservationStatus)
+                            loadReservations()
+                          }}
+                          className="flex-1 rounded-lg bg-gold py-1.5 text-xs font-semibold text-navy"
+                        >
+                          Seat Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await updateReservationStatus(r.id, 'Cancelled' as ReservationStatus)
+                            loadReservations()
+                          }}
+                          className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         ) : tab === 'qr' ? (
           <QrPrintTab />
         ) : (
