@@ -723,7 +723,7 @@ export default function Diner() {
         onClose={() => setReserveOpen(false)}
         defaultArea={area}
         defaultName={member?.name || returningName}
-        defaultPhone={returningPhone}
+        defaultPhone={mpesaPhone}
         memberNo={member?.member_no || null}
       />
 
