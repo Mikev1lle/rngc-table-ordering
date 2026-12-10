@@ -83,15 +83,26 @@ export async function updateReservationStatus(
   id: string,
   status: ReservationStatus
 ): Promise<void> {
-  if (supabase) {
+  const local = readLocal()
+  const isLocalBooking = local.some((r) => r.id === id)
+
+  // Bookings saved on this device (Demo Mode, or Supabase table not created yet)
+  // are updated locally. Everything else goes through the authenticated API.
+  if (supabase && !isLocalBooking) {
     const res = await fetch('/api/staff/reservations', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status }),
     })
     if (res.ok) return
+    const data = (await res.json().catch(() => ({}))) as { error?: string }
+    throw new Error(
+      res.status === 401
+        ? 'Session expired. Please log in again.'
+        : data.error || 'Could not update the reservation.'
+    )
   }
-  writeLocal(readLocal().map((r) => (r.id === id ? { ...r, status } : r)))
+  writeLocal(local.map((r) => (r.id === id ? { ...r, status } : r)))
 }
 
 export function subscribeReservations(cb: () => void): () => void {

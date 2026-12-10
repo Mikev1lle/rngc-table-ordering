@@ -82,6 +82,7 @@ export default function Staff() {
 
   const [tab, setTab] = useState<'orders' | 'reservations' | 'stock' | 'qr'>('orders')
   const [reservations, setReservations] = useState<Reservation[]>([])
+  const [reservationErr, setReservationErr] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([])
   const [reviews, setReviews] = useState<ServiceReview[]>([])
@@ -154,6 +155,16 @@ export default function Staff() {
   const loadReservations = async () => {
     const list = await listReservations()
     setReservations(list)
+  }
+
+  const changeReservation = async (id: string, next: ReservationStatus) => {
+    setReservationErr('')
+    try {
+      await updateReservationStatus(id, next)
+      await loadReservations()
+    } catch (e) {
+      setReservationErr(e instanceof Error ? e.message : 'Could not update the reservation.')
+    }
   }
 
   useEffect(() => {
@@ -584,7 +595,7 @@ export default function Staff() {
                         setStatusErr('')
                         try {
                           await resolveWaiterCall(c.id)
-                          setCalls((prev) => prev.filter((x) => x.id !== c.id))
+                          setWaiterCalls((prev) => prev.filter((x) => x.id !== c.id))
                         } catch (e) {
                           setStatusErr(e instanceof Error ? e.message : 'Could not mark attended')
                         }
@@ -1060,6 +1071,11 @@ export default function Staff() {
                 </h2>
               </div>
             </div>
+            {reservationErr && (
+              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                {reservationErr}
+              </p>
+            )}
             {reservations.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-navy/20 bg-ivory p-10 text-center text-sm text-ink/60">
                 No table reservations yet. Guest bookings from the menu appear here live.
@@ -1107,10 +1123,7 @@ export default function Staff() {
                         {r.status === 'Pending' && (
                           <button
                             type="button"
-                            onClick={async () => {
-                              await updateReservationStatus(r.id, 'Confirmed' as ReservationStatus)
-                              loadReservations()
-                            }}
+                            onClick={() => changeReservation(r.id, 'Confirmed')}
                             className="flex-1 rounded-lg bg-navy py-1.5 text-xs font-semibold text-gold"
                           >
                             Confirm
@@ -1118,20 +1131,14 @@ export default function Staff() {
                         )}
                         <button
                           type="button"
-                          onClick={async () => {
-                            await updateReservationStatus(r.id, 'Seated' as ReservationStatus)
-                            loadReservations()
-                          }}
+                          onClick={() => changeReservation(r.id, 'Seated')}
                           className="flex-1 rounded-lg bg-gold py-1.5 text-xs font-semibold text-navy"
                         >
                           Seat Now
                         </button>
                         <button
                           type="button"
-                          onClick={async () => {
-                            await updateReservationStatus(r.id, 'Cancelled' as ReservationStatus)
-                            loadReservations()
-                          }}
+                          onClick={() => changeReservation(r.id, 'Cancelled')}
                           className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700"
                         >
                           Cancel

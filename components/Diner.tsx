@@ -439,6 +439,7 @@ export default function Diner() {
             localStorage.removeItem('rngc-guest-phone')
           } catch {}
         }}
+        onOpenReserve={() => setReserveOpen(true)}
         onSearchToggle={() => {
           setSearchOpen((v) => !v)
           setTimeout(() => searchRef.current?.focus(), 60)

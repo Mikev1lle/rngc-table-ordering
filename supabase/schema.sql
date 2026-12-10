@@ -304,8 +304,20 @@ create table if not exists reservations(
   created_at timestamptz default now()
 );
 alter table reservations enable row level security;
+drop policy if exists "reservations select" on reservations;
+drop policy if exists "reservations insert" on reservations;
+drop policy if exists "reservations update" on reservations;
 create policy "reservations select" on reservations for select using (true);
 create policy "reservations insert" on reservations for insert with check (true);
 create policy "reservations update" on reservations for update using (true);
 grant select, insert, update on public.reservations to anon, authenticated, service_role;
-alter publication supabase_realtime add table reservations;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reservations'
+  ) then
+    alter publication supabase_realtime add table reservations;
+  end if;
+end $$;

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Calendar, Check, Minus, Plus, X } from 'lucide-react'
 import { SEATING_AREAS, type AreaId } from '@/lib/data'
 import {
@@ -16,6 +16,21 @@ const TIME_SLOTS: Record<MealPeriod, string[]> = {
   Dinner: ['06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM', '08:30 PM'],
 }
 
+const toLocalIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+const prettyDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00`)
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString('en-KE', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+}
+
 type Props = {
   open: boolean
   onClose: () => void
@@ -25,8 +40,14 @@ type Props = {
   memberNo?: string | null
 }
 
-export function ReserveTableModal({
-  open,
+// The form only exists while the modal is open, so every opening starts fresh
+// with the latest member name, phone and seating area from the parent.
+export function ReserveTableModal(props: Props) {
+  if (!props.open) return null
+  return <ReserveTableForm {...props} />
+}
+
+function ReserveTableForm({
   onClose,
   defaultArea,
   defaultName = '',
@@ -38,7 +59,7 @@ export function ReserveTableModal({
     for (let i = 0; i < 4; i++) {
       const d = new Date()
       d.setDate(d.getDate() + i)
-      const iso = d.toISOString().slice(0, 10)
+      const iso = toLocalIso(d)
       const dayNum = String(d.getDate()).padStart(2, '0')
       const month = d.toLocaleDateString('en-KE', { month: 'short' })
       const tag =
@@ -52,7 +73,7 @@ export function ReserveTableModal({
 
   const [step, setStep] = useState<'plan' | 'details' | 'done'>('plan')
   const [meal, setMeal] = useState<MealPeriod>('Lunch')
-  const [date, setDate] = useState(days[0]?.iso || new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(days[0].iso)
   const [time, setTime] = useState(TIME_SLOTS.Lunch[1])
   const [guests, setGuests] = useState(2)
   const [area, setArea] = useState<AreaId>(defaultArea)
@@ -62,15 +83,9 @@ export function ReserveTableModal({
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [confirmed, setConfirmed] = useState<Reservation | null>(null)
+  const submitting = useRef(false)
 
-  if (!open) return null
-
-  const resetAndClose = () => {
-    setStep('plan')
-    setErr('')
-    setConfirmed(null)
-    onClose()
-  }
+  const resetAndClose = () => onClose()
 
   const handleMealChange = (m: MealPeriod) => {
     setMeal(m)
@@ -78,6 +93,7 @@ export function ReserveTableModal({
   }
 
   const submitReservation = async () => {
+    if (submitting.current) return
     if (!name.trim()) {
       setErr('Please enter your name for the host.')
       return
@@ -86,6 +102,7 @@ export function ReserveTableModal({
       setErr('Please enter a phone number so we can confirm.')
       return
     }
+    submitting.current = true
     setBusy(true)
     setErr('')
     try {
@@ -105,12 +122,18 @@ export function ReserveTableModal({
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not complete reservation')
     } finally {
+      submitting.current = false
       setBusy(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Reserve a table"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+    >
       <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-cream shadow-2xl sm:rounded-3xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-navy/10 bg-ivory px-5 py-4">
@@ -284,7 +307,7 @@ export function ReserveTableModal({
                   {meal} &bull; {SEATING_AREAS[area].label}
                 </p>
                 <p className="mt-1 text-ink/80">
-                  {date} at {time} &bull; {guests} {guests === 1 ? 'guest' : 'guests'}
+                  {prettyDate(date)} at {time} &bull; {guests} {guests === 1 ? 'guest' : 'guests'}
                 </p>
               </div>
 
@@ -357,7 +380,7 @@ export function ReserveTableModal({
                   {confirmed.seating_area} &bull; {confirmed.meal_period}
                 </p>
                 <p className="mt-1 text-xs text-ink/75">
-                  {confirmed.reserve_date} at {confirmed.reserve_time} &bull;{' '}
+                  {prettyDate(confirmed.reserve_date)} at {confirmed.reserve_time} &bull;{' '}
                   {confirmed.guests} {confirmed.guests === 1 ? 'guest' : 'guests'}
                 </p>
                 <p className="mt-2 text-xs text-navy">
