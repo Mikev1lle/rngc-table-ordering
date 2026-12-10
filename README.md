@@ -32,11 +32,17 @@ A full-stack, mobile-first QR table ordering and kitchen/bar dispatch system bui
 
 ## Screenshots
 
-<!-- Drag and drop screenshots directly into GitHub's README editor, or place them in docs/screenshots/ and link them below -->
+### Mobile Guest & Member Flow
 
-| Guest Menu | Live Order Tracker | Staff Kanban Board |
-| --- | --- | --- |
-| *(Add mobile menu screenshot)* | *(Add order tracker screenshot)* | *(Add `/staff` Kanban screenshot)* |
+| Menu & Category Strip | M-Pesa & Member Checkout | Live Order Tracker | Order Served & Rating |
+| :---: | :---: | :---: | :---: |
+| ![Guest & Member Menu](docs/screenshots/mobile-menu.jpg) | ![Checkout](docs/screenshots/mobile-checkout.jpg) | ![Live Tracker](docs/screenshots/mobile-tracker.jpg) | ![Served](docs/screenshots/mobile-served.jpg) |
+
+### Staff & Kitchen Dispatch (`/staff`)
+
+| Live Orders Kanban | Menu Stock (159 Items) | Printable QR Table Tents |
+| :---: | :---: | :---: |
+| ![Staff Kanban](docs/screenshots/staff-kanban.png) | ![Menu Stock](docs/screenshots/staff-menu-stock.png) | ![QR Codes](docs/screenshots/staff-qr-codes.png) |
 
 ---
 
