@@ -1,28 +1,76 @@
-# Royal Nairobi Golf Club: QR table ordering
+# Royal Nairobi Golf Club — QR Table Ordering & Kitchen Dispatch
 
-Next.js (App Router) + Tailwind + Lucide + Supabase Realtime + Paystack (M-Pesa and Card, KES).
+A full-stack, mobile-first QR table ordering and kitchen/bar dispatch system built for **Royal Nairobi Golf Club** (`#KaribuRoyal • #TheRealHomeOfGolf`).
 
-## Run it now (no keys needed)
-    npm install
-    npm run dev
-Open http://localhost:3000/menu?table=6 and, in a second tab, http://localhost:3000/staff.
-Without keys the app uses built-in demo data, simulates the payment, and syncs orders between tabs in the same browser.
-Demo member: number 1682, name Andrew, PIN 1234.
+- **Live Guest & Member Menu**: [https://rngc-table-ordering.netlify.app](https://rngc-table-ordering.netlify.app)
+- **Live Staff & Kitchen Kanban**: [https://rngc-table-ordering.netlify.app/staff](https://rngc-table-ordering.netlify.app/staff)
 
-## 1. Supabase
-1. Create a project at supabase.com.
-2. SQL Editor > New query > paste supabase/schema.sql > Run. This creates the tables, seed data, the member check function and turns on Realtime for orders.
-3. Project Settings > API: copy the Project URL and the anon public key into .env.local as NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.
+---
 
-## 2. Paystack (test mode)
-1. Create a Paystack account, enable Kenya (KES) and M-Pesa, and stay in Test Mode.
-2. Settings > API Keys: copy the test public key to NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY and the test secret key to PAYSTACK_SECRET_KEY.
-3. Copy .env.example to .env.local and restart npm run dev.
+## Key Features
 
-## 3. Deploy to Vercel
-1. Push this folder to GitHub, then Add New Project on vercel.com and import it.
-2. Add the four variables from .env.example under Settings > Environment Variables.
-3. Deploy. Generate one QR code per table that points to https://YOUR-APP.vercel.app/menu?table=N.
+### Guest & Member Ordering (`/`)
+- **Clubhouse & Poolside Seating**: Supports **Clubhouse (Tables 1–20)** and **Poolside (Seats 1–12)** with dynamic time-of-day and holiday hero banners and a slide-out **Seating & Location** drawer.
+- **Overhead Category Navigation**: Visual category strip across 159 official à la carte items, platters, and packages with dietary tags, allergen warnings, and Kenyan café customizations (Tea styles, Single/Double Espresso shots, Hot/Cold serve).
+- **Member & Guest Checkout**:
+  - **M-Pesa STK Push** (Safaricom Daraja / Paystack + demo simulation) with **1–6 way equal bill splitting** and per-share M-Pesa prompts.
+  - **Automatic Member Account Billing** with Member Number & PIN verification (`#1682` / `Andrew` / PIN `1234` in demo mode).
+  - Tipping (`10%`, `15%`, `20%`, `25%`, or custom KES) and quick waiter notes (`Extra cutlery`, `Extra tissue`, `Extra salt`, `No ice`).
+- **Live Order Tracker & Floor Controls**:
+  - 3-stage live status tracker (`Placing order...` → `Preparing / On the way` → `Enjoy your order!`) synced via **Supabase Realtime**.
+  - Floating **Call Waiter** button with iOS/Android haptic feedback and `✓ Assistance on the way` confirmation.
+  - **Moved tables?** switcher that updates the live order's table on the kitchen board and alerts floor staff immediately.
 
-## Before going live
-Lock down the orders policies and /staff behind staff sign-in, move member PINs to hashed values, and switch Paystack to live keys.
+### Staff & Kitchen Dispatch (`/staff`)
+- **3-Column Live Kanban Board**: `New`, `Preparing`, and `Out for delivery` columns plus `Served` history, real-time KPIs (`Shift Revenue`, `M-Pesa Sales`, `Member Billing`, `Server Tips Pool`, `Service Rating`), and **Area** (`Clubhouse` / `Poolside`) + **Station** (`Kitchen` / `Bar`) filters.
+- **Waiter Call & Table-Move Alerts**: Real-time yellow alert banner with one-tap **Attended** resolution.
+- **Menu Stock Control**: Instant 86 / out-of-stock toggles synced across all guest devices.
+- **Printable QR Table Tents**: Generates all 32 branded table cards with editable **Club Wi-Fi SSID & Password**.
+- **Protected Access**: Password-locked staff view (default `RNGC1906`) with auto-lock on tab close and optional Manager SMS OTP reset via Africa's Talking.
+
+---
+
+## Screenshots
+
+<!-- Drag and drop screenshots directly into GitHub's README editor, or place them in docs/screenshots/ and link them below -->
+
+| Guest Menu | Live Order Tracker | Staff Kanban Board |
+| --- | --- | --- |
+| *(Add mobile menu screenshot)* | *(Add order tracker screenshot)* | *(Add `/staff` Kanban screenshot)* |
+
+---
+
+## Tech Stack
+
+- **Framework**: Next.js 14 (App Router), TypeScript, Tailwind CSS
+- **Database & Realtime**: Supabase Postgres + Supabase Realtime
+- **Payments & SMS**: Safaricom Daraja M-Pesa STK Push, Paystack, Africa's Talking SMS OTP
+- **Hosting**: Netlify / Vercel
+
+---
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000/?area=clubhouse&table=6](http://localhost:3000/?area=clubhouse&table=6) and [http://localhost:3000/staff](http://localhost:3000/staff).
+
+Without environment variables, the app runs in **Demo Mode** using built-in menu data, simulated M-Pesa prompts, and `localStorage` sync:
+- **Demo Member**: `#1682` · Name `Andrew` · PIN `1234`
+- **Staff Password**: `RNGC1906`
+
+---
+
+## Production Setup (Supabase + Netlify / Vercel)
+
+1. **Supabase**: Create a project, open **SQL Editor**, and run `supabase/schema.sql`.
+2. **Environment Variables**: Copy `.env.example` and configure:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `STAFF_ADMIN_PASSWORD` & `STAFF_SESSION_SECRET`
+   - Optional live payments/OTP: `DARAJA_*` or `PAYSTACK_SECRET_KEY`, `AFRICASTALKING_*`, `MANAGER_PHONE`
+3. **Deploy**: Connect the repository to Netlify (`npm run build`, `.next`) or Vercel and add the environment variables above.
