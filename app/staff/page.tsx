@@ -150,6 +150,8 @@ export default function Staff() {
     const r = await listReviews()
     setReviews(r)
   }
+  const loadReservations = async () => setReservations(await listReservations())
+
 
   useEffect(() => {
     if (!authed) return
