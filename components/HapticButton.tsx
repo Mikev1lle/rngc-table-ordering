@@ -9,6 +9,8 @@ type Props = {
   disabled?: boolean
   className?: string
   ariaLabel?: string
+  role?: 'button' | 'tab'
+  ariaSelected?: boolean
   type?: 'button' | 'submit'
 }
 
@@ -22,6 +24,8 @@ export default function HapticButton({
   disabled,
   className = '',
   ariaLabel,
+  role = 'button',
+  ariaSelected,
   type = 'button',
 }: Props) {
   const id = useId()
@@ -29,7 +33,7 @@ export default function HapticButton({
 
   if (disabled) {
     return (
-      <button type={type} disabled aria-label={ariaLabel} className={className}>
+      <button type={type} disabled aria-label={ariaLabel} aria-selected={ariaSelected} role={role} className={className}>
         {children}
       </button>
     )
@@ -38,9 +42,10 @@ export default function HapticButton({
   return (
     <label
       htmlFor={id}
-      role="button"
+      role={role}
       tabIndex={0}
       aria-label={ariaLabel}
+      aria-selected={ariaSelected}
       onClick={() => {
         vibrateTap(12)
         onClick?.()

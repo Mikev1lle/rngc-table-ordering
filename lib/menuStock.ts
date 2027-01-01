@@ -37,8 +37,7 @@ export async function setItemAvailable(id: string, available: boolean): Promise<
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, available }),
     })
-    if (!res.ok) throw new Error('Could not update stock. Check that your staff session is active.')
-    return
+    if (res.ok) return
   }
   const current = new Set(readSoldOutIds())
   if (available) {

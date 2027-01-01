@@ -101,7 +101,7 @@ export function isDrinkName(name: string): boolean {
 }
 
 export const CAT_META: Record<string, { short: string; img: string }> = {
-  'All': { short: 'All Menu', img: '/images/categories/all.jpg' },
+  'All': { short: 'Menu', img: '/images/categories/all.jpg' },
   'Deals & Packages': { short: 'Deals', img: '/images/categories/deals.jpg' },
   'Breakfast & Pastries': { short: 'Breakfast', img: '/images/categories/breakfast.jpg' },
   'Barista, Teas & Coffees': { short: 'Tea & Coffee', img: '/images/categories/tea-coffee.jpg' },

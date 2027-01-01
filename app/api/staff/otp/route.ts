@@ -15,6 +15,7 @@ export async function POST(req: Request) {
   }
 
   const code = String(crypto.randomInt(100000, 999999))
+  await saveOtp(code)
 
   const managerPhone = process.env.MANAGER_PHONE
   const atKey = process.env.AFRICASTALKING_API_KEY
@@ -22,7 +23,6 @@ export async function POST(req: Request) {
 
   // Live Kenya SMS via Africa's Talking
   if (managerPhone && atKey && atUser) {
-    await saveOtp(code)
     const params = new URLSearchParams({
       username: atUser,
       to: managerPhone,
@@ -52,10 +52,6 @@ export async function POST(req: Request) {
   }
 
   // Demo Mode fallback when SMS keys aren't configured yet
-  if (process.env.NODE_ENV === 'production') {
-    return NextResponse.json({ ok: false, error: 'Password reset SMS is not configured.' }, { status: 503 })
-  }
-  await saveOtp(code)
   return NextResponse.json({
     ok: true,
     mode: 'demo',

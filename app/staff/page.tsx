@@ -1,14 +1,16 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { BellRing, Calendar, Check, Layers, LayoutGrid, Lock, LogOut, Radio, Search, Star, X } from 'lucide-react'
+import { BellRing, Calendar, Check, Download, Lock, LogOut, Radio, Search, ShieldAlert, Star, Trash2, X } from 'lucide-react'
 import TopBar from '@/components/TopBar'
 import QrPrintTab from '@/components/QrPrintTab'
 import RngcLogo from '@/components/RngcLogo'
-import { listOrders, subscribe, setStatus, live } from '@/lib/orders'
+import { clearAllOrders, listOrders, subscribe, setStatus, live } from '@/lib/orders'
 import type { Order } from '@/lib/orders'
 import { fetchMenu, setItemAvailable, subscribeMenu } from '@/lib/menuStock'
 import { listWaiterCalls, resolveWaiterCall, subscribeWaiterCalls } from '@/lib/waiterCalls'
 import type { WaiterCall } from '@/lib/waiterCalls'
+import { listReviews, subscribeReviews } from '@/lib/reviews'
+import type { ServiceReview } from '@/lib/reviews'
 import { listReservations, subscribeReservations, updateReservationStatus } from '@/lib/reservations'
 import type { Reservation, ReservationStatus } from '@/lib/reservations'
 import type { Item } from '@/lib/data'
@@ -41,27 +43,49 @@ async function verifyStaffPassword(password: string): Promise<boolean> {
   return !!data.ok
 }
 
+function downloadShiftCsv(orders: Order[]) {
+  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+  const headers = ['Order ID', 'Time', 'Area', 'Seat/Table', 'Customer', 'Method', 'Items', 'Tip (KES)', 'Total (KES)', 'Status']
+  const rows = orders.map((o) => [
+    o.id,
+    new Date(o.created_at).toLocaleString('en-KE'),
+    o.seating_area || 'Clubhouse',
+    o.table_no,
+    o.member_no ? `Member #${o.member_no}` : 'Guest',
+    o.method === 'member_account' ? 'Member Card' : 'M-Pesa',
+    o.items.map((i) => `${i.qty}x ${i.name}`).join('; '),
+    o.tip_kes || 0,
+    o.total,
+    o.status,
+  ])
+  const csv = [headers, ...rows].map((r) => r.map(esc).join(',')).join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `rngc-shift-orders-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export default function Staff() {
   const [authed, setAuthed] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
   const [loginPw, setLoginPw] = useState('')
   const [loginErr, setLoginErr] = useState('')
-  const [loginShake, setLoginShake] = useState(false)
   const [loginBusy, setLoginBusy] = useState(false)
   const [resetMode, setResetMode] = useState<'none' | 'send' | 'verify'>('none')
   const [otpMsg, setOtpMsg] = useState('')
   const [otpCode, setOtpCode] = useState('')
   const [newPw, setNewPw] = useState('')
   const [resetErr, setResetErr] = useState('')
-  const [resetShake, setResetShake] = useState(false)
   const [resetBusy, setResetBusy] = useState(false)
 
   const [tab, setTab] = useState<'orders' | 'reservations' | 'stock' | 'qr'>('orders')
   const [reservations, setReservations] = useState<Reservation[]>([])
-  const [reservationErr, setReservationErr] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([])
-  const [viewMode, setViewMode] = useState<'kanban' | 'bundles'>('kanban')
+  const [reviews, setReviews] = useState<ServiceReview[]>([])
   const [areaFilter, setAreaFilter] = useState('All Areas')
   const [station, setStation] = useState<(typeof STATIONS)[number]>('All')
   const [fresh, setFresh] = useState<string[]>([])
@@ -71,25 +95,12 @@ export default function Staff() {
   const [menu, setMenu] = useState<Item[]>([])
   const [stockSearch, setStockSearch] = useState('')
   const [stockFilter, setStockFilter] = useState<'all' | 'out'>('all')
-  const [stockErr, setStockErr] = useState('')
 
+  const [clearModalOpen, setClearModalOpen] = useState(false)
+  const [clearPw, setClearPw] = useState('')
+  const [clearErr, setClearErr] = useState('')
+  const [clearBusy, setClearBusy] = useState(false)
   const [statusErr, setStatusErr] = useState('')
-
-  const showLoginError = (message: string) => {
-    hapticError()
-    setLoginErr(message)
-    setLoginShake(false)
-    window.requestAnimationFrame(() => setLoginShake(true))
-    window.setTimeout(() => setLoginShake(false), 360)
-  }
-
-  const showResetError = (message: string) => {
-    hapticError()
-    setResetErr(message)
-    setResetShake(false)
-    window.requestAnimationFrame(() => setResetShake(true))
-    window.setTimeout(() => setResetShake(false), 360)
-  }
 
   useEffect(() => {
     const tabUnlocked =
@@ -114,16 +125,20 @@ export default function Staff() {
   }, [])
 
   const loadOrders = async () => {
-    const o = await listOrders(),
-      prev = seen.current
-    const operational = o.filter((x) => x.status !== 'Cancelled' && x.status !== 'Awaiting Payment')
-    const n = prev ? operational.filter((x) => !prev.has(x.id) && x.status === 'New') : []
-    seen.current = new Set(operational.map((x) => x.id))
-    setOrders(operational)
-    if (n.length) {
-      beep()
-      setFresh(n.map((x) => x.id))
-      setTimeout(() => setFresh([]), 5000)
+    try {
+      const o = await listOrders(),
+        prev = seen.current
+      const n = prev ? o.filter((x) => !prev.has(x.id)) : []
+      seen.current = new Set(o.map((x) => x.id))
+      setOrders(o)
+      setStatusErr('')
+      if (n.length) {
+        beep()
+        setFresh(n.map((x) => x.id))
+        setTimeout(() => setFresh([]), 5000)
+      }
+    } catch (error) {
+      setStatusErr(error instanceof Error ? error.message : 'Could not load live orders.')
     }
   }
 
@@ -133,22 +148,25 @@ export default function Staff() {
   }
 
   const loadCalls = async () => {
-    const calls = await listWaiterCalls()
-    setWaiterCalls(calls)
+    try {
+      const calls = await listWaiterCalls()
+      setWaiterCalls(calls)
+    } catch (error) {
+      setStatusErr(error instanceof Error ? error.message : 'Could not load waiter calls.')
+    }
+  }
+
+  const loadReviews = async () => {
+    const r = await listReviews()
+    setReviews(r)
   }
 
   const loadReservations = async () => {
-    const list = await listReservations()
-    setReservations(list)
-  }
-
-  const changeReservation = async (id: string, next: ReservationStatus) => {
-    setReservationErr('')
     try {
-      await updateReservationStatus(id, next)
-      await loadReservations()
-    } catch (e) {
-      setReservationErr(e instanceof Error ? e.message : 'Could not update the reservation.')
+      const list = await listReservations()
+      setReservations(list)
+    } catch (error) {
+      setStatusErr(error instanceof Error ? error.message : 'Could not load reservations.')
     }
   }
 
@@ -157,17 +175,24 @@ export default function Staff() {
     loadOrders()
     loadMenu()
     loadCalls()
+    loadReviews()
     loadReservations()
     const unsubOrders = subscribe(loadOrders)
     const unsubMenu = subscribeMenu(loadMenu)
-    const unsubCalls = subscribeWaiterCalls(loadCalls)
-    const unsubReservations = subscribeReservations(loadReservations)
+    const unsubCalls = subscribeWaiterCalls(() => {
+      loadCalls()
+    })
+    const unsubReviews = subscribeReviews(loadReviews)
+    const unsubReservations = subscribeReservations(() => {
+      loadReservations()
+    })
     const timer = setInterval(() => setNow(Date.now()), 30000)
     return () => {
       clearInterval(timer)
       unsubOrders()
       unsubMenu()
       unsubCalls()
+      unsubReviews()
       unsubReservations()
     }
   }, [authed])
@@ -183,10 +208,12 @@ export default function Staff() {
         setAuthed(true)
         setLoginPw('')
       } else {
-        showLoginError('Incorrect staff password.')
+        setLoginErr('Incorrect staff password.')
+        hapticError()
       }
     } catch {
-      showLoginError('Unable to verify password. Try again.')
+      setLoginErr('Unable to verify password. Try again.')
+      hapticError()
     } finally {
       setLoginBusy(false)
     }
@@ -199,16 +226,30 @@ export default function Staff() {
     seen.current = null
   }
 
+  const handleConfirmClearAll = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setClearBusy(true)
+    setClearErr('')
+    try {
+      await clearAllOrders(clearPw)
+      setOrders([])
+      seen.current = new Set()
+      setClearModalOpen(false)
+      setClearPw('')
+    } catch (err) {
+      setClearErr(
+        err instanceof Error ? err.message : 'Incorrect password. Order list was NOT cleared.'
+      )
+      hapticError()
+    } finally {
+      setClearBusy(false)
+    }
+  }
+
   const toggleStock = async (item: Item) => {
     const next = item.available === false
     setMenu((prev) => prev.map((m) => (m.id === item.id ? { ...m, available: next } : m)))
-    setStockErr('')
-    try {
-      await setItemAvailable(item.id, next)
-    } catch (e) {
-      setMenu((prev) => prev.map((m) => (m.id === item.id ? { ...m, available: !next } : m)))
-      setStockErr(e instanceof Error ? e.message : 'Could not update stock.')
-    }
+    await setItemAvailable(item.id, next)
   }
 
   if (checkingSession) {
@@ -217,10 +258,11 @@ export default function Staff() {
 
   if (!authed) {
     return (
-      <div className="min-h-screen bg-navy flex items-center justify-center p-4">
-        <div className="w-full max-w-sm rounded-2xl border border-gold/40 bg-ivory p-7 shadow-2xl text-center">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-navy via-[#123866] to-navy-dark p-4">
+        <div className="w-full max-w-sm rounded-3xl border border-gold/45 bg-cream p-7 text-center shadow-2xl sm:p-8">
           <RngcLogo className="mx-auto h-16 w-16" />
-          <h1 className="mt-3 font-display text-3xl font-bold text-navy">
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.2em] text-gold-text">Royal Nairobi • Staff Quarters</p>
+          <h1 className="mt-2 font-display text-3xl font-bold text-navy">
             Staff &amp; Kitchen Login
           </h1>
           <p className="mt-1 text-xs text-ink/70">
@@ -228,7 +270,7 @@ export default function Staff() {
           </p>
 
           {resetMode === 'none' ? (
-            <form onSubmit={handleLogin} className={`mt-6 space-y-3 text-left ${loginShake ? 'rngc-auth-shake' : ''}`}>
+            <form onSubmit={handleLogin} className="mt-6 space-y-3 text-left">
               <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
                 Staff Password
               </label>
@@ -237,10 +279,10 @@ export default function Staff() {
                 <input
                   type="password"
                   value={loginPw}
-                  onChange={(e) => setLoginPw(e.target.value)}
+                  onChange={(e) => { setLoginPw(e.target.value); setLoginErr('') }}
                   placeholder="Enter staff password"
                   autoFocus
-                  className="w-full rounded-md border border-navy/25 bg-cream py-2.5 pl-9 pr-3 text-sm"
+                  className={`w-full rounded-md border border-navy/25 bg-cream py-2.5 pl-9 pr-3 text-sm ${loginErr ? 'auth-shake' : ''}`}
                 />
               </div>
               {loginErr && (
@@ -268,7 +310,7 @@ export default function Staff() {
               </button>
             </form>
           ) : resetMode === 'send' ? (
-            <div className={`mt-6 space-y-3 text-left ${resetShake ? 'rngc-auth-shake' : ''}`}>
+            <div className="mt-6 space-y-3 text-left">
               <p className="text-xs text-ink/75">
                 Send a 6-digit verification OTP to the <strong>Club Manager&apos;s phone</strong> to set a new staff password.
               </p>
@@ -291,13 +333,15 @@ export default function Staff() {
                       error?: string
                     }
                     if (!res.ok || !d.ok) {
-                      showResetError(d.error || 'Failed to send OTP.')
+                      setResetErr(d.error || 'Failed to send OTP.')
+                      hapticError()
                     } else {
                       setOtpMsg(d.message || 'OTP sent.')
                       setResetMode('verify')
                     }
                   } catch {
-                    showResetError('Network error sending OTP.')
+                    setResetErr('Network error sending OTP.')
+                    hapticError()
                   } finally {
                     setResetBusy(false)
                   }
@@ -328,7 +372,8 @@ export default function Staff() {
                   })
                   const d = (await res.json()) as { ok?: boolean; error?: string }
                   if (!res.ok || !d.ok) {
-                    showResetError(d.error || 'Could not update password.')
+                    setResetErr(d.error || 'Could not update password.')
+                    hapticError()
                   } else {
                     sessionStorage.setItem(STAFF_TAB_KEY, '1')
                     setResetMode('none')
@@ -337,12 +382,13 @@ export default function Staff() {
                     setAuthed(true)
                   }
                 } catch {
-                  showResetError('Network error verifying OTP.')
+                  setResetErr('Network error verifying OTP.')
+                  hapticError()
                 } finally {
                   setResetBusy(false)
                 }
               }}
-              className={`mt-6 space-y-3 text-left ${resetShake ? 'rngc-auth-shake' : ''}`}
+              className="mt-6 space-y-3 text-left"
             >
               {otpMsg && (
                 <p className="rounded-md border border-gold/50 bg-gold/15 px-3 py-2 text-xs font-medium text-navy">
@@ -354,16 +400,16 @@ export default function Staff() {
                 inputMode="numeric"
                 maxLength={6}
                 value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => { setOtpCode(e.target.value.replace(/\D/g, '')); setResetErr('') }}
                 placeholder="6-digit OTP"
-                className="w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm tracking-widest"
+                className={`w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm tracking-widest ${resetErr ? 'auth-shake' : ''}`}
               />
               <input
                 type="password"
                 value={newPw}
-                onChange={(e) => setNewPw(e.target.value)}
+                onChange={(e) => { setNewPw(e.target.value); setResetErr('') }}
                 placeholder="New staff password (min 6 chars)"
-                className="w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm"
+                className={`w-full rounded-md border border-navy/25 bg-cream px-3 py-2 text-sm ${resetErr ? 'auth-shake' : ''}`}
               />
               {resetErr && (
                 <p role="alert" className="text-xs font-semibold text-red-700">
@@ -391,6 +437,17 @@ export default function Staff() {
     )
   }
 
+  // Shift totals
+  const totalRevenue = orders.reduce((s, o) => s + o.total, 0)
+  const mpesaTotal = orders
+    .filter((o) => o.method !== 'member_account')
+    .reduce((s, o) => s + o.total, 0)
+  const memberTotal = orders
+    .filter((o) => o.method === 'member_account')
+    .reduce((s, o) => s + o.total, 0)
+  const totalTips = orders.reduce((s, o) => s + (o.tip_kes || 0), 0)
+  const voteCount = reviews.length
+  const avgRating = voteCount ? (reviews.reduce((s, r) => s + r.rating, 0) / voteCount).toFixed(1) : '—'
 
   const visibleOrders = orders.filter((o) => {
     if (areaFilter !== 'All Areas' && (o.seating_area || 'Clubhouse') !== areaFilter) {
@@ -462,7 +519,7 @@ export default function Staff() {
   })
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-cream">
       <div className="print:hidden">
         <TopBar staff />
       </div>
@@ -523,7 +580,6 @@ export default function Staff() {
               <LogOut size={13} />
               Lock
             </button>
-            <a href="/manager" className="rounded-md border border-navy/25 bg-ivory px-3 py-1.5 text-xs font-semibold text-navy hover:border-gold">Manager</a>
           </div>
         </div>
 
@@ -571,10 +627,11 @@ export default function Staff() {
             {/* Staff Board Header + 3 KPI Cards */}
             <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink/60">
-                  STAFF BOARD
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-text">
+                  ROYAL NAIROBI • STAFF QUARTERS
                 </p>
                 <h2 className="font-display tracking-tight text-4xl font-bold text-navy">Live orders</h2>
+                <p className="mt-1 text-sm text-ink/65">Kitchen and bar dispatch from the club floor.</p>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
@@ -649,121 +706,79 @@ export default function Staff() {
                 </div>
               </div>
 
-              <div className="flex items-center rounded-full border border-navy/20 bg-white p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('kanban')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    viewMode === 'kanban' ? 'bg-navy text-gold' : 'text-navy'
-                  }`}
-                >
-                  <LayoutGrid size={13} />
-                  Board
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('bundles')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    viewMode === 'bundles' ? 'bg-navy text-gold' : 'text-navy'
-                  }`}
-                >
-                  <Layers size={13} />
-                  Table Bundles
-                </button>
+              {orders.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => downloadShiftCsv(orders)}
+                    className="flex items-center gap-1.5 rounded-full border border-navy/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-navy hover:border-gold"
+                  >
+                    <Download size={13} />
+                    Export CSV
+                  </button>
+                  <button
+                    onClick={() => {
+                      setClearErr('')
+                      setClearPw('')
+                      setClearModalOpen(true)
+                    }}
+                    className="flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                  >
+                    <Trash2 size={13} />
+                    Clear All
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Compact Shift Sales & Tips Strip */}
+            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <div className="rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  Shift Revenue
+                </p>
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
+                  {kes(totalRevenue)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  M-Pesa Sales
+                </p>
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
+                  {kes(mpesaTotal)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  Member Billing
+                </p>
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
+                  {kes(memberTotal)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-gold/40 bg-gold/10 px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-navy/75">
+                  Server Tips Pool
+                </p>
+                <p className="mt-0.5 font-display tracking-tight text-xl font-bold text-navy">
+                  {kes(totalTips)}
+                </p>
+              </div>
+              <div className="col-span-2 sm:col-span-1 rounded-xl border border-navy/10 bg-white px-3.5 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink/55">
+                  Service Rating
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 font-display tracking-tight text-xl font-bold text-navy">
+                  <Star size={16} className="fill-gold text-gold" />
+                  {avgRating}
+                  <span className="ml-1 font-body text-[11px] font-normal text-ink/60">
+                    ({voteCount})
+                  </span>
+                </p>
               </div>
             </div>
 
-            {/* 3-Column Kanban Order Board OR Table Bundles grouped by outlet + table_number */}
-            {viewMode === 'bundles' ? (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {(() => {
-                  const bundleMap = new Map<string, { outlet: string; tableNo: number; list: Order[] }>()
-                  for (const o of activeOrders) {
-                    const outlet = o.seating_area || 'Clubhouse'
-                    const key = `${outlet}::${o.table_no}`
-                    const existing = bundleMap.get(key)
-                    if (existing) existing.list.push(o)
-                    else bundleMap.set(key, { outlet, tableNo: o.table_no, list: [o] })
-                  }
-                  const bundles = Array.from(bundleMap.values()).sort((a, b) =>
-                    a.outlet === b.outlet ? a.tableNo - b.tableNo : a.outlet.localeCompare(b.outlet)
-                  )
-                  if (bundles.length === 0) {
-                    return (
-                      <div className="col-span-full rounded-2xl border border-dashed border-navy/20 bg-white p-10 text-center text-sm text-ink/60">
-                        No active table bundles right now.
-                      </div>
-                    )
-                  }
-                  return bundles.map((b) => (
-                    <section
-                      key={`${b.outlet}-${b.tableNo}`}
-                      className="rounded-2xl border border-navy/15 bg-[#F3EFE6] p-4 shadow-sm"
-                    >
-                      <div className="mb-3 flex items-center justify-between border-b border-navy/10 pb-2">
-                        <h3 className="font-display text-lg font-bold text-navy">
-                          {b.outlet} | Table {b.tableNo}
-                        </h3>
-                        <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-bold text-gold">
-                          {b.list.length} {b.list.length === 1 ? 'order' : 'orders'}
-                        </span>
-                      </div>
-                      <div className="space-y-2.5">
-                        {b.list.map((o) => {
-                          const displayItems = filterDisplayItems(o)
-                          return (
-                            <article key={o.id} className="rounded-xl border border-navy/10 bg-white p-3">
-                              <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="font-bold text-navy">{o.status}</span>
-                                <span className="text-ink/60">{elapsedMin(o.created_at)} min</span>
-                              </div>
-                              <div className="mt-1.5 space-y-1">
-                                {displayItems.map((it, idx) => (
-                                  <p key={idx} className="text-xs font-semibold text-ink">
-                                    {it.qty}x {it.name}
-                                  </p>
-                                ))}
-                              </div>
-                              {o.waiter_note && (
-                                <p className="mt-1.5 rounded bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-900">
-                                  Waiter: {o.waiter_note}
-                                </p>
-                              )}
-                              <div className="mt-2.5 flex gap-2">
-                                {o.status === 'New' && (
-                                  <button
-                                    onClick={() => moveOrder(o, 'Preparing')}
-                                    className="w-full rounded-lg bg-navy py-1.5 text-xs font-semibold text-ivory"
-                                  >
-                                    Start preparing
-                                  </button>
-                                )}
-                                {o.status === 'Preparing' && (
-                                  <button
-                                    onClick={() => moveOrder(o, 'Out for Delivery')}
-                                    className="w-full rounded-lg bg-gold py-1.5 text-xs font-semibold text-navy"
-                                  >
-                                    Send out
-                                  </button>
-                                )}
-                                {o.status === 'Out for Delivery' && (
-                                  <button
-                                    onClick={() => moveOrder(o, 'Served')}
-                                    className="w-full rounded-lg bg-emerald-700 py-1.5 text-xs font-semibold text-white"
-                                  >
-                                    Mark served
-                                  </button>
-                                )}
-                              </div>
-                            </article>
-                          )
-                        })}
-                      </div>
-                    </section>
-                  ))
-                })()}
-              </div>
-            ) : (
+            {/* 3-Column Kanban Order Board */}
             <div className="grid gap-4 lg:grid-cols-3 items-start">
               {(
                 [
@@ -834,10 +849,10 @@ export default function Staff() {
 
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink/65">
                               <span className="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold text-ivory">
-                                DISPATCH
+                                {o.paid ? 'PAID' : 'UNPAID'}
                               </span>
                               <span>
-                                {o.method === 'member_account' ? 'Member' : 'Guest'},{' '}
+                                {o.member_no ? `Member #${o.member_no}` : 'Guest'},{' '}
                                 {o.method === 'member_account' ? 'Member card' : 'M-Pesa'}
                               </span>
                               <span>
@@ -874,16 +889,14 @@ export default function Staff() {
                               </div>
                             )}
 
-                            {o.split_ways && o.split_ways > 1 && (
-                              <p className="mt-2 text-[11px] font-semibold text-navy/75">
-                                Split bill: {o.split_ways} ways
-                              </p>
-                            )}
-                            {o.waiter_note && (
-                              <p className="mt-1.5 rounded bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900">
-                                Waiter: {o.waiter_note}
-                              </p>
-                            )}
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-navy">{kes(o.total)}</span>
+                              {o.tip_kes ? (
+                                <span className="rounded bg-gold/25 px-2 py-0.5 text-[11px] font-semibold text-navy">
+                                  + {kes(o.tip_kes)} tip
+                                </span>
+                              ) : null}
+                            </div>
 
                             <div className="mt-3 flex items-center gap-2">
                               {col.key === 'New' && (
@@ -936,8 +949,6 @@ export default function Staff() {
               ))}
             </div>
 
-            )}
-
             {/* Served Section (Full Width Below) */}
             <section className="mt-5 rounded-2xl border border-navy/10 bg-[#F3EFE6] p-3.5">
               <div className="mb-3 flex items-center justify-between px-1">
@@ -967,10 +978,10 @@ export default function Staff() {
                               {orderForName(o) ? ` · Table for ${orderForName(o)}` : ''}
                             </h4>
                             <span className="rounded bg-navy px-1.5 py-0.5 text-[10px] font-bold text-ivory">
-                              SERVED
+                              PAID
                             </span>
                             <span className="text-[11px] text-ink/65">
-                              {o.method === 'member_account' ? 'Member' : 'Guest'},{' '}
+                              {o.member_no ? `Member #${o.member_no}` : 'Guest'},{' '}
                               {o.method === 'member_account' ? 'Member card' : 'M-Pesa'} &bull; Placed{' '}
                               {new Date(o.created_at).toLocaleTimeString('en-KE', {
                                 hour: '2-digit',
@@ -983,6 +994,14 @@ export default function Staff() {
                           </div>
                           <p className="text-xs font-bold text-navy">
                             {displayItems.map((i) => `${i.qty}x ${i.name}`).join(', ')}
+                          </p>
+                          <p className="text-sm font-bold text-navy">
+                            {kes(o.total)}
+                            {o.tip_kes ? (
+                              <span className="ml-2 rounded bg-gold/25 px-2 py-0.5 text-[11px] font-semibold text-navy">
+                                + {kes(o.tip_kes)} tip
+                              </span>
+                            ) : null}
                           </p>
                         </div>
 
@@ -1004,6 +1023,51 @@ export default function Staff() {
               )}
             </section>
 
+            {reviews.length > 0 && (
+              <section className="mt-8 border-t border-navy/15 pt-6">
+                <h2 className="font-display text-2xl font-bold text-navy">
+                  Guest Service Reviews ({voteCount} • Avg {avgRating} ★)
+                </h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {reviews.slice(0, 12).map((r) => (
+                    <div
+                      key={r.id}
+                      className={`rounded-xl border p-4 ${
+                        r.rating <= 2
+                          ? 'border-red-300 bg-red-50/70'
+                          : 'border-navy/15 bg-ivory'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-navy">
+                          {r.seating_area} • #{r.table_no}
+                        </span>
+                        <span className="flex items-center gap-0.5 text-gold">
+                          {Array.from({ length: 5 }, (_, idx) => (
+                            <Star
+                              key={idx}
+                              size={13}
+                              className={idx < r.rating ? 'fill-gold text-gold' : 'text-navy/20'}
+                            />
+                          ))}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm text-ink/85">
+                        {r.comment ? r.comment : <span className="italic text-ink/50">No written comment</span>}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-ink/55">
+                        {new Date(r.created_at).toLocaleString('en-KE', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         ) : tab === 'reservations' ? (
           <div className="space-y-4">
@@ -1017,11 +1081,6 @@ export default function Staff() {
                 </h2>
               </div>
             </div>
-            {reservationErr && (
-              <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-                {reservationErr}
-              </p>
-            )}
             {reservations.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-navy/20 bg-ivory p-10 text-center text-sm text-ink/60">
                 No table reservations yet. Guest bookings from the menu appear here live.
@@ -1069,7 +1128,10 @@ export default function Staff() {
                         {r.status === 'Pending' && (
                           <button
                             type="button"
-                            onClick={() => changeReservation(r.id, 'Confirmed')}
+                            onClick={async () => {
+                              await updateReservationStatus(r.id, 'Confirmed' as ReservationStatus)
+                              loadReservations()
+                            }}
                             className="flex-1 rounded-lg bg-navy py-1.5 text-xs font-semibold text-gold"
                           >
                             Confirm
@@ -1077,14 +1139,20 @@ export default function Staff() {
                         )}
                         <button
                           type="button"
-                          onClick={() => changeReservation(r.id, 'Seated')}
+                          onClick={async () => {
+                            await updateReservationStatus(r.id, 'Seated' as ReservationStatus)
+                            loadReservations()
+                          }}
                           className="flex-1 rounded-lg bg-gold py-1.5 text-xs font-semibold text-navy"
                         >
                           Seat Now
                         </button>
                         <button
                           type="button"
-                          onClick={() => changeReservation(r.id, 'Cancelled')}
+                          onClick={async () => {
+                            await updateReservationStatus(r.id, 'Cancelled' as ReservationStatus)
+                            loadReservations()
+                          }}
                           className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700"
                         >
                           Cancel
@@ -1133,7 +1201,6 @@ export default function Staff() {
                 </button>
               </div>
             </div>
-            {stockErr && <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{stockErr}</p>}
 
             <div className="grid gap-2.5 sm:grid-cols-2">
               {filteredStock.map((item) => {
@@ -1171,6 +1238,61 @@ export default function Staff() {
         )}
       </main>
 
+      {clearModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setClearModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-gold/40 bg-ivory p-6 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 text-red-700">
+                <ShieldAlert size={20} />
+                <h3 className="font-display text-2xl font-bold">Clear All Orders?</h3>
+              </div>
+              <button aria-label="Close" onClick={() => setClearModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-ink/75">
+              This will permanently clear all <strong>{orders.length}</strong> orders from the dispatch board. Enter the Staff Password to confirm.
+            </p>
+            <form onSubmit={handleConfirmClearAll} className="mt-4 space-y-3">
+              <input
+                type="password"
+                value={clearPw}
+                onChange={(e) => { setClearPw(e.target.value); setClearErr('') }}
+                placeholder="Re-enter staff password"
+                autoFocus
+                className={`w-full rounded-lg border border-navy/25 bg-cream px-3 py-2 text-sm ${clearErr ? 'auth-shake' : ''}`}
+              />
+              {clearErr && (
+                <p role="alert" className="text-xs font-semibold text-red-700">
+                  {clearErr}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setClearModalOpen(false)}
+                  className="flex-1 rounded-md border border-navy/25 py-2 text-xs font-semibold text-navy"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={clearBusy || !clearPw}
+                  className="flex-1 rounded-md bg-red-700 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                >
+                  {clearBusy ? 'Clearing...' : 'Confirm Clear All'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

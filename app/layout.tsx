@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: '#KaribuRoyal • #TheRealHomeOfGolf — Scan, order and pay from your table.',
 }
 
-export const viewport: Viewport = { themeColor: '#0B2D5B', viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: '#0B2D5B' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

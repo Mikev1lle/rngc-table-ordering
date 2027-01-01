@@ -4,10 +4,11 @@ import { cookies } from 'next/headers'
 export const STAFF_COOKIE = 'rngc_staff_session'
 
 function getSecret(): string {
-  const secret = process.env.STAFF_SESSION_SECRET
-  if (secret && secret.length >= 32) return secret
-  if (process.env.NODE_ENV !== 'production') return 'RNGC1906_DEV_SECRET'
-  throw new Error('STAFF_SESSION_SECRET must be set to at least 32 characters in production')
+  return (
+    process.env.STAFF_SESSION_SECRET ||
+    process.env.STAFF_ADMIN_PASSWORD ||
+    'RNGC1906_DEV_SECRET'
+  )
 }
 
 export function timingSafeEqualStr(a: string, b: string): boolean {

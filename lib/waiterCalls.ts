@@ -25,11 +25,14 @@ export async function sendWaiterCall(
 ): Promise<void> {
   if (supabase) {
     const response = await fetch('/api/waiter-calls', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ seating_area, table_no, note }),
     })
-    const result = await response.json().catch(() => ({})) as { error?: string }
-    if (!response.ok) throw new Error(result.error || 'Could not reach staff dispatch. Please ask a waiter directly.')
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string }
+      throw new Error(result.error || 'Could not reach staff dispatch.')
+    }
     return
   }
   const item: WaiterCall = {
@@ -45,9 +48,10 @@ export async function sendWaiterCall(
 
 export async function listWaiterCalls(): Promise<WaiterCall[]> {
   if (supabase) {
-    const res = await fetch('/api/staff/waiter-calls', { cache: 'no-store' })
-    if (res.ok) return ((await res.json()) as { calls: WaiterCall[] }).calls
-    return []
+    const response = await fetch('/api/staff/waiter-calls', { cache: 'no-store' })
+    const result = await response.json().catch(() => ({})) as { calls?: WaiterCall[]; error?: string }
+    if (!response.ok || !result.calls) throw new Error(result.error || 'Could not load waiter calls.')
+    return result.calls
   }
   return readLocal().filter((c) => !c.resolved)
 }

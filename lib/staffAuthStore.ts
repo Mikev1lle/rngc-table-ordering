@@ -45,7 +45,7 @@ export async function verifyStoredStaffPassword(password: string): Promise<boole
   const dbHash = await getSetting('staff_password_hash')
   if (dbHash) return verifyHashedSecret(password, dbHash)
   if (memPasswordHash) return verifyHashedSecret(password, memPasswordHash)
-  const fallback = process.env.STAFF_ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'RNGC1906')
+  const fallback = process.env.STAFF_ADMIN_PASSWORD || 'RNGC1906'
   return timingSafeEqualStr(password, fallback)
 }
 

@@ -17,7 +17,7 @@ A full-stack, mobile-first QR table ordering and kitchen/bar dispatch system bui
   - **Automatic Member Account Billing** with Member Number & PIN verification (`#1682` / `Andrew` / PIN `1234` in demo mode).
   - Tipping (`10%`, `15%`, `20%`, `25%`, or custom KES) and quick waiter notes (`Extra cutlery`, `Extra tissue`, `Extra salt`, `No ice`).
 - **Live Order Tracker & Floor Controls**:
-  - Order status tracker refreshed from private server routes; staff order, call and reservation boards refresh every 5–8 seconds.
+  - 3-stage live status tracker (`Placing order...` → `Preparing / On the way` → `Enjoy your order!`) synced via **Supabase Realtime**.
   - Floating **Call Waiter** button with iOS/Android haptic feedback and `✓ Assistance on the way` confirmation.
   - **Moved tables?** switcher that updates the live order's table on the kitchen board and alerts floor staff immediately.
 
@@ -48,7 +48,7 @@ A full-stack, mobile-first QR table ordering and kitchen/bar dispatch system bui
 
 ## Tech Stack
 
-- **Framework**: Next.js 15.5 (App Router), TypeScript, Tailwind CSS
+- **Framework**: Next.js 14 (App Router), TypeScript, Tailwind CSS
 - **Database & Realtime**: Supabase Postgres + Supabase Realtime
 - **Payments & SMS**: Safaricom Daraja M-Pesa STK Push, Paystack, Africa's Talking SMS OTP
 - **Hosting**: Netlify / Vercel
@@ -64,11 +64,9 @@ npm run dev
 
 Open [http://localhost:3000/?area=clubhouse&table=6](http://localhost:3000/?area=clubhouse&table=6) and [http://localhost:3000/staff](http://localhost:3000/staff).
 
-Without Supabase environment variables, the app runs in **Demo Mode** using built-in menu data, simulated M-Pesa prompts, and `localStorage` sync:
+Without environment variables, the app runs in **Demo Mode** using built-in menu data, simulated M-Pesa prompts, and `localStorage` sync:
 - **Demo Member**: `#1682` · Name `Andrew` · PIN `1234`
-- **Staff Password**: `RNGC1906` (development/demo only; production must set a unique password and 32+ character session secret)
-
-With Supabase configured but no Daraja or Paystack keys, M-Pesa and Member Card checkouts run in pitch-demo simulation mode and enter staff dispatch as paid. Once real provider keys are configured, M-Pesa orders remain pending until trusted confirmation; Member Card billing requires a server-side debit integration.
+- **Staff Password**: `RNGC1906`
 
 ---
 

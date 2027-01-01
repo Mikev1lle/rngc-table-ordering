@@ -1,35 +1,23 @@
 import { supabase } from './supabase'
 
-export type OrderItem = { id?: string; name: string; qty: number; notes: string }
-
 export type Order = {
   id: string
   table_no: number
   seating_area?: string
-  member_no?: string | null
+  member_no: string | null
   method: string
-  reference?: string
-  items: OrderItem[]
+  reference: string
+  items: { id?: string; name: string; qty: number; notes: string }[]
   tip_kes?: number
-  total?: number
+  total: number
   paid: boolean
   status: string
   created_at: string
-  phone?: string
-  waiter_note?: string | null
   split_ways?: number
-  split_phones?: string[]
   cancel_reason?: string | null
-  cancelled_at?: string | null
-  smsPreview?: { phone: string; message: string }
-  smsSent?: boolean
-  smsPhone?: string
-  smsError?: string
 }
 
 const KEY = 'rngc-orders'
-const LAST_ORDER_KEY = 'rngc-last-order'
-
 const local = (): Order[] => {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '[]')
@@ -40,151 +28,46 @@ const local = (): Order[] => {
 
 export const live = !!supabase
 
-export function saveLastOrder(order: Order): void {
-  try {
-    localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order))
-  } catch {}
-}
-
-export function loadLastOrder(): Order | null {
-  try {
-    const raw = localStorage.getItem(LAST_ORDER_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Order
-    return parsed && Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed : null
-  } catch {
-    return null
-  }
-}
-
-export function downloadOrderReceipt(order: Order): void {
-  const createdAt = order.created_at ? new Date(order.created_at) : new Date()
-  const stamp = new Intl.DateTimeFormat('en-KE', {
-    timeZone: 'Africa/Nairobi',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(createdAt)
-  const total = Number(order.total || 0)
-  const tip = Number(order.tip_kes || 0)
-  const subtotal = Math.max(0, total - tip)
-  const seat = `${order.seating_area || 'Clubhouse'} | Table ${order.table_no}`
-  const methodLabel = order.method === 'member_account' ? 'Membership Card' : 'M-Pesa'
-  const lines = [
-    'ROYAL NAIROBI GOLF CLUB',
-    'À La Carte Table Ordering Receipt',
-    'Off Ngong Road Along Muchai Drive',
-    '----------------------------------------',
-    `Date:      ${stamp} EAT`,
-    `Reference: ${order.reference || order.id}`,
-    `Location:  ${seat}`,
-    `Payment:   ${methodLabel} (${order.paid ? 'Paid' : 'Pending'})`,
-    `Status:    ${order.status}`,
-    order.split_ways && order.split_ways > 1 ? `Split:     ${order.split_ways} ways` : '',
-    order.waiter_note ? `Waiter:    ${order.waiter_note}` : '',
-    '----------------------------------------',
-    'ITEMS',
-    ...order.items.map((item) =>
-      `${item.qty}x ${item.name}${item.notes ? ` (${item.notes})` : ''}`
-    ),
-    '----------------------------------------',
-    `Subtotal:  KES ${subtotal.toLocaleString('en-KE')}`,
-    `Tip:       KES ${tip.toLocaleString('en-KE')}`,
-    `TOTAL:     KES ${total.toLocaleString('en-KE')}`,
-    '----------------------------------------',
-    '#KaribuRoyal • #TheRealHomeOfGolf',
-  ].filter(Boolean)
-
-  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `rngc-receipt-${(order.reference || order.id).replace(/[^a-zA-Z0-9_-]/g, '')}.txt`
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export async function saveOrder(o: Omit<Order, 'id' | 'created_at'>): Promise<Order> {
+export async function saveOrder(o: Omit<Order, 'id' | 'created_at'>, phone = ''): Promise<Order> {
   if (supabase) {
-    const res = await fetch('/api/orders', {
+    if (o.items.some((item) => !item.id)) throw new Error('Order item details are incomplete. Refresh the menu and try again.')
+    const response = await fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(o),
+      cache: 'no-store',
+      body: JSON.stringify({
+        table_no: o.table_no,
+        seating_area: o.seating_area,
+        member_no: o.member_no,
+        method: o.method,
+        reference: o.reference,
+        tip_kes: o.tip_kes || 0,
+        phone,
+        items: o.items.map((item) => ({ id: item.id, qty: item.qty, notes: item.notes || '' })),
+      }),
     })
-    const data = (await res.json()) as {
-      order?: Order
-      error?: string
-      smsPreview?: Order['smsPreview']
-      smsSent?: boolean
-      smsPhone?: string
-      smsError?: string
-    }
-    if (!res.ok) throw new Error(data.error || 'Could not place order')
-    if (!data.order) throw new Error('Could not place order')
-    const savedOrder: Order = {
-      ...data.order,
-      smsPreview: data.smsPreview,
-      smsSent: data.smsSent,
-      smsPhone: data.smsPhone,
-      smsError: data.smsError,
-    }
-    saveLastOrder(savedOrder)
-    return savedOrder
+    const result = await response.json().catch(() => ({})) as { order?: Order; mode?: string; error?: string }
+    if (!response.ok) throw new Error(result.error || 'Could not submit order.')
+    if (result.order) return result.order
+    if (result.mode !== 'demo') throw new Error(result.error || 'Could not submit order.')
   }
   const f: Order = {
     ...o,
     id: crypto.randomUUID(),
     created_at: new Date().toISOString(),
   }
-  if (f.method === 'member_account') {
-    const stamp = new Intl.DateTimeFormat('en-KE', {
-      timeZone: 'Africa/Nairobi',
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(f.created_at))
-    f.smsPreview = {
-      phone: f.phone || 'Member phone not provided',
-      message: `RNGC Member Card receipt: Ref ${f.reference || f.id}; KES ${f.total || 0}; ${f.seating_area || 'Clubhouse'} #${f.table_no}; ${stamp}.`,
-    }
-  }
   localStorage.setItem(KEY, JSON.stringify([f, ...local()]))
-  saveLastOrder(f)
   return f
-}
-
-export async function cancelOrder(id: string, reason = 'Cancelled by diner'): Promise<void> {
-  if (supabase) {
-    const res = await fetch('/api/orders/cancel', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, reason }),
-    })
-    const data = (await res.json().catch(() => ({}))) as { error?: string }
-    if (!res.ok) throw new Error(data.error || 'Could not cancel this order.')
-    return
-  }
-  const existing = local().find((o) => o.id === id)
-  if (!existing) throw new Error('Order not found.')
-  if (!['New', 'Awaiting Payment'].includes(existing.status)) {
-    throw new Error('The kitchen has already started preparing this order.')
-  }
-  localStorage.setItem(
-    KEY,
-    JSON.stringify(
-      local().map((o) =>
-        o.id === id
-          ? { ...o, status: 'Cancelled', cancel_reason: reason, cancelled_at: new Date().toISOString() }
-          : o
-      )
-    )
-  )
 }
 
 export async function listOrders(): Promise<Order[]> {
   if (supabase) {
-    const res = await fetch('/api/staff/orders', { cache: 'no-store' })
-    if (!res.ok) return []
-    const data = (await res.json()) as { orders?: Order[] }
-    return data.orders || []
+    const response = await fetch('/api/staff/orders', { cache: 'no-store' })
+    const result = await response.json().catch(() => ({})) as { orders?: Order[]; mode?: string; error?: string }
+    if (!response.ok) throw new Error(result.error || 'Could not load live orders.')
+    if (result.mode === 'demo') return local()
+    if (!result.orders) throw new Error(result.error || 'Could not load live orders.')
+    return result.orders
   }
   return local()
 }
@@ -196,9 +79,10 @@ export async function setStatus(id: string, status: string) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status }),
     })
-    if (!res.ok) {
-      const j = (await res.json().catch(() => ({}))) as { error?: string }
-      throw new Error(j.error || `Status update failed (${res.status})`)
+    const j = (await res.json().catch(() => ({}))) as { mode?: string; error?: string }
+    if (!res.ok) throw new Error(j.error || `Status update failed (${res.status})`)
+    if (j.mode === 'demo') {
+      localStorage.setItem(KEY, JSON.stringify(local().map((o) => (o.id === id ? { ...o, status } : o))))
     }
     return
   }
@@ -208,32 +92,29 @@ export async function setStatus(id: string, status: string) {
   )
 }
 
-export async function moveOrderTable(
-  id: string,
-  seating_area: string,
-  table_no: number
-): Promise<{ alerted: boolean }> {
+export async function moveOrderTable(id: string, seating_area: string, table_no: number) {
   if (supabase) {
-    const res = await fetch('/api/orders/move', {
+    const response = await fetch('/api/orders/move', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, seating_area, table_no }),
     })
-    const result = (await res.json()) as { error?: string; moved?: boolean; alerted?: boolean }
-    if (!res.ok && !result.moved)
-      throw new Error(result.error || 'Could not update table. Please ask a waiter for help.')
-    return { alerted: !!result.alerted }
+    const result = await response.json().catch(() => ({})) as { mode?: string; error?: string }
+    if (!response.ok) throw new Error(result.error || 'Could not move the order.')
+    if (result.mode === 'demo') {
+      localStorage.setItem(KEY, JSON.stringify(local().map((o) => (o.id === id ? { ...o, seating_area, table_no } : o))))
+    }
+    return
   }
   localStorage.setItem(
     KEY,
     JSON.stringify(local().map((o) => (o.id === id ? { ...o, seating_area, table_no } : o)))
   )
-  return { alerted: true }
 }
 
 export function subscribe(cb: () => void) {
   if (supabase) {
-    const timer = window.setInterval(cb, 5000)
+    const timer = window.setInterval(cb, 4000)
     return () => window.clearInterval(timer)
   }
   const h = (e: StorageEvent) => {
@@ -245,25 +126,21 @@ export function subscribe(cb: () => void) {
 
 export function subscribeOrder(orderId: string, onUpdate: (o: Partial<Order>) => void) {
   if (supabase) {
-    let previous = ''
-    const refresh = async () => {
+    let active = true
+    const check = async () => {
       try {
-        const response = await fetch(`/api/orders/status?id=${encodeURIComponent(orderId)}`, {
-          cache: 'no-store',
-        })
-        if (!response.ok) return
-        const data = (await response.json()) as { order: Partial<Order> }
-        const key = `${data.order.paid}:${data.order.status}:${data.order.table_no}:${data.order.seating_area}`
-        if (key === previous) return
-        previous = key
-        onUpdate(data.order)
+        const response = await fetch(`/api/orders/status?id=${encodeURIComponent(orderId)}`, { cache: 'no-store' })
+        const result = await response.json() as { order?: Pick<Order, 'id' | 'paid' | 'status' | 'table_no' | 'seating_area'>; mode?: string }
+        if (active && response.ok && result.order) onUpdate(result.order)
+        else if (active && response.ok && result.mode === 'demo') {
+          const found = local().find((order) => order.id === orderId)
+          if (found) onUpdate(found)
+        }
       } catch {}
     }
-    void refresh()
-    const timer = window.setInterval(() => {
-      void refresh()
-    }, 5000)
-    return () => window.clearInterval(timer)
+    void check()
+    const timer = window.setInterval(check, 4000)
+    return () => { active = false; window.clearInterval(timer) }
   }
   const h = (e: StorageEvent) => {
     if (e.key !== KEY) return
@@ -274,8 +151,8 @@ export function subscribeOrder(orderId: string, onUpdate: (o: Partial<Order>) =>
   return () => window.removeEventListener('storage', h)
 }
 
-export async function clearAllOrders(password?: string): Promise<void> {
-  const res = await fetch('/api/manager/orders', {
+export async function clearAllOrders(password: string): Promise<void> {
+  const res = await fetch('/api/staff/orders', {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password }),

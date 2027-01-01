@@ -2,14 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body {
-  background-color: #FAF9F6;
-  color: #101C2E;
-  overscroll-behavior-y: none;
-  -webkit-overflow-scrolling: touch;
-}
-
 :focus-visible {
   outline: 2px solid #C8A24B;
   outline-offset: 2px;
@@ -21,13 +13,6 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-.pt-safe {
-  padding-top: env(safe-area-inset-top);
-}
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @keyframes flash {
@@ -51,147 +36,38 @@ body {
   }
 }
 
-.action-chip {
-  display: inline-flex;
-  min-height: 2.75rem;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-  border: 1px solid rgb(11 45 91 / 14%);
-  border-radius: 9999px;
-  background: #f3f1ec;
-  padding: 0.625rem 1rem;
-  color: #0B2D5B;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
-  touch-action: manipulation;
-}
-
-.action-chip:active {
-  transform: scale(0.97);
-}
-
-.action-chip[aria-pressed="true"],
-.action-chip.is-active {
-  border-color: #0B2D5B;
-  background: #0B2D5B;
-  color: #C8A24B;
-}
-
-.rngc-rating-print-only {
-  display: none;
-}
-
-.rngc-rating-print {
-  color: #101C2E;
-  font-family: Arial, sans-serif;
-  font-size: 12pt;
-}
-
-.rngc-bill-header {
-  border-bottom: 1px solid #d8d5ce;
-  padding-bottom: 1rem;
-  text-align: center;
-}
-
-.rngc-bill-brand {
-  color: #0B2D5B;
-  font-family: Georgia, serif;
-  font-size: 28pt;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.rngc-rating-print h1,
-.rngc-rating-print h2 {
-  margin-top: 1.25rem;
-  color: #0B2D5B;
-  font-weight: 700;
-}
-
-.rngc-rating-print h1 {
-  font-size: 18pt;
-}
-
-.rngc-rating-print h2 {
-  font-size: 14pt;
-}
-
-.rngc-bill-summary {
-  margin-top: 1rem;
-  border-bottom: 1px solid #d8d5ce;
-  padding-bottom: 1rem;
-}
-
-.rngc-bill-summary p {
-  margin: 0.35rem 0;
-}
-
-.rngc-bill-items {
-  margin-top: 0.75rem;
-  list-style: none;
-  padding: 0;
-}
-
-.rngc-bill-items li {
-  border-bottom: 1px solid #e5e2dc;
-  padding: 0.5rem 0;
-}
-
-.rngc-bill-total {
-  display: flex;
-  justify-content: space-between;
-  border-top: 2px solid #0B2D5B;
-  margin-top: 1.25rem;
-  padding-top: 0.75rem;
-  font-size: 14pt;
-}
-
-@media print {
-  @page {
-    margin: 16mm;
-  }
-
-  body.print-rngc-bill * {
-    visibility: hidden !important;
-  }
-
-  body.print-rngc-bill .rngc-rating-print,
-  body.print-rngc-bill .rngc-rating-print * {
-    visibility: visible !important;
-  }
-
-  body.print-rngc-bill .rngc-rating-print {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    background: #ffffff !important;
-  }
-
-  body.print-rngc-bill .rngc-rating-print > div {
-    display: block !important;
-    max-width: none !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-  }
-
-  body.print-rngc-bill .rngc-rating-no-print {
-    display: none !important;
-  }
-
-  body.print-rngc-bill .rngc-rating-print-only {
-    display: block !important;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
 }
+
+:root { interpolate-size: allow-keywords; }
+button { transition-property: color, background-color, border-color, scale; transition-duration: 150ms; }
+button:active:not(:disabled) { scale: 0.97; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes auth-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+  .auth-shake { animation: auth-shake 260ms ease-in-out; }
+}
+
+.action-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  border: 1px solid rgb(11 45 91 / 10%);
+  border-radius: 9999px;
+  background: #f5f4f2;
+  color: #0B2D5B;
+  padding: .62rem .95rem;
+  font-size: .8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.action-chip:hover { background: #eeeae3; }
+.active-action-chip { background: #0B2D5B; color: #FAF9F6; border-color: #0B2D5B; }

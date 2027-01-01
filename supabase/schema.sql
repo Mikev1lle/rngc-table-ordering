@@ -29,9 +29,8 @@ create table if not exists members(
   name text not null,
   pin text not null,
   card_last4 text,
-  phone text
+  phone text not null default ''
 );
-alter table members add column if not exists phone text;
 
 create table if not exists orders(
   id uuid primary key default gen_random_uuid(),
@@ -51,79 +50,48 @@ create table if not exists orders(
 alter table menu_items enable row level security;
 alter table deals enable row level security;
 alter table members enable row level security;  -- no policies: anon cannot read members
-revoke all on public.members from public, anon, authenticated;
 alter table orders enable row level security;
 
--- Remove permissive policies that may have been created by earlier installs.
 drop policy if exists "read menu" on menu_items;
-drop policy if exists "read deals" on deals;
+create policy "read menu" on menu_items for select using (true);
 drop policy if exists "staff update menu" on menu_items;
+revoke insert, update, delete on public.menu_items from public, anon, authenticated;
+grant select on public.menu_items to anon, authenticated;
+drop policy if exists "read deals" on deals;
+create policy "read deals" on deals for select using (true);
 drop policy if exists "orders select" on orders;
 drop policy if exists "orders insert" on orders;
 drop policy if exists "orders update" on orders;
 drop policy if exists "orders delete" on orders;
-
-create policy "read menu" on menu_items for select using (true);
-revoke all on public.menu_items from public, anon, authenticated;
-grant select on public.menu_items to anon, authenticated;
-revoke all on public.deals from public, anon, authenticated;
-grant select on public.deals to anon, authenticated;
-create policy "read deals" on deals for select using (true);
--- All order writes and private reads go through authenticated server routes.
-
-create table if not exists member_auth_attempts(
-  member_key text primary key,
-  attempt_count int not null default 0,
-  window_started_at timestamptz not null default now(),
-  blocked_until timestamptz
-);
-alter table member_auth_attempts enable row level security;
-revoke all on public.member_auth_attempts from public, anon, authenticated;
+revoke all on public.orders from public, anon, authenticated;
+grant all on public.orders to service_role;
+revoke all on public.members from public, anon, authenticated;
+grant all on public.members to service_role;
 
 create or replace function verify_member(p_no text, p_name text, p_pin text)
 returns table(member_no text, name text, card_last4 text)
-language plpgsql security definer set search_path=public as $$
-declare
-  attempt_key text := trim(coalesce(p_no, ''));
-  attempt_row member_auth_attempts%rowtype;
-begin
-  insert into member_auth_attempts(member_key) values (attempt_key)
-    on conflict (member_key) do nothing;
-  select * into attempt_row from member_auth_attempts where member_key = attempt_key for update;
-  if attempt_row.window_started_at < now() - interval '15 minutes' then
-    update member_auth_attempts set attempt_count = 0, window_started_at = now(), blocked_until = null
-      where member_key = attempt_key;
-    attempt_row.attempt_count := 0;
-    attempt_row.blocked_until := null;
-  end if;
-  if attempt_row.blocked_until is not null and attempt_row.blocked_until > now() then
-    return;
-  end if;
-  return query
-    select m.member_no, m.name, m.card_last4 from members m
-    where m.member_no = trim(p_no) and lower(m.name) = lower(trim(p_name)) and m.pin = p_pin;
-  if not found then
-    update member_auth_attempts
-      set attempt_count = attempt_count + 1,
-          blocked_until = case when attempt_count + 1 >= 5 then now() + interval '15 minutes' else null end
-      where member_key = attempt_key;
-  else
-    delete from member_auth_attempts where member_key = attempt_key;
-  end if;
-end
+language sql security definer set search_path=public as $$
+  select m.member_no, m.name, m.card_last4
+  from members m
+  where m.member_no = p_no and lower(m.name) = lower(p_name) and m.pin = p_pin
 $$;
 revoke all on function verify_member(text, text, text) from public, anon, authenticated;
 grant execute on function verify_member(text, text, text) to service_role;
 
 alter table orders add column if not exists seating_area text not null default 'Clubhouse';
 alter table orders add column if not exists tip_kes int not null default 0;
-revoke all on public.orders from public, anon, authenticated;
-grant all on public.orders to service_role;
-
+alter table members add column if not exists phone text not null default '';
 alter table menu_items add column if not exists available boolean not null default true;
 
-alter publication supabase_realtime add table orders;
-alter publication supabase_realtime add table menu_items;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders') then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'menu_items') then
+    alter publication supabase_realtime add table public.menu_items;
+  end if;
+end $$;
 
 -- Official Royal Nairobi Golf Club À La Carte Menu Seed Data (159 items)
 insert into menu_items(id,name,category,price,prep_min,tags,description,nuts) values ('bf1','Royal Full Breakfast','Breakfast & Pastries',870,18,array['Mild']::text[],'Two eggs with toast, potatoes, baked beans, sausage, with a glass of juice, tea or coffee.',false);
@@ -304,8 +272,8 @@ create table if not exists waiter_calls(
   created_at timestamptz default now()
 );
 alter table waiter_calls enable row level security;
-drop policy if exists "waiter_calls insert" on waiter_calls;
 drop policy if exists "waiter_calls select" on waiter_calls;
+drop policy if exists "waiter_calls insert" on waiter_calls;
 drop policy if exists "waiter_calls update" on waiter_calls;
 revoke all on public.waiter_calls from public, anon, authenticated;
 grant all on public.waiter_calls to service_role;
@@ -322,6 +290,8 @@ create table if not exists service_reviews(
   created_at timestamptz default now()
 );
 alter table service_reviews enable row level security;
+drop policy if exists "reviews select" on service_reviews;
+drop policy if exists "reviews insert" on service_reviews;
 create policy "reviews select" on service_reviews for select using (true);
 create policy "reviews insert" on service_reviews for insert with check (true);
 grant select, insert on public.service_reviews to anon, authenticated;
@@ -348,28 +318,13 @@ create table if not exists reservations(
   phone text default '',
   member_no text,
   notes text default '',
-  confirmation_hash text,
-  confirmation_attempts int not null default 0,
-  confirmation_expires_at timestamptz,
   status text not null default 'Pending',
   created_at timestamptz default now()
 );
-alter table reservations add column if not exists confirmation_hash text;
-alter table reservations add column if not exists confirmation_attempts int not null default 0;
-alter table reservations add column if not exists confirmation_expires_at timestamptz;
 alter table reservations enable row level security;
 drop policy if exists "reservations select" on reservations;
 drop policy if exists "reservations insert" on reservations;
 drop policy if exists "reservations update" on reservations;
 revoke all on public.reservations from public, anon, authenticated;
 grant all on public.reservations to service_role;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reservations'
-  ) then
-    alter publication supabase_realtime add table reservations;
-  end if;
-end $$;
+alter publication supabase_realtime add table reservations;

@@ -1,20 +1,18 @@
 'use client'
-import { useEffect, useState } from 'react'
-import { Calendar, Check, ChevronDown, CreditCard, LogOut, MapPin, Menu, Search, User, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Calendar, ChevronDown, LogOut, MapPin, Menu, Search, UserRound, X } from 'lucide-react'
 import RngcLogo from './RngcLogo'
-import HapticButton from './HapticButton'
 import { SEATING_AREAS } from '@/lib/data'
 import type { AreaId } from '@/lib/data'
 
-export type Member = { member_no: string; name: string; card_last4: string; phone?: string | null }
+export type Member = { member_no: string; name: string; card_last4: string }
 type P = {
   area?: AreaId
   setArea?: (a: AreaId) => void
   table?: number
   setTable?: (n: number) => void
   member?: Member | null
-  guestName?: string
-  phoneAuthenticated?: boolean
+  authenticated?: boolean
   onMember?: () => void
   onGuest?: () => void
   onLogout?: () => void
@@ -30,8 +28,7 @@ export default function TopBar({
   table = 6,
   setTable,
   member,
-  guestName,
-  phoneAuthenticated = false,
+  authenticated = Boolean(member),
   onMember,
   onGuest,
   onLogout,
@@ -42,32 +39,29 @@ export default function TopBar({
 }: P) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const authenticated = Boolean(member || phoneAuthenticated)
+  const accountRef = useRef<HTMLDivElement>(null)
   const currentArea = SEATING_AREAS[area]
+  const locationLabel = `${currentArea.label} • ${currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}`
 
   useEffect(() => {
-    if (!menuOpen && !accountOpen) return
-    const prevBody = document.body.style.overflow
-    const prevHtml = document.documentElement.style.overflow
-    document.body.style.overflow = 'hidden'
-    document.documentElement.style.overflow = 'hidden'
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false)
-        setAccountOpen(false)
-      }
+    if (!accountOpen) return
+    const closeOnOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !accountRef.current?.contains(event.target)) setAccountOpen(false)
     }
-    window.addEventListener('keydown', onKeyDown)
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutside)
+    document.addEventListener('keydown', closeOnEscape)
     return () => {
-      document.body.style.overflow = prevBody
-      document.documentElement.style.overflow = prevHtml
-      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', closeOnOutside)
+      document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [menuOpen, accountOpen])
+  }, [accountOpen])
 
   if (staff || manager) {
     return (
-      <header className="sticky top-0 z-30 border-b border-gold/40 bg-[#0B2D5B] pt-[env(safe-area-inset-top)] text-ivory shadow-md">
+      <header className="sticky top-0 z-40 border-b border-gold/40 bg-navy text-ivory shadow-md">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
           <RngcLogo className="h-10 w-10 shrink-0" />
           <div>
@@ -75,7 +69,7 @@ export default function TopBar({
               Royal Nairobi Golf Club
             </h1>
             <p className="mt-0.5 text-xs text-ivory/80">
-              {manager ? 'Manager Reports, Audit & RBAC Console' : 'Kitchen & Bar Dispatch Console'}
+              {manager ? 'Manager Reports & Access Console' : 'Kitchen &amp; Bar Dispatch Console'}
             </p>
           </div>
         </div>
@@ -85,72 +79,76 @@ export default function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-gold/30 bg-[#0B2D5B] pt-[env(safe-area-inset-top)] text-ivory shadow-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-          {/* Far Left: 3-line Seating & Location Drawer Button */}
-          <button
-            type="button"
-            aria-label="Open seating and location menu"
-            onClick={() => {
-              setAccountOpen(false)
-              setMenuOpen(true)
-            }}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ivory transition hover:bg-white/10"
-          >
-            <Menu size={22} />
-          </button>
-
-          {/* Center: Dual Pill Capsule (Clubhouse • Table 6 | Guest ▾) */}
-          <div className="flex min-w-0 items-center rounded-full border border-gold/30 bg-navy-dark/90 p-0.5 shadow-inner">
-            <HapticButton
-              onClick={() => {
-                setAccountOpen(false)
-                setMenuOpen(true)
-              }}
-              className="flex min-w-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-ivory transition hover:bg-white/10 sm:px-3.5 sm:text-xs"
+      <header className={`sticky top-0 ${accountOpen ? 'z-[60]' : 'z-40'} border-b border-gold/30 bg-navy text-ivory shadow-md`}>
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-2.5">
+          <div className="flex shrink-0 items-center justify-start">
+            <button
+              type="button"
+              aria-label="Open seating and location menu"
+              onClick={() => setMenuOpen(true)}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ivory transition hover:bg-white/10"
             >
-              <MapPin size={12} className="shrink-0 text-gold" />
-              <span className="truncate">
-                {currentArea.label} &bull;{' '}
-                {currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}
-              </span>
-            </HapticButton>
+              <Menu size={22} />
+            </button>
+          </div>
 
-            <span className="h-4 w-px bg-gold/25" aria-hidden="true" />
-
-            <HapticButton
-              aria-expanded={accountOpen}
-              onClick={() => {
-                setMenuOpen(false)
-                setAccountOpen((v) => !v)
-              }}
-              className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs ${
-                member
-                  ? 'bg-gold text-navy shadow-sm'
-                  : 'bg-ivory text-navy shadow-sm'
-              }`}
-            >
-              <span className="max-w-20 truncate">
-                {member ? member.name.trim().split(/\s+/)[0] || 'Member' : 'Guest'}
-              </span>
-              <ChevronDown
-                size={12}
-                className={`transition-transform ${accountOpen ? 'rotate-180' : ''}`}
-              />
-            </HapticButton>
+          {/* Location and account stay together as a single, scroll-free capsule. */}
+          <div className="flex min-w-0 flex-1 justify-center">
+            <div className="relative flex min-w-0 max-w-full items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 shadow-sm" ref={accountRef}>
+              <button
+                type="button"
+                aria-label={`Change seating location. Current location: ${locationLabel}`}
+                onClick={() => { setAccountOpen(false); setMenuOpen(true) }}
+                className="flex min-w-0 max-w-[min(48vw,230px)] items-center gap-1.5 rounded-full bg-ivory px-2.5 py-2 text-navy transition active:scale-[0.97] sm:max-w-[260px]"
+              >
+                <MapPin size={16} className="shrink-0 text-gold-text" aria-hidden="true" />
+                <span className="truncate text-xs font-semibold sm:text-sm">{locationLabel}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={member ? `Member ${member.name}, account options` : 'Guest, account options'}
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((open) => !open)}
+                className="flex max-w-[112px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-2 text-navy transition hover:bg-cream active:scale-[0.97] sm:max-w-[150px]"
+              >
+                <UserRound size={15} className="shrink-0" aria-hidden="true" />
+                <span className="truncate text-xs font-semibold sm:text-sm">{member?.name || 'Guest'}</span>
+                <ChevronDown size={14} className={`shrink-0 transition-transform ${accountOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {accountOpen && (
+                <div role="menu" aria-label="Account options" className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-navy/10 bg-cream p-2 text-navy shadow-xl">
+                  <div className="border-b border-navy/10 px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-navy/55">{member ? 'Member account' : 'Guest checkout'}</p>
+                    <p className="mt-0.5 truncate text-sm font-semibold">{member ? `${member.name} · #${member.member_no}` : 'Guest'}</p>
+                  </div>
+                  {member ? (
+                    <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); onGuest?.() }} className="mt-1 flex w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-navy/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy">
+                      Switch to Guest
+                    </button>
+                  ) : (
+                    <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); onMember?.() }} className="mt-1 flex w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-navy/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy">
+                      Sign in as Member
+                    </button>
+                  )}
+                  {authenticated && onLogout && (
+                    <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); onLogout() }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
+                      <LogOut size={15} aria-hidden="true" />
+                      Log out
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Far Right: Search Icon */}
-          <div className="flex h-9 w-9 shrink-0 items-center justify-end">
+          <div className="flex shrink-0 items-center justify-end">
             {onSearchToggle && (
               <button
                 type="button"
                 aria-label="Search menu"
-                onClick={() => {
-                  setAccountOpen(false)
-                  setMenuOpen(false)
-                  onSearchToggle()
-                }}
+                onClick={onSearchToggle}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-ivory transition hover:bg-white/10 hover:text-gold"
               >
                 <Search size={20} />
@@ -159,118 +157,27 @@ export default function TopBar({
           </div>
         </div>
 
-        {member && (
-          <p className="bg-navy-dark px-4 py-1 text-center text-xs text-gold">
-            Member #{member.member_no} ({member.name}) &bull; Card ending {member.card_last4}
-          </p>
-        )}
       </header>
 
-      {/* Account / Guest-Member Switcher Sheet with Backdrop Blur & Scroll Lock */}
       {accountOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-[#071F40]/25 px-4 pt-[calc(4.25rem+env(safe-area-inset-top))] backdrop-blur-[2px]"
-          onClick={() => setAccountOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xs overflow-hidden rounded-2xl border border-gold/40 bg-[#FAF9F6] text-ink shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-navy/10 bg-[#0B2D5B] px-4 py-3 text-ivory">
-              <div className="flex items-center gap-2">
-                <RngcLogo className="h-7 w-7 shrink-0" />
-                <span className="text-xs font-bold uppercase tracking-wider text-gold">
-                  Ordering Mode
-                </span>
-              </div>
-              <button
-                type="button"
-                aria-label="Close account menu"
-                onClick={() => setAccountOpen(false)}
-                className="rounded-full p-1 text-ivory/80 hover:bg-white/10"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-2 bg-[#FAF9F6] p-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountOpen(false)
-                  onGuest?.()
-                }}
-                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
-                  !member
-                    ? 'border-navy bg-ivory font-semibold text-navy shadow-sm'
-                    : 'border-navy/15 bg-ivory text-ink/80 hover:border-gold'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 text-sm">
-                  <User size={16} className="text-navy" />
-                  <span>
-                    <span className="block font-semibold text-navy">Guest (M-Pesa)</span>
-                    <span className="block text-[11px] text-ink/65">Pay directly from your phone</span>
-                  </span>
-                </span>
-                {!member && <Check size={16} className="text-navy" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAccountOpen(false)
-                  onMember?.()
-                }}
-                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
-                  member
-                    ? 'border-navy bg-ivory font-semibold text-navy shadow-sm'
-                    : 'border-navy/15 bg-ivory text-ink/80 hover:border-gold'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 text-sm">
-                  <CreditCard size={16} className="text-navy" />
-                  <span>
-                    <span className="block font-semibold text-navy">
-                      {member ? `Member #${member.member_no}` : 'Member Card Login'}
-                    </span>
-                    <span className="block text-[11px] text-ink/65">
-                      {member ? `${member.name} •••• ${member.card_last4}` : 'Charge to your RNGC account'}
-                    </span>
-                  </span>
-                </span>
-                {member && <Check size={16} className="text-navy" />}
-              </button>
-
-              {authenticated && onLogout && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onLogout()
-                    setAccountOpen(false)
-                  }}
-                  className="mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                >
-                  <LogOut size={13} />
-                  Log out
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+          aria-hidden="true"
+          onPointerDown={() => setAccountOpen(false)}
+          className="fixed inset-0 z-50 bg-navy/10 backdrop-blur-[2px]"
+        />
       )}
 
-      {/* Slide-out Seating & Location Drawer (3-line button or location pill) */}
+      {/* Slide-out Seating & Location Drawer (3-line button) */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-50 flex overscroll-contain bg-[#071F40]/55 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex bg-black/50"
           onClick={() => setMenuOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-[#FAF9F6] pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl"
+            className="flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-gold/40 bg-[#0B2D5B] px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top))] text-ivory">
+            <div className="flex items-center justify-between border-b border-gold/40 bg-navy px-5 py-4 text-ivory">
               <div className="flex items-center gap-2.5">
                 <RngcLogo className="h-9 w-9 shrink-0" />
                 <div>
@@ -290,7 +197,7 @@ export default function TopBar({
               </button>
             </div>
 
-            <div className="flex-1 space-y-6 bg-[#FAF9F6] p-5">
+            <div className="flex-1 space-y-6 p-5">
               {/* Table Info & Location Switcher */}
               {setArea && setTable && (
                 <div>
@@ -367,30 +274,6 @@ export default function TopBar({
                 </div>
               )}
 
-              {/* Account Status + Log out */}
-              {authenticated && onLogout && (
-                <div className="border-t border-navy/10 pt-5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-navy/70">
-                    Signed In As
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-navy">
-                    {member
-                      ? `${member.name} (Member #${member.member_no})`
-                      : guestName || 'Verified phone'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onLogout()
-                      setMenuOpen(false)
-                    }}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-red-50 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                  >
-                    <LogOut size={13} />
-                    Log out
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         </div>

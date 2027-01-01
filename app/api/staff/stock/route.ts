@@ -18,7 +18,7 @@ export async function PATCH(req: Request) {
   }
 
   const db = getSupabaseAdmin()
-  if (!db) return NextResponse.json({ ok: false, error: 'Stock service is unavailable.' }, { status: 503 })
+  if (!db) return NextResponse.json({ ok: true, mode: 'demo' })
 
   const { error } = await db.from('menu_items').update({ available }).eq('id', id)
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
