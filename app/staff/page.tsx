@@ -13,6 +13,7 @@ import { listReservations, subscribeReservations, updateReservationStatus } from
 import type { Reservation, ReservationStatus } from '@/lib/reservations'
 import type { Item } from '@/lib/data'
 import { isDrinkName, kes } from '@/lib/data'
+import { hapticError } from '@/lib/haptics'
 
 const STEPS = ['Preparing', 'Out for Delivery', 'Served']
 const AREAS = ['All Areas', 'Clubhouse', 'Poolside']
@@ -45,12 +46,14 @@ export default function Staff() {
   const [checkingSession, setCheckingSession] = useState(true)
   const [loginPw, setLoginPw] = useState('')
   const [loginErr, setLoginErr] = useState('')
+  const [loginShake, setLoginShake] = useState(false)
   const [loginBusy, setLoginBusy] = useState(false)
   const [resetMode, setResetMode] = useState<'none' | 'send' | 'verify'>('none')
   const [otpMsg, setOtpMsg] = useState('')
   const [otpCode, setOtpCode] = useState('')
   const [newPw, setNewPw] = useState('')
   const [resetErr, setResetErr] = useState('')
+  const [resetShake, setResetShake] = useState(false)
   const [resetBusy, setResetBusy] = useState(false)
 
   const [tab, setTab] = useState<'orders' | 'reservations' | 'stock' | 'qr'>('orders')
@@ -71,6 +74,22 @@ export default function Staff() {
   const [stockErr, setStockErr] = useState('')
 
   const [statusErr, setStatusErr] = useState('')
+
+  const showLoginError = (message: string) => {
+    hapticError()
+    setLoginErr(message)
+    setLoginShake(false)
+    window.requestAnimationFrame(() => setLoginShake(true))
+    window.setTimeout(() => setLoginShake(false), 360)
+  }
+
+  const showResetError = (message: string) => {
+    hapticError()
+    setResetErr(message)
+    setResetShake(false)
+    window.requestAnimationFrame(() => setResetShake(true))
+    window.setTimeout(() => setResetShake(false), 360)
+  }
 
   useEffect(() => {
     const tabUnlocked =
@@ -164,10 +183,10 @@ export default function Staff() {
         setAuthed(true)
         setLoginPw('')
       } else {
-        setLoginErr('Incorrect staff password.')
+        showLoginError('Incorrect staff password.')
       }
     } catch {
-      setLoginErr('Unable to verify password. Try again.')
+      showLoginError('Unable to verify password. Try again.')
     } finally {
       setLoginBusy(false)
     }
@@ -209,7 +228,7 @@ export default function Staff() {
           </p>
 
           {resetMode === 'none' ? (
-            <form onSubmit={handleLogin} className="mt-6 space-y-3 text-left">
+            <form onSubmit={handleLogin} className={`mt-6 space-y-3 text-left ${loginShake ? 'rngc-auth-shake' : ''}`}>
               <label className="block text-xs font-semibold uppercase tracking-wider text-navy">
                 Staff Password
               </label>
@@ -249,7 +268,7 @@ export default function Staff() {
               </button>
             </form>
           ) : resetMode === 'send' ? (
-            <div className="mt-6 space-y-3 text-left">
+            <div className={`mt-6 space-y-3 text-left ${resetShake ? 'rngc-auth-shake' : ''}`}>
               <p className="text-xs text-ink/75">
                 Send a 6-digit verification OTP to the <strong>Club Manager&apos;s phone</strong> to set a new staff password.
               </p>
@@ -272,13 +291,13 @@ export default function Staff() {
                       error?: string
                     }
                     if (!res.ok || !d.ok) {
-                      setResetErr(d.error || 'Failed to send OTP.')
+                      showResetError(d.error || 'Failed to send OTP.')
                     } else {
                       setOtpMsg(d.message || 'OTP sent.')
                       setResetMode('verify')
                     }
                   } catch {
-                    setResetErr('Network error sending OTP.')
+                    showResetError('Network error sending OTP.')
                   } finally {
                     setResetBusy(false)
                   }
@@ -309,7 +328,7 @@ export default function Staff() {
                   })
                   const d = (await res.json()) as { ok?: boolean; error?: string }
                   if (!res.ok || !d.ok) {
-                    setResetErr(d.error || 'Could not update password.')
+                    showResetError(d.error || 'Could not update password.')
                   } else {
                     sessionStorage.setItem(STAFF_TAB_KEY, '1')
                     setResetMode('none')
@@ -318,12 +337,12 @@ export default function Staff() {
                     setAuthed(true)
                   }
                 } catch {
-                  setResetErr('Network error verifying OTP.')
+                  showResetError('Network error verifying OTP.')
                 } finally {
                   setResetBusy(false)
                 }
               }}
-              className="mt-6 space-y-3 text-left"
+              className={`mt-6 space-y-3 text-left ${resetShake ? 'rngc-auth-shake' : ''}`}
             >
               {otpMsg && (
                 <p className="rounded-md border border-gold/50 bg-gold/15 px-3 py-2 text-xs font-medium text-navy">

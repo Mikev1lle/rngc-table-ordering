@@ -14,6 +14,7 @@ type P = {
   setTable?: (n: number) => void
   member?: Member | null
   guestName?: string
+  phoneAuthenticated?: boolean
   onMember?: () => void
   onGuest?: () => void
   onLogout?: () => void
@@ -30,6 +31,7 @@ export default function TopBar({
   setTable,
   member,
   guestName,
+  phoneAuthenticated = false,
   onMember,
   onGuest,
   onLogout,
@@ -40,6 +42,7 @@ export default function TopBar({
 }: P) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const authenticated = Boolean(member || phoneAuthenticated)
   const currentArea = SEATING_AREAS[area]
 
   useEffect(() => {
@@ -127,7 +130,9 @@ export default function TopBar({
                   : 'bg-ivory text-navy shadow-sm'
               }`}
             >
-              <span>{member ? `Member` : 'Guest'}</span>
+              <span className="max-w-20 truncate">
+                {member ? member.name.trim().split(/\s+/)[0] || 'Member' : 'Guest'}
+              </span>
               <ChevronDown
                 size={12}
                 className={`transition-transform ${accountOpen ? 'rotate-180' : ''}`}
@@ -164,7 +169,7 @@ export default function TopBar({
       {/* Account / Guest-Member Switcher Sheet with Backdrop Blur & Scroll Lock */}
       {accountOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-[#071F40]/55 px-4 pt-[calc(4.25rem+env(safe-area-inset-top))] backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-[#071F40]/25 px-4 pt-[calc(4.25rem+env(safe-area-inset-top))] backdrop-blur-[2px]"
           onClick={() => setAccountOpen(false)}
         >
           <div
@@ -237,7 +242,7 @@ export default function TopBar({
                 {member && <Check size={16} className="text-navy" />}
               </button>
 
-              {(member || guestName) && onLogout && (
+              {authenticated && onLogout && (
                 <button
                   type="button"
                   onClick={() => {
@@ -363,7 +368,7 @@ export default function TopBar({
               )}
 
               {/* Account Status + Log out */}
-              {(member || guestName) && onLogout && (
+              {authenticated && onLogout && (
                 <div className="border-t border-navy/10 pt-5">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-navy/70">
                     Signed In As
@@ -371,7 +376,7 @@ export default function TopBar({
                   <p className="mt-1 text-sm font-bold text-navy">
                     {member
                       ? `${member.name} (Member #${member.member_no})`
-                      : guestName}
+                      : guestName || 'Verified phone'}
                   </p>
                   <button
                     type="button"

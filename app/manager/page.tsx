@@ -6,6 +6,7 @@ import RngcLogo from '@/components/RngcLogo'
 import { kes } from '@/lib/data'
 import type { Order } from '@/lib/orders'
 import type { ServiceReview } from '@/lib/reviews'
+import { hapticError } from '@/lib/haptics'
 
 type ManagerProfile = {
   user_id: string
@@ -46,6 +47,7 @@ export default function ManagerPage() {
   const [password, setPassword] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [authErr, setAuthErr] = useState('')
+  const [authShake, setAuthShake] = useState(false)
   const [checking, setChecking] = useState(true)
   const [data, setData] = useState<OverviewData | null>(null)
   const [tab, setTab] = useState<'reports' | 'voids' | 'audit'>('reports')
@@ -85,13 +87,21 @@ export default function ManagerPage() {
       })
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
       if (!res.ok || !json.ok) {
+        hapticError()
         setAuthErr(json.error || `Sign-in failed (${res.status}).`)
+        setAuthShake(false)
+        window.requestAnimationFrame(() => setAuthShake(true))
+        window.setTimeout(() => setAuthShake(false), 360)
         return
       }
       setPassword('')
       await loadOverview()
     } catch {
+      hapticError()
       setAuthErr('Network error while signing in.')
+      setAuthShake(false)
+      window.requestAnimationFrame(() => setAuthShake(true))
+      window.setTimeout(() => setAuthShake(false), 360)
     } finally {
       setAuthBusy(false)
     }
@@ -154,7 +164,7 @@ export default function ManagerPage() {
             Supabase Auth • Active <span className="font-mono">manager_profiles</span> Required
           </p>
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-3 text-left">
+          <form onSubmit={handleLogin} className={`mt-6 space-y-3 text-left ${authShake ? 'rngc-auth-shake' : ''}`}>
             <div>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-navy">
                 Manager Email

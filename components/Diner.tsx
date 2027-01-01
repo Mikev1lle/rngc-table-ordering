@@ -26,12 +26,12 @@ import {
 import TopBar from './TopBar'
 import { ReserveTableModal } from './ReserveTableModal'
 import HapticButton from './HapticButton'
-import { hapticArm, hapticDoubleConfirm, vibrateTap } from '@/lib/haptics'
+import { hapticArm, hapticDoubleConfirm, hapticError, vibrateTap } from '@/lib/haptics'
 import type { Member } from './TopBar'
 import { MENU, DEALS, CATS, CAT_META, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
 import { supabase } from '@/lib/supabase'
-import { cancelOrder, downloadOrderReceipt, loadLastOrder, moveOrderTable, saveOrder, subscribeOrder } from '@/lib/orders'
+import { cancelOrder, loadLastOrder, moveOrderTable, saveOrder, subscribeOrder } from '@/lib/orders'
 import type { Order } from '@/lib/orders'
 import { fetchMenu, subscribeMenu } from '@/lib/menuStock'
 import { sendWaiterCall } from '@/lib/waiterCalls'
@@ -41,11 +41,21 @@ import { normalizeKenyanPhone } from '@/lib/kenyanPhone'
 
 type Line = { key: string; id: string; name: string; price: number; was: number; qty: number; notes: string }
 type Pick = { id: string; name: string; price: number; was: number; notes: string }
+type WaiterState = 'idle' | 'armed' | 'sending' | 'sent' | 'error'
 
 const DIETARY_FILTERS = ['Vegetarian', 'Spicy', 'Gluten-Free', 'Nut-Free'] as const
 const btn =
   'rounded-md bg-gold px-5 py-2.5 text-sm font-semibold text-navy hover:brightness-105 disabled:opacity-50 transition'
 const inp = 'w-full rounded-md border border-navy/25 bg-ivory px-3 py-2 text-sm'
+
+function printRngcBill() {
+  if (typeof window === 'undefined') return
+  const cleanup = () => document.body.classList.remove('print-rngc-bill')
+  document.body.classList.add('print-rngc-bill')
+  window.addEventListener('afterprint', cleanup, { once: true })
+  window.setTimeout(cleanup, 60_000)
+  window.requestAnimationFrame(() => window.print())
+}
 
 function getClubGreeting(firstName?: string): { headline: string; isEvening: boolean; holiday: boolean } {
   const now = new Date()
@@ -89,6 +99,62 @@ function getClubGreeting(firstName?: string): { headline: string; isEvening: boo
   }
 }
 
+function WaiterControl({
+  state,
+  onClick,
+  full = false,
+}: {
+  state: WaiterState
+  onClick: () => void
+  full?: boolean
+}) {
+  const label =
+    state === 'armed'
+      ? 'Call waiter?'
+      : state === 'sending'
+      ? 'Sending…'
+      : state === 'sent'
+      ? 'Waiter notified'
+      : full
+      ? 'Call Waiter'
+      : ''
+
+  return (
+    <button
+      type="button"
+      data-waiter-control
+      aria-label={
+        state === 'sent'
+          ? 'A waiter is on the way'
+          : state === 'sending'
+          ? 'Sending waiter request'
+          : state === 'armed'
+          ? 'Confirm call waiter'
+          : 'Call Waiter'
+      }
+      title={state === 'sent' ? 'A waiter is on the way' : undefined}
+      disabled={state === 'sending'}
+      onClick={onClick}
+      className={`inline-flex h-12 items-center justify-center gap-2 rounded-full border border-gold/60 bg-[#0B2D5B] font-semibold text-ivory shadow-lg transition-transform active:scale-[0.97] disabled:cursor-wait disabled:opacity-80 ${
+        full
+          ? 'min-w-36 px-5 text-sm'
+          : state === 'armed' || state === 'sending'
+          ? 'px-4 text-xs'
+          : 'w-12'
+      }`}
+    >
+      {state === 'sent' ? (
+        <Check size={18} className="text-gold" />
+      ) : state === 'sending' ? (
+        <Clock size={17} className="text-gold" />
+      ) : (
+        <BellRing size={18} className="text-gold" />
+      )}
+      {label && state !== 'sent' && <span className="whitespace-nowrap">{label}</span>}
+    </button>
+  )
+}
+
 export default function Diner() {
   const sp = useSearchParams()
   const [area, setArea] = useState<AreaId>(normalizeArea(sp.get('area')))
@@ -123,10 +189,17 @@ export default function Diner() {
   const [returningName, setReturningName] = useState('')
   const [mpesaPhone, setMpesaPhone] = useState('')
   const [stkStatus, setStkStatus] = useState('')
-  const [waiterSent, setWaiterSent] = useState(false)
-  const [waiterArmed, setWaiterArmed] = useState(false)
-  const [waiterError, setWaiterError] = useState('')
+  const [waiterState, setWaiterState] = useState<WaiterState>('idle')
+  const waiterStateRef = useRef<WaiterState>('idle')
+  const [waiterToast, setWaiterToast] = useState('')
+  const [waiterErrorToast, setWaiterErrorToast] = useState(false)
   const waiterArmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const waiterCooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const waiterToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const changeWaiterState = (next: WaiterState) => {
+    waiterStateRef.current = next
+    setWaiterState(next)
+  }
   const [rateOrder, setRateOrder] = useState<Order | null>(null)
   const [rating, setRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
@@ -146,6 +219,7 @@ export default function Diner() {
   const [memPin, setMemPin] = useState('')
   const [memBusy, setMemBusy] = useState(false)
   const [memErr, setMemErr] = useState('')
+  const [memShake, setMemShake] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [lastOrder, setLastOrder] = useState<Order | null>(null)
@@ -254,29 +328,75 @@ export default function Diner() {
   const step = (k: string, d: number) =>
     setCart((c) => c.map((l) => (l.key === k ? { ...l, qty: l.qty + d } : l)).filter((l) => l.qty > 0))
 
+  const showWaiterToast = (message: string, isError = false) => {
+    if (waiterToastTimer.current) clearTimeout(waiterToastTimer.current)
+    setWaiterToast(message)
+    setWaiterErrorToast(isError)
+    waiterToastTimer.current = setTimeout(() => setWaiterToast(''), 3600)
+  }
+
   const triggerWaiterCall = async () => {
-    if (waiterSent) return
-    if (!waiterArmed) {
-      hapticArm()
-      setWaiterArmed(true)
-      setWaiterError('')
-      if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
-      waiterArmTimer.current = setTimeout(() => setWaiterArmed(false), 5000)
+    const currentState = waiterStateRef.current
+    if (currentState === 'sending') return
+    if (currentState === 'sent') {
+      showWaiterToast('A waiter is on the way')
       return
     }
+    if (currentState !== 'armed') {
+      hapticArm()
+      changeWaiterState('armed')
+      setWaiterToast('')
+      setWaiterErrorToast(false)
+      if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+      waiterArmTimer.current = setTimeout(() => {
+        if (waiterStateRef.current === 'armed') changeWaiterState('idle')
+      }, 5000)
+      return
+    }
+
     if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
-    setWaiterArmed(false)
-    hapticDoubleConfirm()
-    setWaiterSent(true)
-    setWaiterError('')
+    changeWaiterState('sending')
     try {
       await sendWaiterCall(areaLabel, table, 'Assistance requested')
-      setTimeout(() => setWaiterSent(false), 30000)
+      hapticDoubleConfirm()
+      changeWaiterState('sent')
+      showWaiterToast('Waiter notified')
+      if (waiterCooldownTimer.current) clearTimeout(waiterCooldownTimer.current)
+      waiterCooldownTimer.current = setTimeout(() => {
+        if (waiterStateRef.current === 'sent') changeWaiterState('idle')
+      }, 60_000)
     } catch (e) {
-      setWaiterSent(false)
-      setWaiterError(e instanceof Error ? e.message : 'Could not reach staff. Please try again.')
+      changeWaiterState('error')
+      showWaiterToast(e instanceof Error ? e.message : 'Could not reach staff. Please try again.', true)
+      if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+      waiterArmTimer.current = setTimeout(() => {
+        if (waiterStateRef.current === 'error') changeWaiterState('idle')
+      }, 3600)
     }
   }
+
+  useEffect(() => {
+    if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+    if (waiterStateRef.current === 'armed') changeWaiterState('idle')
+  }, [open, reserveOpen, pick])
+
+  useEffect(() => {
+    if (waiterState !== 'armed') return
+    const onOutsidePress = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest('[data-waiter-control]')) return
+      if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+      changeWaiterState('idle')
+    }
+    document.addEventListener('pointerdown', onOutsidePress, true)
+    return () => document.removeEventListener('pointerdown', onOutsidePress, true)
+  }, [waiterState])
+
+  useEffect(() => () => {
+    if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+    if (waiterCooldownTimer.current) clearTimeout(waiterCooldownTimer.current)
+    if (waiterToastTimer.current) clearTimeout(waiterToastTimer.current)
+  }, [])
 
   const handleOrderAgain = () => {
     if (!lastOrder || !lastOrder.items.length) return
@@ -341,6 +461,7 @@ export default function Diner() {
     setMemBusy(true)
     setMemErr('')
     let found: Member | null = null
+    let failureMessage = ''
     if (supabase) {
       try {
         const r = await fetch('/api/member/verify', {
@@ -350,8 +471,10 @@ export default function Diner() {
         })
         const data = (await r.json()) as { member?: Member | null; error?: string }
         found = r.ok ? data.member || null : null
-        if (!r.ok) setMemErr(data.error || 'Could not verify this Member Card.')
-      } catch { found = null }
+        if (!r.ok) failureMessage = data.error || 'Could not verify this Member Card.'
+      } catch {
+        failureMessage = 'Network error verifying Member Card. Please try again.'
+      }
     } else if (
       memNo.trim() === '1682' &&
       memPin === '1234'
@@ -374,7 +497,11 @@ export default function Diner() {
       setMemName('')
       setMemPin('')
     } else {
-      setMemErr((current) => current || 'Those details do not match a member. Check your Member No. and 4-digit PIN.')
+      hapticError()
+      setMemErr(failureMessage || 'Those details do not match a member. Check your Member No. and 4-digit PIN.')
+      setMemShake(false)
+      window.requestAnimationFrame(() => setMemShake(true))
+      window.setTimeout(() => setMemShake(false), 360)
     }
   }
 
@@ -556,7 +683,7 @@ export default function Diner() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAF9F6] pb-[calc(6rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-[100dvh] bg-[#FAF9F6] pb-[calc(7rem+env(safe-area-inset-bottom))]">
 
       <TopBar
         area={area}
@@ -719,11 +846,12 @@ export default function Diner() {
             <button
               key={df}
               type="button"
+              aria-pressed={active}
               onClick={() => setDietFilter(active ? '' : df)}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+              className={`action-chip text-xs ${
                 active
-                  ? 'border-navy bg-navy text-gold'
-                  : 'border-navy/20 bg-ivory text-ink/80 hover:border-navy/40'
+                  ? ''
+                  : 'hover:border-navy/40'
               }`}
             >
               {df}
@@ -908,63 +1036,42 @@ export default function Diner() {
         memberNo={member?.member_no || null}
       />
 
-      {/* Unified Bottom Dock: View cart • N + Two-step circular Call Waiter bell */}
-      {!open && !reserveOpen && !pick && (count > 0 || done?.status !== 'Served') && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-40 flex items-center justify-center gap-2.5 px-4"
-          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
-        >
+      {/* Centered dock: cart action beside a detached two-step waiter bell. */}
+      {!open && !reserveOpen && !pick && !done && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 pb-[env(safe-area-inset-bottom)]">
+          <div className="relative flex w-full items-center justify-center gap-2.5">
           {count > 0 && (
             <HapticButton
               onClick={() => {
-                setWaiterArmed(false)
+                if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+                if (waiterStateRef.current === 'armed') changeWaiterState('idle')
                 setOpen('cart')
               }}
-              className="pointer-events-auto inline-flex h-12 flex-1 max-w-xs items-center justify-center gap-2.5 rounded-full border border-gold/50 bg-[#0B2D5B] px-6 text-sm font-semibold tracking-wide text-ivory shadow-2xl transition hover:brightness-110"
+              className="pointer-events-auto inline-flex h-12 min-w-0 max-w-[calc(100vw-6rem)] items-center justify-center gap-2.5 rounded-full border border-gold/50 bg-[#0B2D5B] px-5 text-sm font-semibold tracking-wide text-ivory shadow-2xl transition hover:brightness-110"
             >
               <ShoppingCart size={17} className="text-gold" />
-              <span>View cart &bull; {count}</span>
+              <span className="truncate">View cart &bull; {count}</span>
             </HapticButton>
           )}
 
-          {done?.status !== 'Served' && (
-            <div className={`pointer-events-auto relative ${count === 0 ? 'ml-auto' : ''}`}>
-              <HapticButton
-                disabled={waiterSent}
-                aria-label={waiterSent ? 'Waiter notified' : waiterArmed ? 'Confirm call waiter' : 'Call Waiter'}
-                onClick={triggerWaiterCall}
-                className={`inline-flex h-12 items-center justify-center gap-2 rounded-full border shadow-2xl transition-all duration-200 ${
-                  waiterSent
-                    ? 'border-emerald-400 bg-emerald-800 px-3.5 text-white'
-                    : waiterArmed
-                    ? 'border-gold bg-gold px-4 text-[#0B2D5B] font-bold'
-                    : 'w-12 border-gold/60 bg-[#0B2D5B] text-gold hover:brightness-110'
-                }`}
-              >
-                {waiterSent ? (
-                  <>
-                    <Check size={17} className="text-emerald-200" />
-                    <span className="text-xs font-semibold whitespace-nowrap">Notified</span>
-                  </>
-                ) : waiterArmed ? (
-                  <>
-                    <BellRing size={16} className="animate-pulse text-[#0B2D5B]" />
-                    <span className="text-xs whitespace-nowrap">Call Waiter?</span>
-                  </>
-                ) : (
-                  <BellRing size={18} />
-                )}
-              </HapticButton>
-              {waiterError && (
-                <p
-                  role="alert"
-                  className="absolute bottom-full right-0 mb-2 w-64 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 shadow-lg"
-                >
-                  {waiterError}
-                </p>
-              )}
-            </div>
-          )}
+          <div className="pointer-events-auto">
+            <WaiterControl state={waiterState} onClick={triggerWaiterCall} />
+          </div>
+          </div>
+        </div>
+      )}
+
+      {waiterToast && (
+        <div className="pointer-events-none fixed inset-x-4 top-[calc(env(safe-area-inset-top)+4.25rem)] z-[60] flex justify-center">
+          <p
+            role={waiterErrorToast ? 'alert' : 'status'}
+            aria-live={waiterErrorToast ? 'assertive' : 'polite'}
+            className={`max-w-sm rounded-full px-4 py-2 text-center text-xs font-semibold shadow-xl ${
+              waiterErrorToast ? 'bg-red-50 text-red-800' : 'bg-[#0B2D5B] text-ivory'
+            }`}
+          >
+            {waiterToast}
+          </p>
         </div>
       )}
 
@@ -972,6 +1079,8 @@ export default function Diner() {
         <Custom
           thing={pick}
           onClose={() => setPick(null)}
+          waiterState={waiterState}
+          onCallWaiter={triggerWaiterCall}
           onAdd={(l, n) => {
             add(l, n)
             setPick(null)
@@ -982,7 +1091,7 @@ export default function Diner() {
         <MemberModal
           onClose={() => setOpen('')}
           onCallWaiter={triggerWaiterCall}
-          waiterSent={waiterSent}
+          waiterState={waiterState}
           onDone={(m) => {
             setMember(m)
             setMethod('member')
@@ -997,6 +1106,7 @@ export default function Diner() {
 
       {open === 'rate' && rateOrder && (
         <Sheet title="Rate the Service" onClose={() => setOpen('')}>
+          <div className="rngc-rating-no-print">
           {reviewDone ? (
             <div className="py-6 text-center">
               <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-md bg-gold text-navy">
@@ -1011,11 +1121,11 @@ export default function Diner() {
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
-                  onClick={() => downloadOrderReceipt(rateOrder)}
+                  onClick={printRngcBill}
                   className="inline-flex items-center gap-1.5 rounded-md border border-navy/25 bg-ivory px-4 py-2.5 text-sm font-semibold text-navy hover:border-gold"
                 >
                   <Download size={15} />
-                  Download receipt
+                  Download Bill
                 </button>
                 <button type="button" onClick={() => setOpen('')} className={btn}>
                   Back to menu
@@ -1073,11 +1183,11 @@ export default function Diner() {
               <div className="mb-2 flex gap-2">
                 <button
                   type="button"
-                  onClick={() => downloadOrderReceipt(rateOrder)}
+                  onClick={printRngcBill}
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-navy/25 bg-ivory py-2.5 text-xs font-semibold text-navy hover:border-gold"
                 >
                   <Download size={14} />
-                  Download receipt
+                  Download Bill
                 </button>
                 <button
                   type="button"
@@ -1114,6 +1224,32 @@ export default function Diner() {
               </div>
             </div>
           )}
+          </div>
+          <div className="rngc-rating-print rngc-rating-print-only" aria-hidden="true">
+            <header className="rngc-bill-header">
+              <p className="rngc-bill-brand">RNGC</p>
+              <p>Royal Nairobi Golf Club</p>
+              <h1>Order Receipt</h1>
+            </header>
+            <section className="rngc-bill-summary">
+              <p><strong>Table:</strong> {rateOrder.seating_area || 'Clubhouse'} #{rateOrder.table_no}</p>
+              <p><strong>Order:</strong> {rateOrder.reference || rateOrder.id}</p>
+              <p><strong>Date:</strong> {new Intl.DateTimeFormat('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(rateOrder.created_at))} EAT</p>
+              <p><strong>Payment:</strong> {rateOrder.method === 'member_account' ? 'Membership Card' : 'M-Pesa'} — {rateOrder.paid ? 'Paid' : 'Pending'}</p>
+            </section>
+            <h2>Order items</h2>
+            <ul className="rngc-bill-items">
+              {rateOrder.items.map((item, index) => (
+                <li key={`${item.id || item.name}-${index}`}>
+                  <span>{item.qty} × {item.name}{item.notes ? ` (${item.notes})` : ''}</span>
+                </li>
+              ))}
+            </ul>
+            <footer className="rngc-bill-total">
+              <span>Total amount</span>
+              <strong>{kes(rateOrder.total || 0)}</strong>
+            </footer>
+          </div>
         </Sheet>
       )}
       {open === 'cart' && (
@@ -1293,7 +1429,7 @@ export default function Diner() {
                                   Use Demo (#1682)
                                 </button>
                               </div>
-                              <div className="grid grid-cols-2 gap-2">
+                              <div className={`grid grid-cols-2 gap-2 ${memShake ? 'rngc-auth-shake' : ''}`}>
                                 <input
                                   value={memNo}
                                   onChange={(e) => setMemNo(e.target.value)}
@@ -1589,7 +1725,11 @@ export default function Diner() {
                         {tip > 0 ? kes(tip) : 'Optional'}
                       </span>
                     </div>
-                    <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto rounded-full border border-navy/15 bg-ivory p-0.5">
+                    <div
+                      role="group"
+                      aria-label="Choose a tip"
+                      className="no-scrollbar flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full border border-navy/15 bg-ivory p-0.5 pr-3"
+                    >
                       <button
                         type="button"
                         onClick={() => {
@@ -1597,7 +1737,7 @@ export default function Diner() {
                           setTip(0)
                           setEditingTip(false)
                         }}
-                        className={`flex-1 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] transition ${
+                        className={`min-w-14 shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] transition ${
                           tip === 0 && !editingTip
                             ? 'bg-[#0B2D5B] font-semibold text-gold'
                             : 'font-medium text-ink/70 hover:text-navy'
@@ -1618,7 +1758,7 @@ export default function Diner() {
                               setTip(amt)
                               setEditingTip(false)
                             }}
-                            className={`flex flex-1 flex-col items-center justify-center whitespace-nowrap rounded-full px-2 py-1.5 text-center transition ${
+                            className={`flex min-w-14 shrink-0 flex-col items-center justify-center whitespace-nowrap rounded-full px-2 py-1.5 text-center transition ${
                               active
                                 ? 'bg-[#0B2D5B] text-gold'
                                 : 'text-navy hover:bg-navy/5'
@@ -1643,7 +1783,7 @@ export default function Diner() {
                           setEditingTip((v) => !v)
                           setCustomTip(tip > 0 ? String(tip) : '')
                         }}
-                        className={`flex-1 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] transition ${
+                        className={`min-w-12 shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] transition ${
                           editingTip
                             ? 'bg-[#0B2D5B] font-semibold text-gold'
                             : 'font-medium text-ink/70 hover:text-navy'
@@ -1705,26 +1845,7 @@ export default function Diner() {
                       ? `Pay Now · ${kes(grandTotal)} (${splitWays}x)`
                       : `Pay Now · ${kes(grandTotal)}`}
                   </HapticButton>
-                  <HapticButton
-                    disabled={waiterSent}
-                    onClick={triggerWaiterCall}
-                    aria-label={waiterSent ? 'Waiter notified' : waiterArmed ? 'Confirm call waiter' : 'Call Waiter'}
-                    className={`inline-flex h-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition-all duration-200 ${
-                      waiterSent
-                        ? 'w-12 border-emerald-400 bg-emerald-800 text-white'
-                        : waiterArmed
-                        ? 'border-gold bg-gold px-3.5 text-[#0B2D5B]'
-                        : 'w-12 border-gold/60 bg-ivory text-[#0B2D5B] hover:border-[#0B2D5B]'
-                    }`}
-                  >
-                    {waiterSent ? (
-                      <Check size={18} />
-                    ) : waiterArmed ? (
-                      <BellRing size={18} className="animate-pulse" />
-                    ) : (
-                      <BellRing size={18} className="text-gold-text" />
-                    )}
-                  </HapticButton>
+                  <WaiterControl state={waiterState} onClick={triggerWaiterCall} />
                 </div>
               </div>
             )}
@@ -1781,7 +1902,7 @@ export default function Diner() {
               <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-6">
                 <h2 className="font-display text-3xl font-bold text-navy">Order cancelled</h2>
                 <p className="mt-3 text-sm text-ink/80">
-                  Your cancel request for <strong>{seatText}</strong> was recorded before kitchen prep began.
+                  Your order for <strong>{seatText}</strong> was cancelled before kitchen prep began.
                 </p>
                 <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">
                   Reference {done.reference || done.id}
@@ -1821,7 +1942,7 @@ export default function Diner() {
                     onClick={handleCancelRequest}
                     className="w-full rounded-full border border-red-300 bg-red-50 py-3 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
                   >
-                    {cancelBusy ? 'Cancelling...' : 'Cancel Request'}
+                    {cancelBusy ? 'Cancelling...' : 'Cancel Order'}
                   </button>
                   <button
                     type="button"
@@ -1973,7 +2094,7 @@ export default function Diner() {
                     onClick={handleCancelRequest}
                     className="w-full rounded-full border border-red-300 bg-red-50 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
                   >
-                    {cancelBusy ? 'Cancelling...' : 'Cancel Request'}
+                    {cancelBusy ? 'Cancelling...' : 'Cancel Order'}
                   </button>
                   <button
                     type="button"
@@ -2393,10 +2514,14 @@ function Custom({
   thing,
   onClose,
   onAdd,
+  onCallWaiter,
+  waiterState,
 }: {
   thing: Item | Deal
   onClose: () => void
   onAdd: (l: Pick, n: number) => void
+  onCallWaiter: () => void
+  waiterState: WaiterState
 }) {
   const it = thing as Item
   const deal = 'options' in thing
@@ -2515,6 +2640,9 @@ function Custom({
           Add to order · {kes(effectivePrice * n)}
         </HapticButton>
       </div>
+      <div className="mt-3 flex justify-end pb-safe">
+        <WaiterControl state={waiterState} onClick={onCallWaiter} full />
+      </div>
     </Sheet>
   )
 }
@@ -2523,17 +2651,26 @@ function MemberModal({
   onClose,
   onDone,
   onCallWaiter,
-  waiterSent,
+  waiterState,
 }: {
   onClose: () => void
   onDone: (m: Member) => void
   onCallWaiter: () => void
-  waiterSent: boolean
+  waiterState: WaiterState
 }) {
   const [no, setNo] = useState('')
   const [pin, setPin] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [shake, setShake] = useState(false)
+
+  const fail = (message: string) => {
+    hapticError()
+    setErr(message)
+    setShake(false)
+    window.requestAnimationFrame(() => setShake(true))
+    window.setTimeout(() => setShake(false), 360)
+  }
 
   const go = async () => {
     setBusy(true)
@@ -2550,15 +2687,15 @@ function MemberModal({
         if (res.ok && data.member) {
           m = data.member
         } else {
-          setErr(data.error || 'Member number or PIN did not match.')
+          fail(data.error || 'Member number or PIN did not match.')
         }
       } catch {
-        setErr('Network error verifying member card. Please try again.')
+        fail('Network error verifying member card. Please try again.')
       }
     } else if (no.trim() === '1682' && pin === '1234') {
       m = { member_no: '1682', name: 'Andrew', card_last4: '4417' }
     } else {
-      setErr('Member number or PIN did not match.')
+      fail('Member number or PIN did not match.')
     }
     setBusy(false)
     if (m) onDone(m)
@@ -2604,7 +2741,7 @@ function MemberModal({
           Use Demo Member: #1682
         </button>
 
-        <div className="space-y-3">
+        <div className={`space-y-3 ${shake ? 'rngc-auth-shake' : ''}`}>
           <div>
             <label className="mb-1 block text-xs font-semibold text-navy">Member No.</label>
             <input
@@ -2645,19 +2782,7 @@ function MemberModal({
 
         {/* Bottom-right Call Waiter bell (no speech bubble) */}
         <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            aria-label="Call Waiter"
-            disabled={waiterSent}
-            onClick={onCallWaiter}
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-md transition ${
-              waiterSent
-                ? 'border-emerald-400 bg-emerald-800 text-white'
-                : 'border-gold/60 bg-navy text-gold hover:brightness-110'
-            }`}
-          >
-            {waiterSent ? <Check size={16} /> : <BellRing size={16} />}
-          </button>
+          <WaiterControl state={waiterState} onClick={onCallWaiter} full />
         </div>
       </div>
     </div>

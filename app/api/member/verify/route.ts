@@ -64,7 +64,7 @@ export async function POST(req: Request) {
 
     const { data: existing, error: lookupError } = await db
       .from('members')
-      .select('member_no')
+      .select('member_no,name')
       .eq('member_no', memberNo)
       .maybeSingle()
 
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
 
     const { data, error } = await db.rpc('verify_member', {
       p_no: memberNo,
-      p_name: name,
+      p_name: name || existing.name,
       p_pin: pin,
     })
     if (error) {
