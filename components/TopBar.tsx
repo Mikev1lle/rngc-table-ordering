@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Calendar, LogOut, MapPin, Menu, Search, X } from 'lucide-react'
+import { Calendar, Check, ChevronDown, CreditCard, LogOut, MapPin, Menu, Search, User, X } from 'lucide-react'
 import RngcLogo from './RngcLogo'
 import HapticButton from './HapticButton'
 import { SEATING_AREAS } from '@/lib/data'
@@ -39,16 +39,20 @@ export default function TopBar({
   manager,
 }: P) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const currentArea = SEATING_AREAS[area]
 
   useEffect(() => {
-    if (!menuOpen) return
+    if (!menuOpen && !accountOpen) return
     const prevBody = document.body.style.overflow
     const prevHtml = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
     document.documentElement.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+        setAccountOpen(false)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
@@ -56,7 +60,7 @@ export default function TopBar({
       document.documentElement.style.overflow = prevHtml
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [menuOpen])
+  }, [menuOpen, accountOpen])
 
   if (staff || manager) {
     return (
@@ -79,52 +83,69 @@ export default function TopBar({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-gold/30 bg-[#0B2D5B] pt-[env(safe-area-inset-top)] text-ivory shadow-md">
-        <div className="mx-auto grid max-w-5xl grid-cols-3 items-center px-4 py-2.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
           {/* Far Left: 3-line Seating & Location Drawer Button */}
-          <div className="flex items-center justify-start">
-            <button
-              type="button"
-              aria-label="Open seating and location menu"
-              onClick={() => setMenuOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ivory transition hover:bg-white/10"
-            >
-              <Menu size={22} />
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="Open seating and location menu"
+            onClick={() => {
+              setAccountOpen(false)
+              setMenuOpen(true)
+            }}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ivory transition hover:bg-white/10"
+          >
+            <Menu size={22} />
+          </button>
 
-          {/* Center: Guest | Member Bubble Toggle */}
-          <div className="flex justify-center">
-            <div className="flex items-center rounded-full border border-gold/25 bg-navy-dark/80 p-1">
-              <HapticButton
-                onClick={onGuest}
-                className={`rounded-full px-4 py-1 text-xs transition ${
-                  !member
-                    ? 'bg-ivory font-semibold text-navy shadow-sm'
-                    : 'font-medium text-ivory/80 hover:text-ivory'
-                }`}
-              >
-                Guest
-              </HapticButton>
-              <HapticButton
-                onClick={onMember}
-                className={`rounded-full px-4 py-1 text-xs transition ${
-                  member
-                    ? 'bg-ivory font-semibold text-navy shadow-sm'
-                    : 'font-medium text-ivory/80 hover:text-ivory'
-                }`}
-              >
-                Member
-              </HapticButton>
-            </div>
+          {/* Center: Dual Pill Capsule (Clubhouse • Table 6 | Guest ▾) */}
+          <div className="flex min-w-0 items-center rounded-full border border-gold/30 bg-navy-dark/90 p-0.5 shadow-inner">
+            <HapticButton
+              onClick={() => {
+                setAccountOpen(false)
+                setMenuOpen(true)
+              }}
+              className="flex min-w-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-ivory transition hover:bg-white/10 sm:px-3.5 sm:text-xs"
+            >
+              <MapPin size={12} className="shrink-0 text-gold" />
+              <span className="truncate">
+                {currentArea.label} &bull;{' '}
+                {currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}
+              </span>
+            </HapticButton>
+
+            <span className="h-4 w-px bg-gold/25" aria-hidden="true" />
+
+            <HapticButton
+              aria-expanded={accountOpen}
+              onClick={() => {
+                setMenuOpen(false)
+                setAccountOpen((v) => !v)
+              }}
+              className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs ${
+                member
+                  ? 'bg-gold text-navy shadow-sm'
+                  : 'bg-ivory text-navy shadow-sm'
+              }`}
+            >
+              <span>{member ? `Member` : 'Guest'}</span>
+              <ChevronDown
+                size={12}
+                className={`transition-transform ${accountOpen ? 'rotate-180' : ''}`}
+              />
+            </HapticButton>
           </div>
 
           {/* Far Right: Search Icon */}
-          <div className="flex items-center justify-end">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-end">
             {onSearchToggle && (
               <button
                 type="button"
                 aria-label="Search menu"
-                onClick={onSearchToggle}
+                onClick={() => {
+                  setAccountOpen(false)
+                  setMenuOpen(false)
+                  onSearchToggle()
+                }}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-ivory transition hover:bg-white/10 hover:text-gold"
               >
                 <Search size={20} />
@@ -135,15 +156,109 @@ export default function TopBar({
 
         {member && (
           <p className="bg-navy-dark px-4 py-1 text-center text-xs text-gold">
-            Member #{member.member_no} ({member.name}) • Card linked ending {member.card_last4}
+            Member #{member.member_no} ({member.name}) &bull; Card ending {member.card_last4}
           </p>
         )}
       </header>
 
-      {/* Slide-out Seating & Location Drawer (3-line button) */}
+      {/* Account / Guest-Member Switcher Sheet with Backdrop Blur & Scroll Lock */}
+      {accountOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overscroll-contain bg-[#071F40]/55 px-4 pt-[calc(4.25rem+env(safe-area-inset-top))] backdrop-blur-sm"
+          onClick={() => setAccountOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs overflow-hidden rounded-2xl border border-gold/40 bg-[#FAF9F6] text-ink shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-navy/10 bg-[#0B2D5B] px-4 py-3 text-ivory">
+              <div className="flex items-center gap-2">
+                <RngcLogo className="h-7 w-7 shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider text-gold">
+                  Ordering Mode
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close account menu"
+                onClick={() => setAccountOpen(false)}
+                className="rounded-full p-1 text-ivory/80 hover:bg-white/10"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2 bg-[#FAF9F6] p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountOpen(false)
+                  onGuest?.()
+                }}
+                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                  !member
+                    ? 'border-navy bg-ivory font-semibold text-navy shadow-sm'
+                    : 'border-navy/15 bg-ivory text-ink/80 hover:border-gold'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 text-sm">
+                  <User size={16} className="text-navy" />
+                  <span>
+                    <span className="block font-semibold text-navy">Guest (M-Pesa)</span>
+                    <span className="block text-[11px] text-ink/65">Pay directly from your phone</span>
+                  </span>
+                </span>
+                {!member && <Check size={16} className="text-navy" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountOpen(false)
+                  onMember?.()
+                }}
+                className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
+                  member
+                    ? 'border-navy bg-ivory font-semibold text-navy shadow-sm'
+                    : 'border-navy/15 bg-ivory text-ink/80 hover:border-gold'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 text-sm">
+                  <CreditCard size={16} className="text-navy" />
+                  <span>
+                    <span className="block font-semibold text-navy">
+                      {member ? `Member #${member.member_no}` : 'Member Card Login'}
+                    </span>
+                    <span className="block text-[11px] text-ink/65">
+                      {member ? `${member.name} •••• ${member.card_last4}` : 'Charge to your RNGC account'}
+                    </span>
+                  </span>
+                </span>
+                {member && <Check size={16} className="text-navy" />}
+              </button>
+
+              {(member || guestName) && onLogout && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLogout()
+                    setAccountOpen(false)
+                  }}
+                  className="mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                >
+                  <LogOut size={13} />
+                  Log out
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Slide-out Seating & Location Drawer (3-line button or location pill) */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-black/50 overscroll-contain"
+          className="fixed inset-0 z-50 flex overscroll-contain bg-[#071F40]/55 backdrop-blur-sm"
           onClick={() => setMenuOpen(false)}
         >
           <div
@@ -179,8 +294,8 @@ export default function TopBar({
                     <span>Seating &amp; Location</span>
                   </div>
                   <p className="mt-1 text-base font-bold text-navy">
-                    {currentArea.label} |{' '}
-                    {currentArea.unit === 'Table' ? `Table ${table}` : `Lounger #${table}`}
+                    {currentArea.label} &bull;{' '}
+                    {currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}
                   </p>
 
                   <div className="mt-3 flex rounded-full bg-navy/10 p-1">

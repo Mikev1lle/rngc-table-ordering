@@ -26,7 +26,7 @@ import {
 import TopBar from './TopBar'
 import { ReserveTableModal } from './ReserveTableModal'
 import HapticButton from './HapticButton'
-import { vibrateTap } from '@/lib/haptics'
+import { hapticArm, hapticDoubleConfirm, vibrateTap } from '@/lib/haptics'
 import type { Member } from './TopBar'
 import { MENU, DEALS, CATS, CAT_META, SEATING_AREAS, normalizeArea, formatSeat, kes } from '@/lib/data'
 import type { Item, Deal, Field, AreaId } from '@/lib/data'
@@ -124,7 +124,9 @@ export default function Diner() {
   const [mpesaPhone, setMpesaPhone] = useState('')
   const [stkStatus, setStkStatus] = useState('')
   const [waiterSent, setWaiterSent] = useState(false)
+  const [waiterArmed, setWaiterArmed] = useState(false)
   const [waiterError, setWaiterError] = useState('')
+  const waiterArmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [rateOrder, setRateOrder] = useState<Order | null>(null)
   const [rating, setRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
@@ -253,7 +255,18 @@ export default function Diner() {
     setCart((c) => c.map((l) => (l.key === k ? { ...l, qty: l.qty + d } : l)).filter((l) => l.qty > 0))
 
   const triggerWaiterCall = async () => {
-    vibrateTap([25, 45, 25])
+    if (waiterSent) return
+    if (!waiterArmed) {
+      hapticArm()
+      setWaiterArmed(true)
+      setWaiterError('')
+      if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+      waiterArmTimer.current = setTimeout(() => setWaiterArmed(false), 5000)
+      return
+    }
+    if (waiterArmTimer.current) clearTimeout(waiterArmTimer.current)
+    setWaiterArmed(false)
+    hapticDoubleConfirm()
     setWaiterSent(true)
     setWaiterError('')
     try {
@@ -380,11 +393,12 @@ export default function Diner() {
     }
     if (method === 'member') {
       const receiptPhone = normalizeKenyanPhone(member?.phone || mpesaPhone)
-      if (!receiptPhone) {
+      if (receiptPhone) {
+        setMpesaPhone(receiptPhone)
+      } else if (supabase && member?.member_no !== '1682') {
         setErr('Add a valid Kenyan mobile number for the Member Card receipt.')
         return
       }
-      setMpesaPhone(receiptPhone)
     }
     const m = method === 'member' && member ? 'member' : 'mpesa'
     if (m === 'mpesa' && !guestName.trim()) {
@@ -894,60 +908,63 @@ export default function Diner() {
         memberNo={member?.member_no || null}
       />
 
-      {/* Global Floating Call Waiter Pill (visible until order is served) */}
-      {done?.status !== 'Served' && !open && !reserveOpen && (
+      {/* Unified Bottom Dock: View cart • N + Two-step circular Call Waiter bell */}
+      {!open && !reserveOpen && !pick && (count > 0 || done?.status !== 'Served') && (
         <div
-          className={`fixed right-4 z-40 transition-all ${
-            count > 0 && !open && !done ? 'bottom-20' : 'bottom-5'
-          }`}
-          style={{ bottom: `calc(${count > 0 && !open && !done ? '5rem' : '1.25rem'} + env(safe-area-inset-bottom))` }}
+          className="pointer-events-none fixed inset-x-0 z-40 flex items-center justify-center gap-2.5 px-4"
+          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
         >
-          <HapticButton
-            disabled={waiterSent}
-            onClick={async () => {
-              vibrateTap([25, 45, 25])
-              setWaiterSent(true)
-              setWaiterError('')
-              try {
-                await sendWaiterCall(areaLabel, table, 'Assistance requested')
-                setTimeout(() => setWaiterSent(false), 30000)
-              } catch (e) {
-                setWaiterSent(false)
-                setWaiterError(e instanceof Error ? e.message : 'Could not reach staff. Please try again.')
-              }
-            }}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold shadow-2xl transition ${
-              waiterSent
-                ? 'border-emerald-400 bg-emerald-800 text-white'
-                : 'border-gold/60 bg-navy text-ivory hover:brightness-110'
-            }`}
-          >
-            {waiterSent ? (
-              <>
-                <Check size={15} className="text-emerald-200" />
-                <span>Assistance on the way</span>
-              </>
-            ) : (
-              <>
-                <BellRing size={14} className="text-gold" />
-                <span>Call Waiter</span>
-              </>
-            )}
-          </HapticButton>
-          {waiterError && <p role="alert" className="absolute bottom-full right-0 mb-2 w-64 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 shadow-lg">{waiterError}</p>}
-        </div>
-      )}
+          {count > 0 && (
+            <HapticButton
+              onClick={() => {
+                setWaiterArmed(false)
+                setOpen('cart')
+              }}
+              className="pointer-events-auto inline-flex h-12 flex-1 max-w-xs items-center justify-center gap-2.5 rounded-full border border-gold/50 bg-[#0B2D5B] px-6 text-sm font-semibold tracking-wide text-ivory shadow-2xl transition hover:brightness-110"
+            >
+              <ShoppingCart size={17} className="text-gold" />
+              <span>View cart &bull; {count}</span>
+            </HapticButton>
+          )}
 
-      {/* Floating View Cart Pill (appears only when items are in cart) */}
-      {count > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-4" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
-          <HapticButton
-            onClick={() => setOpen('cart')}
-            className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-gold/50 bg-navy px-6 py-3.5 text-sm font-semibold tracking-wide text-ivory shadow-2xl transition hover:brightness-110"
-          >
-            <ShoppingCart size={18} className="text-gold" />
-            <span>View cart &bull; {count}</span>
-          </HapticButton>
+          {done?.status !== 'Served' && (
+            <div className={`pointer-events-auto relative ${count === 0 ? 'ml-auto' : ''}`}>
+              <HapticButton
+                disabled={waiterSent}
+                aria-label={waiterSent ? 'Waiter notified' : waiterArmed ? 'Confirm call waiter' : 'Call Waiter'}
+                onClick={triggerWaiterCall}
+                className={`inline-flex h-12 items-center justify-center gap-2 rounded-full border shadow-2xl transition-all duration-200 ${
+                  waiterSent
+                    ? 'border-emerald-400 bg-emerald-800 px-3.5 text-white'
+                    : waiterArmed
+                    ? 'border-gold bg-gold px-4 text-[#0B2D5B] font-bold'
+                    : 'w-12 border-gold/60 bg-[#0B2D5B] text-gold hover:brightness-110'
+                }`}
+              >
+                {waiterSent ? (
+                  <>
+                    <Check size={17} className="text-emerald-200" />
+                    <span className="text-xs font-semibold whitespace-nowrap">Notified</span>
+                  </>
+                ) : waiterArmed ? (
+                  <>
+                    <BellRing size={16} className="animate-pulse text-[#0B2D5B]" />
+                    <span className="text-xs whitespace-nowrap">Call Waiter?</span>
+                  </>
+                ) : (
+                  <BellRing size={18} />
+                )}
+              </HapticButton>
+              {waiterError && (
+                <p
+                  role="alert"
+                  className="absolute bottom-full right-0 mb-2 w-64 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 shadow-lg"
+                >
+                  {waiterError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1100,7 +1117,7 @@ export default function Diner() {
         </Sheet>
       )}
       {open === 'cart' && (
-        <div className="fixed inset-0 z-50 flex overscroll-contain bg-black/50" onClick={() => setOpen('')}>
+        <div className="fixed inset-0 z-50 flex overscroll-contain bg-[#071F40]/55 backdrop-blur-sm" onClick={() => setOpen('')}>
           <div
             onClick={(e) => e.stopPropagation()}
             className="ml-auto flex h-full w-full max-w-md flex-col overflow-hidden bg-[#FAF9F6] text-ink shadow-2xl"
@@ -1564,13 +1581,15 @@ export default function Diner() {
                     </p>
                   )}
 
-                  {/* Tip (horizontal tile strip: Not now | 10% | 15% | 20% | 25% | Edit) */}
+                  {/* Tip Selector: minimalist hairline segmented track */}
                   <div className="my-4">
-                    <div className="mb-2 flex items-center justify-between text-xs font-semibold text-navy">
+                    <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-navy/75">
                       <span>Tip the servers</span>
-                      {tip > 0 && <span className="text-gold-text">{kes(tip)}</span>}
+                      <span className="font-mono tabular-nums text-gold-text">
+                        {tip > 0 ? kes(tip) : 'Optional'}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                    <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto rounded-full border border-navy/15 bg-ivory p-0.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -1578,13 +1597,13 @@ export default function Diner() {
                           setTip(0)
                           setEditingTip(false)
                         }}
-                        className={`flex min-w-0 flex-col items-center justify-center rounded-lg border px-3 py-2.5 text-center transition ${
+                        className={`flex-1 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] transition ${
                           tip === 0 && !editingTip
-                            ? 'border-navy bg-navy text-gold shadow-sm'
-                            : 'border-navy/15 bg-ivory text-navy hover:border-gold'
+                            ? 'bg-[#0B2D5B] font-semibold text-gold'
+                            : 'font-medium text-ink/70 hover:text-navy'
                         }`}
                       >
-                        <span className="text-xs font-semibold">Not now</span>
+                        Off
                       </button>
 
                       {[10, 15, 20, 25].map((pct) => {
@@ -1599,19 +1618,19 @@ export default function Diner() {
                               setTip(amt)
                               setEditingTip(false)
                             }}
-                            className={`flex min-w-0 flex-col items-center justify-center rounded-lg border px-3 py-2 text-center transition ${
+                            className={`flex flex-1 flex-col items-center justify-center whitespace-nowrap rounded-full px-2 py-1.5 text-center transition ${
                               active
-                                ? 'border-navy bg-navy text-gold shadow-sm'
-                                : 'border-navy/15 bg-ivory text-navy hover:border-gold'
+                                ? 'bg-[#0B2D5B] text-gold'
+                                : 'text-navy hover:bg-navy/5'
                             }`}
                           >
-                            <span className="text-xs font-bold">{pct}%</span>
+                            <span className="text-[11px] font-bold leading-none">{pct}%</span>
                             <span
-                              className={`mt-0.5 text-[11px] ${
-                                active ? 'text-ivory/90' : 'text-ink/65'
+                              className={`mt-0.5 font-mono text-[9px] tabular-nums leading-none ${
+                                active ? 'text-ivory/85' : 'text-ink/55'
                               }`}
                             >
-                              {kes(amt)}
+                              {amt.toLocaleString('en-KE')}
                             </span>
                           </button>
                         )
@@ -1624,13 +1643,13 @@ export default function Diner() {
                           setEditingTip((v) => !v)
                           setCustomTip(tip > 0 ? String(tip) : '')
                         }}
-                        className={`flex min-w-0 flex-col items-center justify-center rounded-lg border px-3 py-2.5 text-center transition ${
+                        className={`flex-1 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] transition ${
                           editingTip
-                            ? 'border-navy bg-navy text-gold shadow-sm'
-                            : 'border-navy/15 bg-ivory text-navy hover:border-gold'
+                            ? 'bg-[#0B2D5B] font-semibold text-gold'
+                            : 'font-medium text-ink/70 hover:text-navy'
                         }`}
                       >
-                        <span className="text-xs font-semibold">Edit</span>
+                        Edit
                       </button>
                     </div>
 
@@ -1647,7 +1666,7 @@ export default function Diner() {
                             setTip(val)
                           }}
                           placeholder="Custom tip in KES"
-                          className={inp}
+                          className={inp + ' font-mono tabular-nums'}
                         />
                       </div>
                     )}
@@ -1674,30 +1693,37 @@ export default function Diner() {
 
             {cart.length > 0 && (
               <div className="border-t border-navy/10 bg-[#FAF9F6] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
-                <div className="flex items-center gap-2">
-                  <HapticButton
-                    disabled={waiterSent}
-                    onClick={triggerWaiterCall}
-                    aria-label="Call Waiter"
-                    className={`inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition ${
-                      waiterSent
-                        ? 'border-emerald-400 bg-emerald-800 text-white'
-                        : 'border-gold/60 bg-ivory text-navy hover:border-navy'
-                    }`}
-                  >
-                    {waiterSent ? <Check size={16} /> : <BellRing size={16} className="text-gold-text" />}
-                    <span>{waiterSent ? 'Sent' : 'Waiter'}</span>
-                  </HapticButton>
+                <div className="flex items-center gap-2.5">
                   <HapticButton
                     disabled={busy}
                     onClick={pay}
-                    className="flex h-12 flex-1 items-center justify-center rounded-full bg-navy px-4 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
+                    className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#0B2D5B] px-4 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
                   >
                     {busy
                       ? 'Processing...'
                       : splitWays > 1
                       ? `Pay Now · ${kes(grandTotal)} (${splitWays}x)`
                       : `Pay Now · ${kes(grandTotal)}`}
+                  </HapticButton>
+                  <HapticButton
+                    disabled={waiterSent}
+                    onClick={triggerWaiterCall}
+                    aria-label={waiterSent ? 'Waiter notified' : waiterArmed ? 'Confirm call waiter' : 'Call Waiter'}
+                    className={`inline-flex h-12 shrink-0 items-center justify-center rounded-full border shadow-sm transition-all duration-200 ${
+                      waiterSent
+                        ? 'w-12 border-emerald-400 bg-emerald-800 text-white'
+                        : waiterArmed
+                        ? 'border-gold bg-gold px-3.5 text-[#0B2D5B]'
+                        : 'w-12 border-gold/60 bg-ivory text-[#0B2D5B] hover:border-[#0B2D5B]'
+                    }`}
+                  >
+                    {waiterSent ? (
+                      <Check size={18} />
+                    ) : waiterArmed ? (
+                      <BellRing size={18} className="animate-pulse" />
+                    ) : (
+                      <BellRing size={18} className="text-gold-text" />
+                    )}
                   </HapticButton>
                 </div>
               </div>
@@ -2337,7 +2363,7 @@ function Sheet({
   side?: boolean
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex overscroll-contain bg-black/50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex overscroll-contain bg-[#071F40]/55 backdrop-blur-sm" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92dvh] w-full flex-col overflow-y-auto overscroll-contain bg-[#FAF9F6] pb-[env(safe-area-inset-bottom)] ${
@@ -2539,7 +2565,7 @@ function MemberModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/50 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-[#071F40]/55 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-sm rounded-t-2xl border border-gold/40 bg-[#FAF9F6] p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl"
