@@ -13,7 +13,7 @@ import {
   Clock,
   Check,
   BellRing,
-  Calendar,
+  CalendarDays,
   Star,
   MapPin,
   User,
@@ -21,7 +21,21 @@ import {
   Smartphone,
   CreditCard,
   Users,
+  Utensils,
+  Gift,
+  Egg,
+  Coffee,
+  CupSoda,
+  Salad,
+  Drumstick,
+  Beef,
+  Soup,
+  Pizza,
+  Cake,
+  ListFilter,
+  List,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import TopBar from './TopBar'
 import { ReserveTableModal } from './ReserveTableModal'
 import HapticButton from './HapticButton'
@@ -45,12 +59,18 @@ type WaiterState = 'idle' | 'armed' | 'sending' | 'sent' | 'error'
 type PaymentPhase = 'idle' | 'grace' | 'verification' | 'confirmed' | 'kitchen' | 'error'
 
 const DIETARY_FILTERS = ['Vegetarian', 'Spicy', 'Gluten-Free', 'Nut-Free'] as const
-const CATEGORY_ICONS: Record<string, string> = {
-  All: '🍽️', 'Deals & Packages': '🎁', 'Breakfast & Pastries': '🍳',
-  'Barista, Teas & Coffees': '☕', 'Fresh Juices, Shakes & Smoothies': '🥤',
-  'Starters, Salads & Bar Bitings': '🥗', 'Mains: Chicken, Meat & Fish': '🍗',
-  'Platters, BBQ & Koroga Specials': '🥩', 'Indian Corner (Veg & Non-Veg)': '🍛',
-  'Pizzas, Burgers, Sandwiches & Pasta': '🍕', 'Accompaniments & Sweet Treats': '🍰',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  All: Utensils,
+  'Deals & Packages': Gift,
+  'Breakfast & Pastries': Egg,
+  'Barista, Teas & Coffees': Coffee,
+  'Fresh Juices, Shakes & Smoothies': CupSoda,
+  'Starters, Salads & Bar Bitings': Salad,
+  'Mains: Chicken, Meat & Fish': Drumstick,
+  'Platters, BBQ & Koroga Specials': Beef,
+  'Indian Corner (Veg & Non-Veg)': Soup,
+  'Pizzas, Burgers, Sandwiches & Pasta': Pizza,
+  'Accompaniments & Sweet Treats': Cake,
 }
 const btn =
   'rounded-md bg-gold px-5 py-2.5 text-sm font-semibold text-navy hover:brightness-105 disabled:opacity-50 transition'
@@ -753,51 +773,57 @@ export default function Diner() {
         </div>
       </section>
 
-      {/* Food category icon strip */}
-      <div className="border-b border-navy/15 bg-ivory">
-        <nav className="no-scrollbar mx-auto flex max-w-5xl gap-4 overflow-x-auto px-4 py-3.5">
+      {/* Food category pills */}
+      <div className="border-b border-navy/15 bg-[#FAF9F6]">
+        <nav aria-label="Menu categories" className="no-scrollbar flex w-full items-center gap-2.5 overflow-x-auto px-4 py-3">
           {CATS.map((c) => {
             const active = cat === c
             const meta = CAT_META[c] || { short: c, img: '/images/categories/all.jpg' }
+            const CategoryIcon = CATEGORY_ICONS[c] || Utensils
             return (
               <button
                 key={c}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setCat(c)}
-                className="group flex shrink-0 flex-col items-center gap-1.5 text-center"
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none ${active ? 'border-[#C8A24B] bg-[#0B2D5B] font-semibold text-[#FAF9F6]' : 'border-navy/15 bg-white font-medium text-navy'}`}
               >
-                <div
-                  className={`grid h-14 w-14 place-items-center rounded-full border transition ${
-                    active
-                      ? 'border-gold bg-gold/15 shadow-sm scale-105'
-                      : 'border-navy/10 bg-white group-hover:border-gold'
-                  }`}
-                >
-                  <span aria-hidden="true" className="text-2xl">{CATEGORY_ICONS[c] || '🍴'}</span>
-                </div>
-                <span
-                  className={`max-w-[78px] truncate text-[11px] transition ${
-                    active
-                      ? 'font-bold text-navy underline decoration-gold decoration-2 underline-offset-4'
-                      : 'font-medium text-ink/75 group-hover:text-navy'
-                  }`}
-                >
-                  {meta.short}
-                </span>
+                <CategoryIcon size={16} strokeWidth={1.7} aria-hidden="true" />
+                <span className="whitespace-nowrap">{meta.short}</span>
               </button>
             )
           })}
         </nav>
       </div>
 
-      <div className="relative z-20 border-b border-navy/10 bg-white">
-        <div className="no-scrollbar mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-4 py-3">
-          <button type="button" onClick={() => setReserveOpen(true)} className="action-chip shrink-0"><Calendar size={16}/>Reserve Table</button>
-          <button type="button" aria-expanded={dietaryOpen} onClick={() => setDietaryOpen((open) => !open)} className={`action-chip shrink-0 ${dietFilter ? 'active-action-chip' : ''}`}>Dietary {dietFilter ? <span className="rounded-full bg-gold px-1.5 text-[10px]">1</span> : null}<ChevronRight size={14} className="rotate-90"/></button>
-          <button type="button" aria-pressed={topPicksOnly} onClick={() => { setTopPicksOnly((v) => !v); setFamilyEatsOnly(false) }} className={`action-chip shrink-0 ${topPicksOnly ? 'active-action-chip' : ''}`}><Star size={15}/>Top Picks</button>
-          <button type="button" aria-pressed={familyEatsOnly} onClick={() => { setFamilyEatsOnly((v) => !v); setTopPicksOnly(false) }} className={`action-chip shrink-0 ${familyEatsOnly ? 'active-action-chip' : ''}`}><Users size={15}/>Family Eats</button>
-          <button type="button" aria-pressed={view === 'compact'} onClick={() => setView(view === 'cards' ? 'compact' : 'cards')} className="action-chip shrink-0">{view === 'cards' ? 'Compact list' : 'Food cards'}</button>
-        </div>
+      <div className="relative z-20 w-full border-b border-navy/10 bg-[#FAF9F6]">
+        <nav aria-label="Menu actions and filters" className="no-scrollbar flex w-full items-stretch gap-1 overflow-x-auto px-3 py-2">
+          <button type="button" onClick={() => setReserveOpen(true)} className={`relative flex min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${reserveOpen ? 'font-semibold text-navy' : 'text-navy/80'}`}>
+            <CalendarDays size={22} strokeWidth={1.7} aria-hidden="true" />
+            <span className="whitespace-nowrap text-[10px] leading-tight">Reserve Table</span>
+            {reserveOpen && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
+          </button>
+          <button type="button" aria-expanded={dietaryOpen} aria-pressed={Boolean(dietFilter)} onClick={() => setDietaryOpen((open) => !open)} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${dietFilter || dietaryOpen ? 'font-semibold text-navy' : 'text-navy/80'}`}>
+            <ListFilter size={22} strokeWidth={1.7} aria-hidden="true" />
+            <span className="whitespace-nowrap text-[10px] leading-tight">Dietary</span>
+            {(dietFilter || dietaryOpen) && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
+          </button>
+          <button type="button" aria-pressed={topPicksOnly} onClick={() => { setTopPicksOnly((v) => !v); setFamilyEatsOnly(false) }} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${topPicksOnly ? 'font-semibold text-navy' : 'text-navy/80'}`}>
+            <Star size={22} strokeWidth={1.7} aria-hidden="true" />
+            <span className="whitespace-nowrap text-[10px] leading-tight">Top Picks</span>
+            {topPicksOnly && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
+          </button>
+          <button type="button" aria-pressed={familyEatsOnly} onClick={() => { setFamilyEatsOnly((v) => !v); setTopPicksOnly(false) }} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${familyEatsOnly ? 'font-semibold text-navy' : 'text-navy/80'}`}>
+            <Users size={22} strokeWidth={1.7} aria-hidden="true" />
+            <span className="whitespace-nowrap text-[10px] leading-tight">Family Eats</span>
+            {familyEatsOnly && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
+          </button>
+          <button type="button" aria-pressed={view === 'compact'} onClick={() => setView(view === 'cards' ? 'compact' : 'cards')} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${view === 'compact' ? 'font-semibold text-navy' : 'text-navy/80'}`}>
+            <List size={22} strokeWidth={1.7} aria-hidden="true" />
+            <span className="whitespace-nowrap text-[10px] leading-tight">{view === 'cards' ? 'Compact List' : 'Food Cards'}</span>
+            {view === 'compact' && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
+          </button>
+        </nav>
         {dietaryOpen && <div className="rngc-popover rngc-popover-left absolute left-4 top-full z-50 mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-navy/10 bg-white p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between"><strong className="text-sm text-navy">Dietary preferences</strong><button type="button" onClick={() => setDietFilter('')} className="text-xs font-semibold text-navy underline">Clear</button></div>
           {DIETARY_FILTERS.map((filter) => <button key={filter} type="button" role="checkbox" aria-checked={dietFilter === filter} onClick={() => { setDietFilter((current) => current === filter ? '' : filter); setDietaryOpen(false) }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-ink hover:bg-cream"><span>{filter}</span><span className={`grid h-5 w-5 place-items-center rounded border ${dietFilter === filter ? 'border-navy bg-navy text-gold' : 'border-navy/25'}`}>{dietFilter === filter ? '✓' : ''}</span></button>)}
