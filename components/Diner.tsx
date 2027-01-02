@@ -1074,249 +1074,110 @@ export default function Diner() {
         </Sheet>
       )}
       {open === 'cart' && (
-        <div className="rngc-modal-backdrop fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm" onClick={() => setOpen('')}>
+        <div className="rngc-modal-backdrop fixed inset-0 z-50 flex bg-black/50" onClick={() => setOpen('')}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="rngc-sheet-panel rngc-sheet-panel-right ml-auto flex h-full w-full max-w-md flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
+            className="rngc-sheet-panel rngc-sheet-panel-right ml-auto flex h-full w-full max-w-md flex-col overflow-hidden bg-[#FAF9F6] text-ink"
           >
-            {/* Checkout Header (<-  Checkout) */}
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-navy/10 bg-cream px-4 py-3.5">
+            <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 px-5 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
               <button
                 type="button"
                 aria-label="Back to menu"
                 onClick={() => setOpen('')}
-                className="rounded-full p-1.5 text-navy hover:bg-navy/10"
+                className="grid h-10 w-10 place-items-center rounded-full border border-navy/20 bg-transparent text-navy transition-transform active:scale-[.97] motion-reduce:transition-none"
               >
                 <ArrowLeft size={20} />
               </button>
-              <h3 className="font-display text-xl font-bold text-navy">Checkout</h3>
+              <h3 className="text-center font-display text-xl font-bold text-navy">Checkout</h3>
               <span className="w-8" />
             </div>
 
-            <div className="flex-1 p-5">
+            <div className="flex-1 overflow-y-auto px-5 pb-5">
               {!cart.length ? (
                 <p className="py-10 text-center text-sm text-ink/70">
                   Your basket is empty. Add a dish or drink from the menu.
                 </p>
               ) : (
-                <>
-                  {/* Pay with + Phone / Card bubble toggle */}
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-navy/75">
-                    Pay with
-                  </p>
-                  <div className="relative flex items-center rounded-full bg-navy/10 p-1">
-                    <span aria-hidden="true" className={`rngc-segment-thumb ${method === 'member' ? 'is-right' : ''}`} />
-                    <HapticButton
-                      onClick={() => {
-                        setMethod('mpesa')
-                        setErr('')
-                      }}
-                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition ${
-                        method === 'mpesa'
-                          ? 'relative z-10 font-semibold text-navy'
-                          : 'relative z-10 font-medium text-ink/75 hover:text-navy'
-                      }`}
-                    >
-                      <Smartphone size={15} />
-                      Phone
-                    </HapticButton>
-                    <HapticButton
-                      onClick={() => {
-                        setMethod('member')
-                        setErr('')
-                      }}
-                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition ${
-                        method === 'member'
-                          ? 'relative z-10 font-semibold text-navy'
-                          : 'relative z-10 font-medium text-ink/75 hover:text-navy'
-                      }`}
-                    >
-                      <CreditCard size={15} />
-                      Card
-                    </HapticButton>
-                  </div>
-
-                  {/* Inline Payment Input for Phone or Card */}
-                  {method === 'mpesa' ? (
-                    <div className="mt-3 space-y-2.5 rounded-xl border border-navy/15 bg-ivory p-3.5">
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold text-navy">
-                          Your Name (for the waiter)
-                        </label>
-                        <input
-                          type="text"
-                          value={guestName}
-                          onChange={(e) => {
-                            const val = e.target.value
-                            setGuestName(val)
-                            try {
-                              if (val.trim()) localStorage.setItem('rngc-guest-name', val.trim())
-                            } catch {}
-                          }}
-                          placeholder="e.g. James"
-                          className={inp}
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold text-navy">
-                          Phone number
-                        </label>
-                        <div className="flex gap-2">
-                          <span className="inline-flex shrink-0 items-center rounded-md border border-navy/25 bg-white px-3 text-sm font-semibold text-navy" aria-label="Kenya country calling code">🇰🇪 +254</span>
-                          <input
-                            type="tel"
-                            inputMode="tel"
-                            autoComplete="tel"
-                            value={mpesaPhone}
-                            onChange={(e) => {
-                              const val = e.target.value
-                              setMpesaPhone(val)
-                              try {
-                                if (val.trim()) localStorage.setItem('rngc-guest-phone', val.trim())
-                              } catch {}
-                            }}
-                            placeholder="Enter your phone number"
-                            className={inp + ' min-w-0 text-base'}
-                          />
-                        </div>
-                      </div>
-                      <p className="mt-1.5 text-[11px] text-ink/65">
-                        We&apos;ll send an M-Pesa PIN prompt directly to your phone.
-                      </p>
-                    </div>
-                  ) : member ? (
-                    <div className="mt-3 flex items-center justify-between rounded-xl border border-gold/60 bg-gold/10 px-3.5 py-3">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-navy">
-                          Member Card Linked
-                        </p>
-                        <p className="text-sm font-semibold text-navy">
-                          #{member.member_no} ({member.name}) •••• {member.card_last4}
-                        </p>
-                      </div>
-                      <Check size={18} className="rngc-confirm-pop text-navy" />
-                    </div>
-                  ) : (
-                    <div className="mt-3 space-y-2.5 rounded-xl border border-navy/15 bg-ivory p-3.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-navy">
-                          Enter Member Card Details
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMemNo('1682')
-                            setMemName('Andrew')
-                            setMemPin('1234')
-                          }}
-                          className="text-[11px] font-semibold text-gold-text underline"
-                        >
-                          Use Demo (#1682)
-                        </button>
-                      </div>
-                      <input
-                        value={memNo}
-                        onChange={(e) => { setMemNo(e.target.value); setMemErr('') }}
-                          placeholder="Enter your member card number"
-                        inputMode="numeric"
-                          className={`${inp} text-base ${memErr ? 'auth-shake' : ''}`}
-                      />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          value={memName}
-                          onChange={(e) => { setMemName(e.target.value); setMemErr('') }}
-                          placeholder="First name"
-                          className={`${inp} ${memErr ? 'auth-shake' : ''}`}
-                        />
-                        <input
-                          value={memPin}
-                          onChange={(e) => { setMemPin(e.target.value.replace(/\D/g, '').slice(0, 4)); setMemErr('') }}
-                          placeholder="4-digit PIN"
-                          inputMode="numeric"
-                          type="password"
-                          className={`${inp} ${memErr ? 'auth-shake' : ''}`}
-                        />
-                      </div>
-                      {memErr && (
-                        <p role="alert" className="text-xs font-semibold text-red-700">
-                          {memErr}
-                        </p>
-                      )}
-                      <button
-                        type="button"
-                        disabled={memBusy || memPin.length < 4 || !memNo || !memName}
-                        onClick={verifyInlineMember}
-                        className="w-full rounded-md bg-navy py-2 text-xs font-semibold text-gold disabled:opacity-50"
-                      >
-                        {memBusy ? 'Verifying...' : 'Link Member Card'}
+                <div className="flex flex-col gap-6">
+                  <section className="order-3">
+                    <h4 className="mb-2 text-sm font-bold text-navy">Payment method</h4>
+                    <div role="radiogroup" aria-label="Payment method" className="divide-y divide-navy/10">
+                      <button type="button" role="radio" aria-checked={method === 'mpesa'} onClick={() => { setMethod('mpesa'); setErr('') }} className="flex w-full items-center justify-between gap-4 py-3 text-left">
+                        <span className="flex items-center gap-3"><Smartphone size={18} className="text-navy" /><span><span className="block text-sm font-semibold text-navy">M-Pesa</span><span className="block text-xs text-ink/60">Prompt sent to your phone</span></span></span>
+                        <span className={`grid h-5 w-5 place-items-center rounded-full border ${method === 'mpesa' ? 'border-navy' : 'border-navy/25'}`}>{method === 'mpesa' && <span className="h-2.5 w-2.5 rounded-full bg-navy" />}</span>
+                      </button>
+                      <button type="button" role="radio" aria-checked={method === 'member'} onClick={() => { setMethod('member'); setErr('') }} className="flex w-full items-center justify-between gap-4 py-3 text-left">
+                        <span className="flex items-center gap-3"><CreditCard size={18} className="text-navy" /><span><span className="block text-sm font-semibold text-navy">Member Card</span><span className="block text-xs text-ink/60">RNGC Account</span></span></span>
+                        <span className={`grid h-5 w-5 place-items-center rounded-full border ${method === 'member' ? 'border-navy' : 'border-navy/25'}`}>{method === 'member' && <span className="h-2.5 w-2.5 rounded-full bg-navy" />}</span>
                       </button>
                     </div>
-                  )}
 
-                  {/* Location Row (Clubhouse / Poolside + Table #) */}
-                  <div className="mt-4 divide-y divide-navy/10 border-y border-navy/10">
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => setEditingSeat((v) => !v)}
-                        className="flex w-full items-center gap-3.5 py-3.5 text-left"
-                      >
-                        <MapPin size={19} className="shrink-0 text-navy" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-navy">{areaLabel}</p>
-                          <p className="text-xs text-ink/70">
-                            {SEATING_AREAS[area].unit} #{table}
-                          </p>
+                    {method === 'mpesa' ? (
+                      <div className="mt-3 space-y-3">
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-semibold text-navy">Your name</span>
+                          <input type="text" value={guestName} onChange={(e) => { const val = e.target.value; setGuestName(val); try { if (val.trim()) localStorage.setItem('rngc-guest-name', val.trim()) } catch {} }} placeholder="Name for the waiter" className="w-full rounded-full border border-navy/15 bg-white px-4 py-3 text-sm text-navy" />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-semibold text-navy">Phone number</span>
+                          <div className="flex gap-2">
+                            <span className="inline-flex shrink-0 items-center rounded-full border border-navy/15 bg-white px-3 text-xs font-semibold text-navy" aria-label="Kenya country calling code">KE +254</span>
+                            <input type="tel" inputMode="tel" autoComplete="tel" value={mpesaPhone} onChange={(e) => { const val = e.target.value; setMpesaPhone(val); try { if (val.trim()) localStorage.setItem('rngc-guest-phone', val.trim()) } catch {} }} placeholder="Enter your phone number" className="min-w-0 flex-1 rounded-full border border-navy/15 bg-white px-4 py-3 text-sm text-navy" />
+                          </div>
+                        </label>
+                      </div>
+                    ) : member ? (
+                      <div className="mt-3 flex items-center justify-between py-2 text-sm text-navy">
+                        <span><span className="font-semibold">{member.name}</span><span className="ml-2 text-xs text-ink/60">#{member.member_no} ···· {member.card_last4}</span></span>
+                        <Check size={18} className="text-navy" />
+                      </div>
+                    ) : (
+                      <div className="mt-3 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-navy">Link your RNGC Account</span>
+                          <button type="button" onClick={() => { setMemNo('1682'); setMemName('Andrew'); setMemPin('1234') }} className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1.5 text-[11px] font-semibold text-navy">Demo #1682</button>
                         </div>
-                        <ChevronRight
-                          size={18}
-                          className={`text-ink/50 transition ${editingSeat ? 'rotate-90' : ''}`}
-                        />
+                        <input value={memNo} onChange={(e) => { setMemNo(e.target.value); setMemErr('') }} placeholder="Member number" inputMode="numeric" className={`w-full rounded-full border border-navy/15 bg-white px-4 py-3 text-sm text-navy ${memErr ? 'auth-shake' : ''}`} />
+                        <input value={memName} onChange={(e) => { setMemName(e.target.value); setMemErr('') }} placeholder="First name" className={`w-full rounded-full border border-navy/15 bg-white px-4 py-3 text-sm text-navy ${memErr ? 'auth-shake' : ''}`} />
+                        <input value={memPin} onChange={(e) => { setMemPin(e.target.value.replace(/\D/g, '').slice(0, 4)); setMemErr('') }} placeholder="4-digit PIN" inputMode="numeric" type="password" className={`w-full rounded-full border border-navy/15 bg-white px-4 py-3 text-sm text-navy ${memErr ? 'auth-shake' : ''}`} />
+                        {memErr && <p role="alert" className="text-xs font-semibold text-red-700">{memErr}</p>}
+                        <button type="button" disabled={memBusy || memPin.length < 4 || !memNo || !memName} onClick={verifyInlineMember} className="rounded-full border border-navy/20 px-4 py-2 text-xs font-semibold text-navy disabled:opacity-50">{memBusy ? 'Verifying…' : 'Link Member Card'}</button>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Location */}
+                  <section className="order-1">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h4 className="text-sm font-bold text-navy">Location</h4>
+                      <button type="button" onClick={() => setEditingSeat((v) => !v)} className="text-xs font-semibold text-navy underline decoration-gold underline-offset-4 active:scale-[.97]">
+                        {editingSeat ? 'Done' : 'Edit'}
                       </button>
-                      {editingSeat && (
-                        <div className="pb-3.5 pl-8 space-y-2">
-                          <div className="flex rounded-full bg-navy/10 p-1">
-                            {Object.values(SEATING_AREAS).map((a) => (
-                              <button
-                                key={a.id}
-                                type="button"
-                                onClick={() => changeArea(a.id)}
-                                className={`flex-1 rounded-full py-1 text-xs ${
-                                  area === a.id
-                                    ? 'bg-white font-semibold text-navy shadow-sm'
-                                    : 'text-ink/70'
-                                }`}
-                              >
-                                {a.label}
-                              </button>
-                            ))}
-                          </div>
-                          <div className="grid grid-cols-6 gap-1">
-                            {Array.from({ length: SEATING_AREAS[area].max }, (_, i) => i + 1).map(
-                              (n) => (
-                                <button
-                                  key={n}
-                                  type="button"
-                                  onClick={() => {
-                                    setTable(n)
-                                    setEditingSeat(false)
-                                  }}
-                                  className={`rounded py-1 text-xs font-semibold ${
-                                    table === n
-                                      ? 'bg-navy text-gold'
-                                      : 'bg-ivory text-navy hover:bg-gold/20'
-                                  }`}
-                                >
-                                  #{n}
-                                </button>
-                              )
-                            )}
-                          </div>
-                        </div>
-                      )}
                     </div>
+                    {member && <p className="mb-1 text-sm font-semibold text-navy">{member.name}</p>}
+                    <p className="text-sm text-ink/75">RNGC, {SEATING_AREAS[area].unit} {table}, {areaLabel}</p>
+                    {editingSeat && (
+                      <div className="mt-3 space-y-2">
+                        <div className="flex rounded-full bg-navy/10 p-1">
+                          {Object.values(SEATING_AREAS).map((a) => (
+                            <button key={a.id} type="button" onClick={() => changeArea(a.id)} className={`flex-1 rounded-full py-2 text-xs active:scale-[.97] ${area === a.id ? 'bg-white font-semibold text-navy' : 'text-ink/70'}`}>
+                              {a.label}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-6 gap-1">
+                          {Array.from({ length: SEATING_AREAS[area].max }, (_, i) => i + 1).map((n) => (
+                            <button key={n} type="button" onClick={() => { setTable(n); setEditingSeat(false) }} className={`rounded-full py-2 text-xs font-semibold active:scale-[.97] ${table === n ? 'bg-navy text-white' : 'bg-white text-navy'}`}>
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </section>
 
-                    {/* Instructions for waiter Row */}
+                  {/* Instructions for waiter Row */}
+                  <section className="order-4 divide-y divide-navy/10">
                     <div>
                       <button
                         type="button"
@@ -1463,157 +1324,87 @@ export default function Diner() {
                         </div>
                       )}
                     </div>
-                  </div>
+                  </section>
 
-                  {/* Basket Items */}
-                  <div className="mt-4">
+                  {/* Your order */}
+                  <section className="order-2">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h4 className="text-sm font-bold text-navy">Your order</h4>
+                      <button type="button" onClick={() => setOpen('')} className="text-xs font-semibold text-navy underline decoration-gold underline-offset-4 active:scale-[.97]">Edit</button>
+                    </div>
                     {cart.map((l) => (
-                      <div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3">
-                        <div className="flex-1">
+                      <div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3 last:mb-0">
+                        <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-navy">{l.name}</p>
-                          {l.notes && <p className="text-xs text-ink/60">{l.notes}</p>}
-                          <p className="text-xs font-medium text-ink/80">
-                            {kes(l.price * l.qty)}
-                          </p>
+                          {l.notes && <p className="mt-0.5 text-xs text-ink/60">{l.notes}</p>}
+                          <p className="mt-1 text-xs text-ink/70">{l.qty} × {kes(l.price)} <span className="font-semibold text-navy">· {kes(l.price * l.qty)}</span></p>
                         </div>
-                        <div className="flex items-center gap-2 text-sm">
-                          <button
-                            aria-label="Remove one"
-                            onClick={() => step(l.key, -1)}
-                            className="rounded-full border border-navy/20 p-1 hover:border-gold"
-                          >
+                        <div className="flex shrink-0 items-center gap-2 text-sm">
+                          <button type="button" aria-label="Remove one" onClick={() => step(l.key, -1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
                             <Minus size={14} />
                           </button>
-                          <span key={l.qty} className="rngc-step-number w-4 text-center font-semibold">{l.qty}</span>
-                          <button
-                            aria-label="Add one"
-                            onClick={() => step(l.key, 1)}
-                            className="rounded-full border border-navy/20 p-1 hover:border-gold"
-                          >
+                          <span key={l.qty} className="rngc-step-number w-4 text-center font-semibold text-navy">{l.qty}</span>
+                          <button type="button" aria-label="Add one" onClick={() => step(l.key, 1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
                             <Plus size={14} />
                           </button>
                         </div>
                       </div>
                     ))}
-                  </div>
+                    {saved > 0 && <p className="mt-3 flex justify-between text-xs text-ink/70"><span>Deal savings</span><span>−{kes(saved)}</span></p>}
+                  </section>
 
-                  {saved > 0 && (
-                    <p className="flex justify-between text-sm text-navy">
-                      <span>Deal savings</span>
-                      <span>-{kes(saved)}</span>
-                    </p>
-                  )}
-
-                  {/* Tip (horizontal tile strip: Not now | 10% | 15% | 20% | 25% | Edit) */}
-                  <div className="my-4">
-                    <div className="mb-2 flex items-center justify-between text-xs font-semibold text-navy">
-                      <span>Tip the servers</span>
-                      {tip > 0 && <span className="text-gold-text">{kes(tip)}</span>}
+                  {/* Tips follow payment method */}
+                  <section className="order-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h4 className="text-sm font-bold text-navy">Tip the servers</h4>
+                      {tip > 0 && <span className="text-xs font-semibold text-navy">{kes(tip)}</span>}
                     </div>
-                    <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1 pr-4 scroll-px-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          vibrateTap(10)
-                          setTip(0)
-                          setEditingTip(false)
-                        }}
-                        className={`flex min-w-[74px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2.5 text-center transition ${
-                          tip === 0 && !editingTip
-                            ? 'border-navy bg-navy text-gold shadow-sm'
-                            : 'border-navy/15 bg-ivory text-navy hover:border-gold'
-                        }`}
-                      >
-                        <span className="text-xs font-semibold">Not now</span>
-                      </button>
-
-                      {[10, 15, 20, 25].map((pct) => {
-                        const amt = Math.round((total * pct) / 100)
-                        const active = !editingTip && tip > 0 && tip === amt
-                        return (
-                          <button
-                            key={pct}
-                            type="button"
-                            onClick={() => {
-                              vibrateTap(10)
-                              setTip(amt)
-                              setEditingTip(false)
-                            }}
-                            className={`flex min-w-[76px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2 text-center transition ${
-                              active
-                                ? 'border-navy bg-navy text-gold shadow-sm'
-                                : 'border-navy/15 bg-ivory text-navy hover:border-gold'
-                            }`}
-                          >
-                            <span className="text-xs font-bold">{pct}%</span>
-                            <span
-                              className={`mt-0.5 text-[11px] ${
-                                active ? 'text-ivory/90' : 'text-ink/65'
-                              }`}
-                            >
-                              {kes(amt)}
-                            </span>
-                          </button>
-                        )
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        { label: 'No Tip', amount: 0 },
+                        { label: 'KES 50', amount: 50 },
+                        { label: 'KES 100', amount: 100 },
+                      ].map((option) => {
+                        const active = !editingTip && tip === option.amount
+                        return <button key={option.label} type="button" onClick={() => { vibrateTap(10); setTip(option.amount); setEditingTip(false) }} className={`min-w-0 rounded-full border px-2 py-2.5 text-xs font-semibold active:scale-[.97] ${active ? 'border-navy bg-navy text-white' : 'border-navy/20 bg-transparent text-navy'}`}>{option.label}</button>
                       })}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          vibrateTap(10)
-                          setEditingTip((v) => !v)
-                          setCustomTip(tip > 0 ? String(tip) : '')
-                        }}
-                        className={`flex min-w-[68px] shrink-0 flex-col items-center justify-center rounded-lg border px-3 py-2.5 text-center transition ${
-                          editingTip
-                            ? 'border-navy bg-navy text-gold shadow-sm'
-                            : 'border-navy/15 bg-ivory text-navy hover:border-gold'
-                        }`}
-                      >
-                        <span className="text-xs font-semibold">Edit</span>
-                      </button>
+                      <button type="button" onClick={() => { vibrateTap(10); setEditingTip((v) => !v); setCustomTip(tip > 0 ? String(tip) : '') }} className={`min-w-0 rounded-full border px-2 py-2.5 text-xs font-semibold active:scale-[.97] ${editingTip ? 'border-navy bg-navy text-white' : 'border-navy/20 bg-transparent text-navy'}`}>Custom</button>
                     </div>
-
-                    {editingTip && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <input
-                          type="number"
-                          min={0}
-                          inputMode="numeric"
-                          value={customTip}
-                          onChange={(e) => {
-                            setCustomTip(e.target.value)
-                            const val = Math.max(0, Math.round(Number(e.target.value) || 0))
-                            setTip(val)
-                          }}
-                          placeholder="Custom tip in KES"
-                          className={inp}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="mb-4 flex justify-between text-lg font-bold text-navy">
-                    <span>Total</span>
-                    <span>{kes(grandTotal)}</span>
-                  </p>
-
-                  {stkStatus && (
-                    <p className="mb-3 rounded-md border border-gold bg-gold/15 px-3 py-2 text-xs font-semibold text-navy">
-                      {stkStatus}
-                    </p>
-                  )}
-                  <Toast message={err} onClose={() => setErr('')} />
+                    {editingTip && <input type="number" min={0} inputMode="numeric" value={customTip} onChange={(e) => { setCustomTip(e.target.value); setTip(Math.max(0, Math.round(Number(e.target.value) || 0))) }} placeholder="Custom tip in KES" className="mt-3 w-full rounded-full border border-navy/15 bg-white px-4 py-3 text-sm text-navy" />}
+                  </section>
+                </div>
+              )}
+            </div>
+            {cart.length > 0 && (
+              <footer className="shrink-0 bg-[#FAF9F6] px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3">
+                {stkStatus && <p className="mb-2 text-xs font-semibold text-navy">{stkStatus}</p>}
+                <Toast message={err} onClose={() => setErr('')} />
+                <div className="mb-3 flex items-center justify-between text-sm font-semibold text-navy">
+                  <span>Total</span>
+                  <span className="text-base font-bold">{kes(grandTotal)}</span>
+                </div>
+                <div className="flex items-center gap-3">
                   <HapticButton
                     disabled={busy}
                     onClick={pay}
-                    className="flex w-full items-center justify-center rounded-full bg-navy py-3.5 text-sm font-semibold text-gold shadow-md transition hover:brightness-110 disabled:opacity-50"
+                    className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#0B2D5B] px-4 py-3.5 text-sm font-semibold text-white transition-[transform,opacity] active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none"
                   >
-                    {busy ? 'Processing payment...' : splitWays > 1 ? `Pay ${kes(grandTotal)} (${splitWays} shares)` : `Pay ${kes(grandTotal)}`}
+                    {busy && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white motion-reduce:animate-none" />}
+                    {busy ? 'Processing payment…' : `Pay ${kes(grandTotal)} →`}
                   </HapticButton>
-                </>
-              )}
-            </div>
+                  <button
+                    type="button"
+                    aria-label={waiterState === 'armed' ? 'Confirm waiter call' : waiterState === 'sent' ? 'Waiter notified' : 'Call waiter'}
+                    title={waiterState === 'armed' ? 'Tap again to call' : waiterState === 'sent' ? 'A waiter is on the way' : 'Call waiter'}
+                    disabled={waiterState === 'sending'}
+                    onClick={() => void handleWaiterTap()}
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-navy/25 bg-transparent text-navy transition-[transform,opacity] active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none"
+                  >
+                    {waiterState === 'sending' ? <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-navy/25 border-t-navy motion-reduce:animate-none" /> : waiterState === 'sent' ? <Check size={19} /> : <BellRing size={18} />}
+                  </button>
+                </div>
+              </footer>
+            )}
           </div>
         </div>
       )}
