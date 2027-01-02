@@ -42,6 +42,7 @@ type Line = { key: string; id: string; name: string; price: number; was: number;
 type Pick = { id: string; name: string; price: number; was: number; notes: string }
 type PastPick = { profile: string; item: Pick; created_at: string }
 type WaiterState = 'idle' | 'armed' | 'sending' | 'sent' | 'error'
+type PaymentPhase = 'idle' | 'grace' | 'verification' | 'confirmed' | 'kitchen' | 'error'
 
 const DIETARY_FILTERS = ['Vegetarian', 'Spicy', 'Gluten-Free', 'Nut-Free'] as const
 const CATEGORY_ICONS: Record<string, string> = {
@@ -132,15 +133,14 @@ export default function Diner() {
   const [stkStatus, setStkStatus] = useState('')
   const [waiterState, setWaiterState] = useState<WaiterState>('idle')
   const [waiterToast, setWaiterToast] = useState('')
-  const [placementSent, setPlacementSent] = useState(false)
+  const [paymentPhase, setPaymentPhase] = useState<PaymentPhase>('idle')
+  const [paymentFlowError, setPaymentFlowError] = useState('')
   const [orderLocationOpen, setOrderLocationOpen] = useState(false)
   const [orderWaiterMenuOpen, setOrderWaiterMenuOpen] = useState(false)
   const [orderWaiterBusy, setOrderWaiterBusy] = useState(false)
   const [orderInstructionsOpen, setOrderInstructionsOpen] = useState(false)
   const [orderInstructionChips, setOrderInstructionChips] = useState<string[]>([])
   const [orderInstructionNote, setOrderInstructionNote] = useState('')
-  const [cancelRequested, setCancelRequested] = useState(false)
-  const [cancelRequestBusy, setCancelRequestBusy] = useState(false)
   const [rateOrder, setRateOrder] = useState<Order | null>(null)
   const [rating, setRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
@@ -165,6 +165,7 @@ export default function Diner() {
   const [view, setView] = useState<'cards' | 'compact'>('cards')
   const [restored, setRestored] = useState(false)
   const paying = useRef(false)
+  const graceTimer = useRef<number | null>(null)
   const waiterStateRef = useRef<WaiterState>('idle')
   const waiterDockRef = useRef<HTMLDivElement>(null)
   const waiterArmTimer = useRef<number | null>(null)
@@ -256,6 +257,7 @@ export default function Diner() {
     if (waiterArmTimer.current !== null) window.clearTimeout(waiterArmTimer.current)
     if (waiterCooldownTimer.current !== null) window.clearTimeout(waiterCooldownTimer.current)
     if (waiterErrorTimer.current !== null) window.clearTimeout(waiterErrorTimer.current)
+    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current)
   }, [])
 
   useEffect(() => {
@@ -290,14 +292,10 @@ export default function Diner() {
   }, [done?.id])
 
   useEffect(() => {
-    if (!done || done.status !== 'New') {
-      setPlacementSent(false)
-      return
-    }
-    setPlacementSent(false)
-    const timer = window.setTimeout(() => setPlacementSent(true), 650)
+    if (!done || done.status !== 'New' || paymentPhase !== 'confirmed') return
+    const timer = window.setTimeout(() => setPaymentPhase('kitchen'), 900)
     return () => window.clearTimeout(timer)
-  }, [done?.id, done?.status])
+  }, [done?.id, done?.status, paymentPhase])
 
   useEffect(() => {
     if (!done || done.status !== 'Served') return
@@ -306,6 +304,7 @@ export default function Diner() {
     setReviewText('')
     setReviewDone(false)
     setDone(null)
+    setPaymentPhase('idle')
     setOpen('rate')
   }, [done?.id, done?.status])
 
@@ -449,23 +448,39 @@ export default function Diner() {
     }
   }
 
-  const pay = async () => {
+  const pay = async (afterGrace = false) => {
+    const stopBeforeCharge = (message: string) => {
+      setErr(message)
+      if (afterGrace) {
+        setPaymentPhase('idle')
+        setOpen('cart')
+      }
+    }
     const soldOutInCart = cart.filter((l) => {
       const m = menu.find((i) => i.id === l.id)
       return m && m.available === false
     })
     if (soldOutInCart.length) {
-      setErr(`Just sold out: ${soldOutInCart.map((x) => x.name).join(', ')}. Please remove before paying.`)
+      stopBeforeCharge(`Just sold out: ${soldOutInCart.map((x) => x.name).join(', ')}. Please remove before paying.`)
       return
     }
     if (method === 'member' && !member) {
-      setErr('Please enter and link your Member Card details above, or switch to Phone (M-Pesa).')
+      stopBeforeCharge('Please enter and link your Member Card details above, or switch to Phone (M-Pesa).')
       return
     }
     const m = method === 'member' && member ? 'member' : 'mpesa'
     if (m === 'mpesa' && !guestName.trim()) {
-      setErr('Please enter your name so the waiter knows who to ask for at your table.')
+      stopBeforeCharge('Please enter your name so the waiter knows who to ask for at your table.')
       return
+    }
+    if (!afterGrace && splitWays > 1) {
+      const startIdx = m === 'member' ? 1 : 0
+      for (let i = startIdx; i < splitWays; i++) {
+        if (!splitPhones[i]?.trim()) {
+          stopBeforeCharge(`Enter the M-Pesa phone number for Share ${i + 1}.`)
+          return
+        }
+      }
     }
     const customerName = m === 'member' ? member!.name : guestName.trim()
     try {
@@ -478,6 +493,20 @@ export default function Diner() {
         setReturningName(member.name)
       }
     } catch {}
+    if (!afterGrace) {
+      if (paying.current) return
+      setPaymentFlowError('')
+      setErr('')
+      setStkStatus('')
+      setPaymentPhase('grace')
+      setOpen('')
+      graceTimer.current = window.setTimeout(() => {
+        graceTimer.current = null
+        setPaymentPhase('verification')
+        void pay(true)
+      }, 5000)
+      return
+    }
     if (paying.current) return
     paying.current = true
     setBusy(true)
@@ -525,13 +554,12 @@ export default function Diner() {
               setPastPicks(next.filter((entry) => entry.profile === orderAgainProfile))
             } catch {}
           }
-          setPlacementSent(false)
+          setPaymentPhase('confirmed')
           setOrderLocationOpen(false)
           setOrderWaiterMenuOpen(false)
           setOrderInstructionsOpen(false)
           setOrderInstructionChips([])
           setOrderInstructionNote('')
-          setCancelRequested(false)
           setDone(o)
           setCart([])
           setTip(0)
@@ -542,7 +570,10 @@ export default function Diner() {
           setStkStatus('')
           setOpen('')
         })
-        .catch(() => setErr('Payment went through but the order did not send. Show this screen to a waiter.'))
+        .catch(() => {
+          setPaymentFlowError('Payment went through, but the order did not reach the kitchen. Please ask a staff member for help.')
+          setPaymentPhase('error')
+        })
         .finally(() => setBusy(false))
 
     if (splitWays > 1) {
@@ -551,6 +582,8 @@ export default function Diner() {
         if (!splitPhones[i]?.trim()) {
           setErr(`Enter the M-Pesa phone number for Share ${i + 1}.`)
           setBusy(false)
+          setPaymentPhase('idle')
+          setOpen('cart')
           return
         }
       }
@@ -576,6 +609,8 @@ export default function Diner() {
             setErr(`Share ${i + 1}: ${data.error || 'Could not send M-Pesa prompt.'}`)
             setStkStatus('')
             setBusy(false)
+            setPaymentPhase('idle')
+            setOpen('cart')
             return
           }
           if (data.reference) refs.push(data.reference)
@@ -586,6 +621,8 @@ export default function Diner() {
         setErr('Network error while sending split M-Pesa prompts. Please try again.')
         setStkStatus('')
         setBusy(false)
+        setPaymentPhase('idle')
+        setOpen('cart')
       }
       return
     }
@@ -618,6 +655,8 @@ export default function Diner() {
         setErr(data.error || 'Could not send M-Pesa prompt. Check your phone number.')
         setStkStatus('')
         setBusy(false)
+        setPaymentPhase('idle')
+        setOpen('cart')
         return
       }
       setStkStatus(data.message || 'Check your phone and enter your M-Pesa PIN to complete payment...')
@@ -626,7 +665,18 @@ export default function Diner() {
       setErr('Network error while contacting M-Pesa. Please try again.')
       setStkStatus('')
       setBusy(false)
+      setPaymentPhase('idle')
+      setOpen('cart')
     }
+  }
+
+  const cancelGracePeriod = () => {
+    if (paymentPhase !== 'grace') return
+    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current)
+    graceTimer.current = null
+    setPaymentPhase('idle')
+    setErr('Order cancelled before payment. Your cart is ready if you want to continue.')
+    setOpen('cart')
   }
 
   return (
@@ -1386,11 +1436,10 @@ export default function Diner() {
                 <div className="flex items-center gap-3">
                   <HapticButton
                     disabled={busy}
-                    onClick={pay}
+                    onClick={() => void pay()}
                     className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#0B2D5B] px-4 py-3.5 text-sm font-semibold text-white transition-[transform,opacity] active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none"
                   >
-                    {busy && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white motion-reduce:animate-none" />}
-                    {busy ? 'Processing payment…' : `Pay ${kes(grandTotal)} →`}
+                    {`Pay ${kes(grandTotal)} →`}
                   </HapticButton>
                   <button
                     type="button"
@@ -1408,16 +1457,40 @@ export default function Diner() {
           </div>
         </div>
       )}
+      {(paymentPhase === 'grace' || paymentPhase === 'verification' || paymentPhase === 'error') && !done && (
+        <div className="fixed inset-0 z-50 flex min-h-dvh w-full flex-col justify-between bg-[#FAF9F6] text-ink">
+          <header className="relative flex w-full items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
+            <button type="button" aria-label={paymentPhase === 'grace' ? 'Cancel order during grace period' : 'Payment locked'} onClick={cancelGracePeriod} disabled={paymentPhase !== 'grace'} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] disabled:opacity-40 motion-reduce:transition-none">
+              <ArrowLeft size={20} />
+            </button>
+            <div className="pointer-events-none absolute left-1/2 top-[calc(0.75rem+env(safe-area-inset-top,0px))] flex h-11 w-[calc(100%-8rem)] -translate-x-1/2 flex-col justify-center text-center">
+              <p className="truncate text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
+            </div>
+            <button type="button" aria-label={waiterState === 'sent' ? 'Waiter notified' : 'Call waiter'} onClick={() => void handleWaiterTap()} disabled={waiterState === 'sending'} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none">
+              {waiterState === 'sent' ? <Check size={19} className="text-[#C8A24B]" /> : <BellRing size={18} className="text-[#C8A24B]" />}
+            </button>
+          </header>
+          <main className="flex flex-1 flex-col items-center justify-center" aria-live="polite">
+            <div className="relative grid h-64 w-64 place-items-center" role="status" aria-label={paymentPhase === 'grace' ? 'Holding order' : paymentPhase === 'verification' ? 'Confirming payment' : paymentFlowError}>
+              <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
+              <div aria-hidden="true" className="absolute inset-7 rounded-full border border-[#C8A24B]/45" />
+              <div aria-hidden="true" className="absolute inset-14 rounded-full border border-[#C8A24B]/60" />
+              <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] text-[#C8A24B]">
+                {paymentPhase === 'verification' ? <span aria-hidden="true" className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] motion-reduce:animate-none" /> : paymentPhase === 'error' ? <X size={38} aria-hidden="true" /> : <CreditCard size={34} aria-hidden="true" />}
+              </div>
+            </div>
+          </main>
+          <section className="w-full rounded-t-3xl bg-white px-5 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-center">
+            <p className="text-sm font-semibold text-[#0B2D5B]" aria-live="polite">{paymentPhase === 'grace' ? 'Holding order' : paymentPhase === 'verification' ? 'Confirming payment' : paymentFlowError}</p>
+            {paymentPhase === 'grace' && (
+              <button type="button" onClick={cancelGracePeriod} className="mt-4 w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-transform active:scale-[.97] motion-reduce:transition-none">
+                Cancel Order
+              </button>
+            )}
+          </section>
+        </div>
+      )}
       {done && (() => {
-        const createdMs = new Date(done.created_at).getTime() || Date.now()
-        const estArrival = new Date(createdMs + 15 * 60000).toLocaleTimeString('en-KE', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-        const latestArrival = new Date(createdMs + 25 * 60000).toLocaleTimeString('en-KE', {
-          hour: '2-digit',
-          minute: '2-digit',
-        })
         const seatText = done.seating_area
           ? `${done.seating_area} #${done.table_no}`
           : `Table ${done.table_no}`
@@ -1487,24 +1560,9 @@ export default function Diner() {
           }
         }
 
-        const requestOrderCancellation = async () => {
-          if (cancelRequested || cancelRequestBusy) return
-          setCancelRequestBusy(true)
-          try {
-            await sendWaiterCall(areaLabel, table, `Cancellation request for order ${done.reference}`)
-            setCancelRequested(true)
-            setWaiterToast('Cancellation request sent to staff')
-          } catch {
-            hapticError()
-            setWaiterToast('Could not send the cancellation request. Please try again.')
-          } finally {
-            setCancelRequestBusy(false)
-          }
-        }
-
         const orderHeader = (subtitle: string) => (
           <>
-            <header className="relative z-20 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
+            <header className="relative z-20 flex w-full items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
               <div className="relative">
                 <button
                   type="button"
@@ -1516,12 +1574,12 @@ export default function Diner() {
                     setOrderLocationOpen((open) => !open)
                     setOrderWaiterMenuOpen(false)
                   }}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-sm transition-[transform,scale] motion-reduce:transition-none"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] motion-reduce:transition-none"
                 >
                   <MapPin size={19} className="text-gold-text" />
                 </button>
                 {orderLocationOpen && (
-                  <div className="rngc-popover rngc-popover-left absolute left-0 top-full z-[60] mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-2xl border border-navy/10 bg-white p-3 text-navy shadow-xl">
+                  <div className="rngc-popover rngc-popover-left absolute left-0 top-full z-[60] mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-2xl border border-navy/10 bg-white p-3 text-navy">
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/60">Choose table location</p>
                     <div className="mb-3 flex rounded-full bg-navy/10 p-1">
                       {Object.values(SEATING_AREAS).map((location) => (
@@ -1532,7 +1590,7 @@ export default function Diner() {
                             setMoveArea(location.id)
                             if (moveTableNum > location.max) setMoveTableNum(1)
                           }}
-                          className={`flex-1 rounded-full px-2 py-2 text-xs ${moveArea === location.id ? 'bg-white font-semibold text-navy shadow-sm' : 'text-ink/70'}`}
+                          className={`flex-1 rounded-full px-2 py-2 text-xs ${moveArea === location.id ? 'bg-white font-semibold text-navy' : 'text-ink/70'}`}
                         >
                           {location.label}
                         </button>
@@ -1556,7 +1614,7 @@ export default function Diner() {
                   </div>
                 )}
               </div>
-              <div className="min-w-0 text-center">
+              <div className="pointer-events-none absolute left-1/2 top-[calc(0.75rem+env(safe-area-inset-top,0px))] flex h-11 w-[calc(100%-8rem)] -translate-x-1/2 flex-col justify-center text-center">
                 <p className="truncate text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
                 <p className="mt-0.5 text-xs text-ink/65">{subtitle}</p>
               </div>
@@ -1570,12 +1628,12 @@ export default function Diner() {
                     setOrderWaiterMenuOpen((open) => !open)
                     setOrderLocationOpen(false)
                   }}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-sm transition-[transform,scale] motion-reduce:transition-none"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] motion-reduce:transition-none"
                 >
                   <BellRing size={18} className="text-gold-text" />
                 </button>
                 {orderWaiterMenuOpen && (
-                  <div role="menu" aria-label="Waiter options" className="rngc-popover absolute right-0 top-full z-[60] mt-2 w-52 overflow-hidden rounded-2xl border border-navy/10 bg-white p-2 text-navy shadow-xl">
+                  <div role="menu" aria-label="Waiter options" className="rngc-popover absolute right-0 top-full z-[60] mt-2 w-52 overflow-hidden rounded-2xl border border-navy/10 bg-white p-2 text-navy">
                     <button type="button" role="menuitem" disabled={orderWaiterBusy} onClick={() => void requestWaiterFromOrder()} className="w-full rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-cream disabled:opacity-50">{orderWaiterBusy ? 'Sending…' : 'Call Waiter'}</button>
                     <button type="button" role="menuitem" onClick={() => { setOrderWaiterMenuOpen(false); setOrderInstructionsOpen(true) }} className="w-full rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-cream">Add Instructions</button>
                   </div>
@@ -1621,234 +1679,59 @@ export default function Diner() {
           </>
         )
 
+        const orderStatusScreen = (
+          subtitle: string,
+          copy: string,
+          stage: 'holding' | 'verifying' | 'confirmed' | 'kitchen' | 'out' | 'error',
+          allowCancel = false
+        ) => (
+          <div className="fixed inset-0 z-50 flex min-h-dvh w-full flex-col justify-between bg-[#FAF9F6] text-ink">
+            {orderHeader(subtitle)}
+            <main className="flex flex-1 flex-col items-center justify-center" aria-live="polite">
+              <div className="relative grid h-64 w-64 place-items-center" aria-label={copy} role="status">
+                <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
+                <div aria-hidden="true" className="absolute inset-7 rounded-full border border-[#C8A24B]/45" />
+                <div aria-hidden="true" className="absolute inset-14 rounded-full border border-[#C8A24B]/60" />
+                <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] text-[#C8A24B]">
+                  {stage === 'confirmed' ? <Check size={42} strokeWidth={2.5} aria-hidden="true" className="rngc-confirm-pop" /> : stage === 'error' ? <BellRing size={34} aria-hidden="true" /> : stage === 'out' ? <ShoppingCart size={34} aria-hidden="true" /> : stage === 'kitchen' ? <Clock size={34} aria-hidden="true" /> : stage === 'holding' ? <CreditCard size={34} aria-hidden="true" /> : <span aria-hidden="true" className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] motion-reduce:animate-none" />}
+                </div>
+              </div>
+            </main>
+            <section className="w-full rounded-t-3xl bg-white px-5 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-center">
+              <p className="text-sm font-semibold text-[#0B2D5B]" aria-live="polite">{copy}</p>
+              {allowCancel && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current)
+                    graceTimer.current = null
+                    setPaymentPhase('idle')
+                    setOpen('cart')
+                  }}
+                  className="mt-4 w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-transform active:scale-[.97] motion-reduce:transition-none"
+                >
+                  Cancel Order
+                </button>
+              )}
+            </section>
+          </div>
+        )
+
         if (done.status === 'New') {
-          return (
-            <div className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col bg-[#FAF9F6] text-ink">
-              <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-                {orderHeader(placementSent ? 'Order Confirmed' : 'Sending to the kitchen')}
-
-                <main className="flex flex-1 flex-col items-center justify-center pb-6">
-                  <div className="relative grid h-64 w-64 place-items-center sm:h-72 sm:w-72" aria-live="polite" aria-label={placementSent ? 'Order sent to the kitchen' : 'Sending order to the kitchen'}>
-                    <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
-                    <div aria-hidden="true" className="absolute inset-[1.6rem] rounded-full border border-[#C8A24B]/45" />
-                    <div aria-hidden="true" className="absolute inset-[3.2rem] rounded-full border border-[#C8A24B]/60" />
-                    <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] shadow-sm">
-                      <span aria-hidden="true" className={`absolute h-9 w-9 rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] transition-[transform,opacity] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none ${placementSent ? 'scale-75 opacity-0' : 'animate-spin scale-100 opacity-100'}`} />
-                      <Check size={42} strokeWidth={2.5} aria-hidden="true" className={`text-[#C8A24B] transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${placementSent ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`} />
-                    </div>
-                  </div>
-
-                  <div className="-mx-5 mt-auto w-[calc(100%+2.5rem)] rounded-t-3xl border-t border-[#C8A24B]/25 bg-white px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-6 text-center shadow-[0_-8px_24px_rgba(11,45,91,0.05)]">
-                    <p className="mb-4 text-sm font-semibold text-navy" aria-live="polite">
-                      {cancelRequested
-                        ? 'Your cancellation request was sent to staff.'
-                        : placementSent
-                          ? 'Order has been sent to the kitchen'
-                          : 'Sending your order to the kitchen…'}
-                    </p>
-                    <button
-                      type="button"
-                      disabled={cancelRequested || cancelRequestBusy}
-                      onClick={() => void requestOrderCancellation()}
-                      className="w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-[transform,scale,opacity] duration-200 disabled:opacity-50 motion-reduce:transition-none"
-                    >
-                      {cancelRequested ? 'Cancellation Requested' : cancelRequestBusy ? 'Sending request…' : 'Cancel Request'}
-                    </button>
-                  </div>
-                </main>
-              </div>
-            </div>
+          return orderStatusScreen(
+            'Order Status',
+            paymentPhase === 'confirmed' ? 'Payment confirmed' : 'Waiting for kitchen',
+            paymentPhase === 'confirmed' ? 'confirmed' : 'kitchen'
           )
         }
 
-        if (done.status === 'Preparing' || done.status === 'Out for Delivery') {
-          return (
-            <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
-              <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-                {orderHeader('Order Confirmed')}
-
-                {/* ETA & Segmented Progress Bar */}
-                <div className="px-5 pt-4">
-                  <div className="flex items-baseline justify-between">
-                    <span className="font-display text-4xl font-bold text-navy">
-                      {estArrival}
-                    </span>
-                    <span className="text-xs font-medium text-ink/70">Estimated arrival</span>
-                  </div>
-
-                  <h2 className="mt-3 font-display text-2xl font-bold text-navy">
-                    {done.status === 'Preparing'
-                      ? 'Preparing your order...'
-                      : 'On the way to your table...'}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-ink/70">
-                    Latest arrival by {latestArrival}
-                  </p>
-                </div>
-
-                {/* Center Royal Illustration */}
-                <div className="flex flex-1 items-center justify-center p-6">
-                  {done.status === 'Preparing' ? (() => {
-                    const variant =
-                      done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
-                    if (variant === 1) {
-                      // Wok over flames with pouring oil bottle & spice bowls (Royal Navy & Gold)
-                      return (
-                        <svg viewBox="0 0 180 160" className="h-48 w-48" aria-hidden="true">
-                          {/* Pouring bottle */}
-                          <g transform="rotate(-24 48 48)">
-                            <rect x="28" y="30" width="38" height="22" rx="5" fill="#0B2D5B" />
-                            <rect x="66" y="36" width="12" height="10" rx="2" fill="#C8A24B" />
-                            <rect x="36" y="35" width="18" height="12" rx="2" fill="#C8A24B" opacity="0.85" />
-                          </g>
-                          {/* Flames */}
-                          <path d="M74 92c0-10 8-18 8-18s8 8 8 18c0 5-3 8-8 8s-8-3-8-8Z" fill="#C8A24B" />
-                          <path d="M92 92c0-12 9-22 9-22s9 10 9 22c0 6-4 9-9 9s-9-3-9-9Z" fill="#D97706" />
-                          <path d="M110 92c0-9 7-16 7-16s7 7 7 16c0 5-3 8-7 8s-7-3-7-8Z" fill="#C8A24B" />
-                          {/* Spatula */}
-                          <rect x="103" y="42" width="6" height="44" rx="3" transform="rotate(14 103 42)" fill="#0B2D5B" />
-                          {/* Wok */}
-                          <rect x="34" y="96" width="112" height="8" rx="4" fill="#0B2D5B" />
-                          <path d="M46 100h88c-4 22-20 34-44 34s-40-12-44-34Z" fill="#0B2D5B" />
-                          {/* Spice bowls */}
-                          <path d="M112 128h24c-2 8-6 12-12 12s-10-4-12-12Z" fill="#C8A24B" />
-                          <path d="M138 128h24c-2 8-6 12-12 12s-10-4-12-12Z" fill="#173D73" />
-                        </svg>
-                      )
-                    }
-                    if (variant === 2) {
-                      // Chef's skillet & cloche prep
-                      return (
-                        <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
-                          <path d="M52 44c0-8 8-10 8-18M80 40c0-8 8-10 8-18M108 44c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-                          <rect x="14" y="88" width="36" height="9" rx="4.5" fill="#C8A24B" />
-                          <path d="M46 84h84v14c0 16-14 26-42 26s-42-10-42-26V84Z" fill="#0B2D5B" />
-                          <ellipse cx="88" cy="84" rx="42" ry="8" fill="#173D73" />
-                          <circle cx="78" cy="76" r="7" fill="#C8A24B" />
-                          <circle cx="96" cy="78" r="6" fill="#FAF9F6" />
-                        </svg>
-                      )
-                    }
-                    // Default variant 0: Simmering pot
-                    return (
-                      <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
-                        <path d="M58 34c0-8 8-10 8-18M80 30c0-8 8-10 8-18M102 34c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-                        <rect x="38" y="64" width="84" height="62" rx="10" fill="#0B2D5B" />
-                        <rect x="46" y="72" width="12" height="46" rx="4" fill="#173D73" />
-                        <rect x="26" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
-                        <rect x="122" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
-                        <path d="M44 64c6-12 22-18 36-18s30 6 36 18Z" fill="#FAF9F6" stroke="#C8A24B" strokeWidth="3" />
-                        <rect x="86" y="34" width="7" height="32" rx="3.5" transform="rotate(22 86 34)" fill="#C8A24B" />
-                      </svg>
-                    )
-                  })() : (() => {
-                    const outVariant =
-                      done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
-                    if (outVariant === 1) {
-                      // Serving tray with plate & drink glass in motion
-                      return (
-                        <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
-                          <path d="M22 72h18M16 86h24" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" />
-                          <circle cx="84" cy="84" r="24" fill="#FAF9F6" stroke="#0B2D5B" strokeWidth="5" />
-                          <circle cx="84" cy="84" r="12" fill="#C8A24B" opacity="0.85" />
-                          <path d="M122 54h22l-4 40h-14l-4-40Z" fill="#0B2D5B" />
-                          <rect x="120" y="48" width="26" height="6" rx="3" fill="#C8A24B" />
-                          <rect x="38" y="108" width="118" height="10" rx="5" fill="#0B2D5B" />
-                        </svg>
-                      )
-                    }
-                    if (outVariant === 2) {
-                      // Golf club / runner express delivery motion
-                      return (
-                        <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
-                          <path d="M24 66h28M18 82h34M28 98h24" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" />
-                          <rect x="64" y="54" width="76" height="54" rx="12" fill="#0B2D5B" />
-                          <circle cx="102" cy="81" r="14" fill="#C8A24B" />
-                          <path d="M96 81h12M102 75v12" stroke="#0B2D5B" strokeWidth="3" strokeLinecap="round" />
-                          <circle cx="80" cy="120" r="10" fill="#0B2D5B" stroke="#C8A24B" strokeWidth="3" />
-                          <circle cx="126" cy="120" r="10" fill="#0B2D5B" stroke="#C8A24B" strokeWidth="3" />
-                        </svg>
-                      )
-                    }
-                    // Default variant 0: Royal cloche dome
-                    return (
-                      <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
-                        <circle cx="80" cy="48" r="8" fill="#C8A24B" />
-                        <path d="M30 106a50 50 0 0 1 100 0Z" fill="#0B2D5B" />
-                        <path d="M46 96a36 36 0 0 1 22-30" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-                        <rect x="20" y="106" width="120" height="10" rx="5" fill="#C8A24B" />
-                      </svg>
-                    )
-                  })()}
-                </div>
-
-                {/* Bottom Delivery Details Drawer */}
-                <div className="rounded-t-2xl border-t border-gold/40 bg-ivory p-5 shadow-lg">
-                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-navy/20" />
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-display text-xl font-bold text-navy">Delivery Details</h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoveArea(area)
-                        setMoveTableNum(table)
-                        setMovingTable((v) => !v)
-                      }}
-                      className="text-xs font-semibold text-gold-text underline underline-offset-2"
-                    >
-                      {movingTable ? 'Cancel' : 'Moved tables?'}
-                    </button>
-                  </div>
-                  {moveNotice && (
-                    <p className="mt-2 rounded-md bg-gold/20 px-2.5 py-1 text-xs font-semibold text-navy">
-                      {moveNotice}
-                    </p>
-                  )}
-                  {movingTable && (
-                    <div className="mt-3 space-y-2 rounded-xl border border-navy/15 bg-cream p-3">
-                      <div className="flex rounded-full bg-navy/10 p-1">
-                        {Object.values(SEATING_AREAS).map((a) => (
-                          <button
-                            key={a.id}
-                            type="button"
-                            onClick={() => {
-                              setMoveArea(a.id)
-                              if (moveTableNum > a.max) setMoveTableNum(1)
-                            }}
-                            className={`flex-1 rounded-full py-1 text-xs ${
-                              moveArea === a.id
-                                ? 'bg-white font-semibold text-navy shadow-sm'
-                                : 'text-ink/70'
-                            }`}
-                          >
-                            {a.label}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-6 gap-1">
-                        {Array.from({ length: SEATING_AREAS[moveArea].max }, (_, i) => i + 1).map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            onClick={() => confirmTableMove(moveArea, n)}
-                            className={`rounded py-1 text-xs font-semibold ${
-                              moveTableNum === n && moveArea === area
-                                ? 'bg-navy text-gold'
-                                : 'bg-ivory text-navy hover:bg-gold/25'
-                            }`}
-                          >
-                            #{n}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )
+        if (done.status === 'Preparing') {
+          return orderStatusScreen('Order Status', 'Staff notified', 'kitchen')
         }
 
+        if (done.status === 'Out for Delivery') {
+          return orderStatusScreen('Order Status', 'Order is on the way', 'out')
+        }
         if (done.status === 'Served') return null
 
         // Fallback for any unrecognized status.
