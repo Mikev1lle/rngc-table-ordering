@@ -281,10 +281,10 @@ export function ReserveTableModal({
             <div className="space-y-4">
               <div className="rounded-2xl border border-gold/40 bg-ivory p-4 text-xs text-navy">
                 <p className="font-bold">
-                  {meal}, {SEATING_AREAS[area].label}
+                  {meal} &bull; {SEATING_AREAS[area].label}
                 </p>
                 <p className="mt-1 text-ink/80">
-                  {date} at {time}, {guests} {guests === 1 ? 'guest' : 'guests'}
+                  {date} at {time} &bull; {guests} {guests === 1 ? 'guest' : 'guests'}
                 </p>
               </div>
 
@@ -335,7 +335,7 @@ export function ReserveTableModal({
                 onClick={submitReservation}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-navy py-3.5 text-sm font-bold text-gold shadow-md disabled:opacity-60"
               >
-                <span>{busy ? 'Reserving' : 'Reserve Table'}</span>
+                <span>{busy ? 'Reserving...' : 'Reserve Table'}</span>
                 <ArrowRight size={16} />
               </HapticButton>
             </div>
@@ -354,10 +354,10 @@ export function ReserveTableModal({
               </div>
               <div className="rounded-2xl border border-navy/10 bg-ivory p-4 text-left text-sm">
                 <p className="font-bold text-navy">
-                  {confirmed.seating_area}, {confirmed.meal_period}
+                  {confirmed.seating_area} &bull; {confirmed.meal_period}
                 </p>
                 <p className="mt-1 text-xs text-ink/75">
-                  {confirmed.reserve_date} at {confirmed.reserve_time},{' '}
+                  {confirmed.reserve_date} at {confirmed.reserve_time} &bull;{' '}
                   {confirmed.guests} {confirmed.guests === 1 ? 'guest' : 'guests'}
                 </p>
                 <p className="mt-2 text-xs text-navy">

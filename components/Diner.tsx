@@ -13,7 +13,7 @@ import {
   Clock,
   Check,
   BellRing,
-  CalendarDays,
+  Calendar,
   Star,
   MapPin,
   User,
@@ -21,22 +21,7 @@ import {
   Smartphone,
   CreditCard,
   Users,
-  Utensils,
-  Gift,
-  Egg,
-  Coffee,
-  CupSoda,
-  Salad,
-  Drumstick,
-  Beef,
-  Soup,
-  Pizza,
-  Cake,
-  ListFilter,
-  List,
-  Trash2,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import TopBar from './TopBar'
 import { ReserveTableModal } from './ReserveTableModal'
 import HapticButton from './HapticButton'
@@ -57,21 +42,14 @@ type Line = { key: string; id: string; name: string; price: number; was: number;
 type Pick = { id: string; name: string; price: number; was: number; notes: string }
 type PastPick = { profile: string; item: Pick; created_at: string }
 type WaiterState = 'idle' | 'armed' | 'sending' | 'sent' | 'error'
-type PaymentPhase = 'idle' | 'grace' | 'verification' | 'confirmed' | 'kitchen' | 'error'
 
 const DIETARY_FILTERS = ['Vegetarian', 'Spicy', 'Gluten-Free', 'Nut-Free'] as const
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  All: Utensils,
-  'Deals & Packages': Gift,
-  'Breakfast & Pastries': Egg,
-  'Barista, Teas & Coffees': Coffee,
-  'Fresh Juices, Shakes & Smoothies': CupSoda,
-  'Starters, Salads & Bar Bitings': Salad,
-  'Mains: Chicken, Meat & Fish': Drumstick,
-  'Platters, BBQ & Koroga Specials': Beef,
-  'Indian Corner (Veg & Non-Veg)': Soup,
-  'Pizzas, Burgers, Sandwiches & Pasta': Pizza,
-  'Accompaniments & Sweet Treats': Cake,
+const CATEGORY_ICONS: Record<string, string> = {
+  All: '🍽️', 'Deals & Packages': '🎁', 'Breakfast & Pastries': '🍳',
+  'Barista, Teas & Coffees': '☕', 'Fresh Juices, Shakes & Smoothies': '🥤',
+  'Starters, Salads & Bar Bitings': '🥗', 'Mains: Chicken, Meat & Fish': '🍗',
+  'Platters, BBQ & Koroga Specials': '🥩', 'Indian Corner (Veg & Non-Veg)': '🍛',
+  'Pizzas, Burgers, Sandwiches & Pasta': '🍕', 'Accompaniments & Sweet Treats': '🍰',
 }
 const btn =
   'rounded-md bg-gold px-5 py-2.5 text-sm font-semibold text-navy hover:brightness-105 disabled:opacity-50 transition'
@@ -154,14 +132,15 @@ export default function Diner() {
   const [stkStatus, setStkStatus] = useState('')
   const [waiterState, setWaiterState] = useState<WaiterState>('idle')
   const [waiterToast, setWaiterToast] = useState('')
-  const [paymentPhase, setPaymentPhase] = useState<PaymentPhase>('idle')
-  const [paymentFlowError, setPaymentFlowError] = useState('')
+  const [placementSent, setPlacementSent] = useState(false)
   const [orderLocationOpen, setOrderLocationOpen] = useState(false)
   const [orderWaiterMenuOpen, setOrderWaiterMenuOpen] = useState(false)
   const [orderWaiterBusy, setOrderWaiterBusy] = useState(false)
   const [orderInstructionsOpen, setOrderInstructionsOpen] = useState(false)
   const [orderInstructionChips, setOrderInstructionChips] = useState<string[]>([])
   const [orderInstructionNote, setOrderInstructionNote] = useState('')
+  const [cancelRequested, setCancelRequested] = useState(false)
+  const [cancelRequestBusy, setCancelRequestBusy] = useState(false)
   const [rateOrder, setRateOrder] = useState<Order | null>(null)
   const [rating, setRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
@@ -186,7 +165,6 @@ export default function Diner() {
   const [view, setView] = useState<'cards' | 'compact'>('cards')
   const [restored, setRestored] = useState(false)
   const paying = useRef(false)
-  const graceTimer = useRef<number | null>(null)
   const waiterStateRef = useRef<WaiterState>('idle')
   const waiterDockRef = useRef<HTMLDivElement>(null)
   const waiterArmTimer = useRef<number | null>(null)
@@ -278,7 +256,6 @@ export default function Diner() {
     if (waiterArmTimer.current !== null) window.clearTimeout(waiterArmTimer.current)
     if (waiterCooldownTimer.current !== null) window.clearTimeout(waiterCooldownTimer.current)
     if (waiterErrorTimer.current !== null) window.clearTimeout(waiterErrorTimer.current)
-    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current)
   }, [])
 
   useEffect(() => {
@@ -313,10 +290,14 @@ export default function Diner() {
   }, [done?.id])
 
   useEffect(() => {
-    if (!done || done.status !== 'New' || paymentPhase !== 'confirmed') return
-    const timer = window.setTimeout(() => setPaymentPhase('kitchen'), 900)
+    if (!done || done.status !== 'New') {
+      setPlacementSent(false)
+      return
+    }
+    setPlacementSent(false)
+    const timer = window.setTimeout(() => setPlacementSent(true), 650)
     return () => window.clearTimeout(timer)
-  }, [done?.id, done?.status, paymentPhase])
+  }, [done?.id, done?.status])
 
   useEffect(() => {
     if (!done || done.status !== 'Served') return
@@ -325,7 +306,6 @@ export default function Diner() {
     setReviewText('')
     setReviewDone(false)
     setDone(null)
-    setPaymentPhase('idle')
     setOpen('rate')
   }, [done?.id, done?.status])
 
@@ -469,39 +449,23 @@ export default function Diner() {
     }
   }
 
-  const pay = async (afterGrace = false) => {
-    const stopBeforeCharge = (message: string) => {
-      setErr(message)
-      if (afterGrace) {
-        setPaymentPhase('idle')
-        setOpen('cart')
-      }
-    }
+  const pay = async () => {
     const soldOutInCart = cart.filter((l) => {
       const m = menu.find((i) => i.id === l.id)
       return m && m.available === false
     })
     if (soldOutInCart.length) {
-      stopBeforeCharge(`Just sold out: ${soldOutInCart.map((x) => x.name).join(', ')}. Please remove before paying.`)
+      setErr(`Just sold out: ${soldOutInCart.map((x) => x.name).join(', ')}. Please remove before paying.`)
       return
     }
     if (method === 'member' && !member) {
-      stopBeforeCharge('Please enter and link your Member Card details above, or switch to Phone (M-Pesa).')
+      setErr('Please enter and link your Member Card details above, or switch to Phone (M-Pesa).')
       return
     }
     const m = method === 'member' && member ? 'member' : 'mpesa'
     if (m === 'mpesa' && !guestName.trim()) {
-      stopBeforeCharge('Please enter your name so the waiter knows who to ask for at your table.')
+      setErr('Please enter your name so the waiter knows who to ask for at your table.')
       return
-    }
-    if (!afterGrace && splitWays > 1) {
-      const startIdx = m === 'member' ? 1 : 0
-      for (let i = startIdx; i < splitWays; i++) {
-        if (!splitPhones[i]?.trim()) {
-          stopBeforeCharge(`Enter the M-Pesa phone number for Share ${i + 1}.`)
-          return
-        }
-      }
     }
     const customerName = m === 'member' ? member!.name : guestName.trim()
     try {
@@ -514,20 +478,6 @@ export default function Diner() {
         setReturningName(member.name)
       }
     } catch {}
-    if (!afterGrace) {
-      if (paying.current) return
-      setPaymentFlowError('')
-      setErr('')
-      setStkStatus('')
-      setPaymentPhase('grace')
-      setOpen('')
-      graceTimer.current = window.setTimeout(() => {
-        graceTimer.current = null
-        setPaymentPhase('verification')
-        void pay(true)
-      }, 5000)
-      return
-    }
     if (paying.current) return
     paying.current = true
     setBusy(true)
@@ -545,7 +495,7 @@ export default function Diner() {
               waiterNote.trim() ? `Waiter: ${waiterNote.trim()}` : '',
             ]
               .filter(Boolean)
-              .join(', ')
+              .join(' • ')
           : l.notes,
     }))
     const finish = (ref: string) =>
@@ -575,12 +525,13 @@ export default function Diner() {
               setPastPicks(next.filter((entry) => entry.profile === orderAgainProfile))
             } catch {}
           }
-          setPaymentPhase('confirmed')
+          setPlacementSent(false)
           setOrderLocationOpen(false)
           setOrderWaiterMenuOpen(false)
           setOrderInstructionsOpen(false)
           setOrderInstructionChips([])
           setOrderInstructionNote('')
+          setCancelRequested(false)
           setDone(o)
           setCart([])
           setTip(0)
@@ -591,10 +542,7 @@ export default function Diner() {
           setStkStatus('')
           setOpen('')
         })
-        .catch(() => {
-          setPaymentFlowError('Payment went through, but the order did not reach the kitchen. Please ask a staff member for help.')
-          setPaymentPhase('error')
-        })
+        .catch(() => setErr('Payment went through but the order did not send. Show this screen to a waiter.'))
         .finally(() => setBusy(false))
 
     if (splitWays > 1) {
@@ -603,13 +551,11 @@ export default function Diner() {
         if (!splitPhones[i]?.trim()) {
           setErr(`Enter the M-Pesa phone number for Share ${i + 1}.`)
           setBusy(false)
-          setPaymentPhase('idle')
-          setOpen('cart')
           return
         }
       }
       try {
-        setStkStatus(`Sending M-Pesa prompts to ${splitWays - startIdx} phone(s)`)
+        setStkStatus(`Sending M-Pesa prompts to ${splitWays - startIdx} phone(s)...`)
         const refs: string[] = m === 'member' ? [`ACCT-${member!.member_no}`] : []
         for (let i = startIdx; i < splitWays; i++) {
           const res = await fetch('/api/mpesa/stkpush', {
@@ -630,20 +576,16 @@ export default function Diner() {
             setErr(`Share ${i + 1}: ${data.error || 'Could not send M-Pesa prompt.'}`)
             setStkStatus('')
             setBusy(false)
-            setPaymentPhase('idle')
-            setOpen('cart')
             return
           }
           if (data.reference) refs.push(data.reference)
         }
-        setStkStatus(`All ${splitWays} share prompts sent. Confirming order`)
+        setStkStatus(`All ${splitWays} share prompts sent! Confirming order...`)
         setTimeout(() => finish(`SPLIT-${splitWays}-${refs[0]?.slice(-4) || Date.now().toString().slice(-4)}`), 2000)
       } catch {
         setErr('Network error while sending split M-Pesa prompts. Please try again.')
         setStkStatus('')
         setBusy(false)
-        setPaymentPhase('idle')
-        setOpen('cart')
       }
       return
     }
@@ -654,7 +596,7 @@ export default function Diner() {
     }
 
     try {
-      setStkStatus('Sending M-Pesa prompt to your phone')
+      setStkStatus('Sending M-Pesa prompt to your phone...')
       const res = await fetch('/api/mpesa/stkpush', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -676,32 +618,19 @@ export default function Diner() {
         setErr(data.error || 'Could not send M-Pesa prompt. Check your phone number.')
         setStkStatus('')
         setBusy(false)
-        setPaymentPhase('idle')
-        setOpen('cart')
         return
       }
-      setStkStatus(data.message || 'Check your phone and enter your M-Pesa PIN to complete payment')
+      setStkStatus(data.message || 'Check your phone and enter your M-Pesa PIN to complete payment...')
       setTimeout(() => finish(data.reference || 'MPESA-' + Date.now().toString().slice(-6)), 2000)
     } catch {
       setErr('Network error while contacting M-Pesa. Please try again.')
       setStkStatus('')
       setBusy(false)
-      setPaymentPhase('idle')
-      setOpen('cart')
     }
   }
 
-  const cancelGracePeriod = () => {
-    if (paymentPhase !== 'grace') return
-    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current)
-    graceTimer.current = null
-    setPaymentPhase('idle')
-    setErr('Order cancelled before payment. Your cart is ready if you want to continue.')
-    setOpen('cart')
-  }
-
   return (
-    <div className="min-h-dvh w-full min-w-0 max-w-full overflow-x-clip">
+    <div className="min-h-screen pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
 
       <TopBar
         area={area}
@@ -730,54 +659,20 @@ export default function Diner() {
         }}
         onSearchToggle={() => {
           setSearchOpen((v) => !v)
-          window.setTimeout(() => searchRef.current?.focus(), 60)
+          setTimeout(() => searchRef.current?.focus(), 60)
         }}
       />
 
-      <div className="relative z-20 w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/10 bg-[#FAF9F6]">
-        <nav aria-label="Menu actions and filters" className="no-scrollbar flex w-full min-w-0 max-w-full items-stretch gap-1 overflow-x-auto px-3 py-2">
-          <button type="button" onClick={() => setReserveOpen(true)} className={`relative flex min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${reserveOpen ? 'font-semibold text-navy' : 'text-navy/80'}`}>
-            <CalendarDays size={22} strokeWidth={1.7} aria-hidden="true" />
-            <span className="whitespace-nowrap text-[10px] leading-tight">Reserve Table</span>
-            {reserveOpen && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
-          </button>
-          <button type="button" aria-expanded={dietaryOpen} aria-pressed={Boolean(dietFilter)} onClick={() => setDietaryOpen((open) => !open)} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${dietFilter || dietaryOpen ? 'font-semibold text-navy' : 'text-navy/80'}`}>
-            <ListFilter size={22} strokeWidth={1.7} aria-hidden="true" />
-            <span className="whitespace-nowrap text-[10px] leading-tight">Dietary</span>
-            {(dietFilter || dietaryOpen) && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
-          </button>
-          <button type="button" aria-pressed={topPicksOnly} onClick={() => { setTopPicksOnly((v) => !v); setFamilyEatsOnly(false) }} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${topPicksOnly ? 'font-semibold text-navy' : 'text-navy/80'}`}>
-            <Star size={22} strokeWidth={1.7} aria-hidden="true" />
-            <span className="whitespace-nowrap text-[10px] leading-tight">Top Picks</span>
-            {topPicksOnly && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
-          </button>
-          <button type="button" aria-pressed={familyEatsOnly} onClick={() => { setFamilyEatsOnly((v) => !v); setTopPicksOnly(false) }} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${familyEatsOnly ? 'font-semibold text-navy' : 'text-navy/80'}`}>
-            <Users size={22} strokeWidth={1.7} aria-hidden="true" />
-            <span className="whitespace-nowrap text-[10px] leading-tight">Family Eats</span>
-            {familyEatsOnly && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
-          </button>
-          <button type="button" aria-pressed={view === 'compact'} onClick={() => setView(view === 'cards' ? 'compact' : 'cards')} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${view === 'compact' ? 'font-semibold text-navy' : 'text-navy/80'}`}>
-            <List size={22} strokeWidth={1.7} aria-hidden="true" />
-            <span className="whitespace-nowrap text-[10px] leading-tight">Compact List</span>
-            {view === 'compact' && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
-          </button>
-        </nav>
-        {dietaryOpen && <div className="rngc-popover rngc-popover-left absolute left-4 top-full z-50 mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-navy/10 bg-white p-3 shadow-xl">
-          <div className="mb-2 flex items-center justify-between"><strong className="text-sm text-navy">Dietary preferences</strong><button type="button" onClick={() => setDietFilter('')} className="text-xs font-semibold text-navy underline">Clear</button></div>
-          {DIETARY_FILTERS.map((filter) => <button key={filter} type="button" role="checkbox" aria-checked={dietFilter === filter} onClick={() => { setDietFilter((current) => current === filter ? '' : filter); setDietaryOpen(false) }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-ink hover:bg-cream"><span>{filter}</span><span className={`grid h-5 w-5 place-items-center rounded border ${dietFilter === filter ? 'border-navy bg-navy text-gold' : 'border-navy/25'}`}>{dietFilter === filter ? '✓' : ''}</span></button>)}
-        </div>}
-      </div>
-
       {/* Dynamic Changing Area Banner (Clubhouse vs Poolside) */}
-      <section className="relative w-full min-w-0 max-w-full overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
+      <section className="relative overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
         <img
           src={SEATING_AREAS[area].banner}
           alt={area === 'poolside' ? 'Royal Nairobi Golf Club Poolside' : 'Royal Nairobi Golf Club Clubhouse & Course'}
           className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#061833]/90 via-navy/75 to-navy/45" />
-        <div className="relative mx-auto w-full min-w-0 max-w-5xl">
-          <h2 className="mt-1 max-w-full break-words font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">Royal Club Dining</h2>
+        <div className="relative mx-auto max-w-5xl">
+          <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">Royal Club Dining</h2>
           <p className="mt-1.5 max-w-md text-xs text-cream/90 drop-shadow-sm sm:text-sm">
             Order from your {area === 'poolside' ? 'lounger' : 'table'} and enjoy the club.
           </p>
@@ -791,7 +686,7 @@ export default function Diner() {
                       onChange={(e) => setQ(e.target.value)}
                       placeholder="Search dishes, drinks or ingredients"
                       aria-label="Search the menu"
-                      className="w-full rounded-full border border-gold/50 bg-ivory py-2.5 pl-10 pr-9 text-sm text-ink shadow-md"
+                      className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-9 text-sm text-ink shadow-md backdrop-blur-sm"
                     />
                     {q && (
                       <button
@@ -808,52 +703,71 @@ export default function Diner() {
         </div>
       </section>
 
-      {/* Food category pill chips */}
-      <div className="w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/15 bg-[#FAF9F6]">
-        <nav aria-label="Menu categories" className="no-scrollbar flex w-full min-w-0 max-w-full items-center gap-2.5 overflow-x-auto px-4 py-3">
+      {/* Food category icon strip */}
+      <div className="border-b border-navy/15 bg-ivory">
+        <nav className="no-scrollbar mx-auto flex max-w-5xl gap-4 overflow-x-auto px-4 py-3.5">
           {CATS.map((c) => {
             const active = cat === c
             const meta = CAT_META[c] || { short: c, img: '/images/categories/all.jpg' }
-            const CategoryIcon = CATEGORY_ICONS[c] || Utensils
-            const categoryEmoji = c.startsWith('Indian Corner')
-              ? '🍛'
-              : c.startsWith('Pizzas, Burgers')
-                ? '🍕 🍔'
-                : ''
             return (
               <button
                 key={c}
                 type="button"
-                aria-pressed={active}
                 onClick={() => setCat(c)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none ${active ? 'border-[#C8A24B] bg-[#0B2D5B] font-semibold text-[#FAF9F6]' : 'border-navy/15 bg-white font-medium text-navy'}`}
+                className="group flex shrink-0 flex-col items-center gap-1.5 text-center"
               >
-                {categoryEmoji ? (
-                  <span aria-hidden="true" className="whitespace-nowrap text-sm leading-none">{categoryEmoji}</span>
-                ) : (
-                  <CategoryIcon size={16} strokeWidth={1.7} aria-hidden="true" />
-                )}
-                <span className="whitespace-nowrap">{meta.short}</span>
+                <div
+                  className={`grid h-14 w-14 place-items-center rounded-full border transition ${
+                    active
+                      ? 'border-gold bg-gold/15 shadow-sm scale-105'
+                      : 'border-navy/10 bg-white group-hover:border-gold'
+                  }`}
+                >
+                  <span aria-hidden="true" className="text-2xl">{CATEGORY_ICONS[c] || '🍴'}</span>
+                </div>
+                <span
+                  className={`max-w-[78px] truncate text-[11px] transition ${
+                    active
+                      ? 'font-bold text-navy underline decoration-gold decoration-2 underline-offset-4'
+                      : 'font-medium text-ink/75 group-hover:text-navy'
+                  }`}
+                >
+                  {meta.short}
+                </span>
               </button>
             )
           })}
         </nav>
       </div>
 
-      <main className="mx-auto w-full min-w-0 max-w-5xl px-4 pt-6 pb-28">
+      <div className="relative z-20 border-b border-navy/10 bg-white">
+        <div className="no-scrollbar mx-auto flex max-w-5xl items-center gap-2 overflow-x-auto px-4 py-3">
+          <button type="button" onClick={() => setReserveOpen(true)} className="action-chip shrink-0"><Calendar size={16}/>Reserve Table</button>
+          <button type="button" aria-expanded={dietaryOpen} onClick={() => setDietaryOpen((open) => !open)} className={`action-chip shrink-0 ${dietFilter ? 'active-action-chip' : ''}`}>Dietary {dietFilter ? <span className="rounded-full bg-gold px-1.5 text-[10px]">1</span> : null}<ChevronRight size={14} className="rotate-90"/></button>
+          <button type="button" aria-pressed={topPicksOnly} onClick={() => { setTopPicksOnly((v) => !v); setFamilyEatsOnly(false) }} className={`action-chip shrink-0 ${topPicksOnly ? 'active-action-chip' : ''}`}><Star size={15}/>Top Picks</button>
+          <button type="button" aria-pressed={familyEatsOnly} onClick={() => { setFamilyEatsOnly((v) => !v); setTopPicksOnly(false) }} className={`action-chip shrink-0 ${familyEatsOnly ? 'active-action-chip' : ''}`}><Users size={15}/>Family Eats</button>
+          <button type="button" aria-pressed={view === 'compact'} onClick={() => setView(view === 'cards' ? 'compact' : 'cards')} className="action-chip shrink-0">{view === 'cards' ? 'Compact list' : 'Food cards'}</button>
+        </div>
+        {dietaryOpen && <div className="rngc-popover rngc-popover-left absolute left-4 top-full z-50 mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-navy/10 bg-white p-3 shadow-xl">
+          <div className="mb-2 flex items-center justify-between"><strong className="text-sm text-navy">Dietary preferences</strong><button type="button" onClick={() => setDietFilter('')} className="text-xs font-semibold text-navy underline">Clear</button></div>
+          {DIETARY_FILTERS.map((filter) => <button key={filter} type="button" role="checkbox" aria-checked={dietFilter === filter} onClick={() => { setDietFilter((current) => current === filter ? '' : filter); setDietaryOpen(false) }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-ink hover:bg-cream"><span>{filter}</span><span className={`grid h-5 w-5 place-items-center rounded border ${dietFilter === filter ? 'border-navy bg-navy text-gold' : 'border-navy/25'}`}>{dietFilter === filter ? '✓' : ''}</span></button>)}
+        </div>}
+      </div>
+
+      <main className="mx-auto max-w-5xl px-4 pt-6">
         <div className="mb-4 flex items-center justify-between text-xs text-ink/70">
           <span aria-live="polite">{shown.length + shownDeals.length} menu choices</span>
           {(topPicksOnly || familyEatsOnly || dietFilter) && <button type="button" onClick={() => { setTopPicksOnly(false); setFamilyEatsOnly(false); setDietFilter('') }} className="font-semibold text-navy underline">Clear filters</button>}
         </div>
         {frequentlyOrdered.length > 0 && <section className="mb-8 rounded-2xl border border-gold/35 bg-ivory p-4 sm:p-5">
           <div className="mb-3"><p className="text-xs font-bold uppercase tracking-[0.14em] text-gold-text">Your favourites</p><h3 className="mt-1 font-display text-2xl font-bold text-navy">Order Again</h3><p className="mt-1 text-xs text-ink/65">Your most ordered items, saved for this phone or member on this device.</p></div>
-              <div className="grid w-full min-w-0 max-w-full gap-2 sm:grid-cols-2">{frequentlyOrdered.map(({ item, count: orderCount }) => {
+          <div className="grid gap-2 sm:grid-cols-2">{frequentlyOrdered.map(({ item, count: orderCount }) => {
             const dish = menu.find((entry) => entry.id === item.id)
             const deal = deals.find((entry) => entry.id === item.id)
             const unavailable = dish?.available === false || (!dish && !deal)
             const currentPrice = dish?.price ?? deal?.price ?? item.price
-            return <div key={item.id} className="flex w-full min-w-0 max-w-full items-center gap-3 rounded-xl border border-navy/10 bg-white p-3">
-              <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navy">{dish?.name || deal?.name || item.name}</p><p className="mt-0.5 text-xs text-ink/65">Ordered {orderCount} {orderCount === 1 ? 'time' : 'times'}, {kes(currentPrice)}</p></div>
+            return <div key={item.id} className="flex items-center gap-3 rounded-xl border border-navy/10 bg-white p-3">
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-navy">{dish?.name || deal?.name || item.name}</p><p className="mt-0.5 text-xs text-ink/65">Ordered {orderCount} {orderCount === 1 ? 'time' : 'times'} · {kes(currentPrice)}</p></div>
               <button type="button" disabled={unavailable} onClick={() => add({ id: item.id, name: dish?.name || deal?.name || item.name, price: currentPrice, was: deal?.was || item.was, notes: item.notes })} className="shrink-0 rounded-full bg-navy px-3 py-2 text-xs font-bold text-gold disabled:opacity-40">Add again</button>
             </div>
           })}</div>
@@ -869,24 +783,24 @@ export default function Diner() {
                 Clubhouse Specials
               </span>
             </div>
-            <div className="grid w-full min-w-0 max-w-full gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3">
               {shownDeals.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => setPick(d)}
-                  className="flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-md border border-gold/60 bg-ivory p-5 text-left shadow-sm transition hover:border-navy"
+                  className="flex flex-col justify-between rounded-md border border-gold/60 bg-ivory p-5 text-left shadow-sm transition hover:border-navy"
                 >
                   <div>
-                    <p className="break-words text-xs font-semibold uppercase tracking-wider text-gold-text">
-                      Serves {d.serves}, Save {kes(d.was - d.price)}
+                    <p className="text-xs font-semibold uppercase tracking-wider text-gold-text">
+                      Serves {d.serves} · Save {kes(d.was - d.price)}
                     </p>
-                    <h4 className="mt-1.5 break-words font-display text-2xl font-bold text-navy">
+                    <h4 className="mt-1.5 font-display text-2xl font-bold text-navy">
                       {d.name}
                     </h4>
-                    <p className="mt-1.5 break-words text-sm text-ink/75">{d.description}</p>
+                    <p className="mt-1.5 text-sm text-ink/75">{d.description}</p>
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-navy/10 pt-3">
-                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <p className="flex items-baseline gap-2">
                       <span className="text-lg font-bold text-navy">{kes(d.price)}</span>
                       <s className="text-xs text-ink/50">{kes(d.was)}</s>
                     </p>
@@ -905,12 +819,12 @@ export default function Diner() {
           const itemsInCat = shown.filter((i) => i.category === sectionCat)
           if (!itemsInCat.length) return null
           return (
-            <section key={sectionCat} className="mb-10 w-full min-w-0 max-w-full">
+            <section key={sectionCat} className="mb-10">
               <div className="mb-3 flex items-baseline justify-between border-b border-navy/20 pb-2">
-                <h3 className="min-w-0 break-words font-display text-3xl font-bold text-navy">{sectionCat}</h3>
-                <span className="shrink-0 text-xs text-ink/60">{itemsInCat.length} items</span>
+                <h3 className="font-display text-3xl font-bold text-navy">{sectionCat}</h3>
+                <span className="text-xs text-ink/60">{itemsInCat.length} items</span>
               </div>
-              <div className={view === 'cards' ? 'grid w-full min-w-0 max-w-full gap-3 sm:grid-cols-2' : 'grid w-full min-w-0 max-w-full gap-2'}>
+              <div className={view === 'cards' ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-2'}>
                 {itemsInCat.map((i) => {
                   const out = i.available === false
                   return (
@@ -918,18 +832,18 @@ export default function Diner() {
                       key={i.id}
                       disabled={out}
                       onClick={() => !out && setPick(i)}
-                      className={`flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition ${
+                      className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
                         out
                           ? 'cursor-not-allowed border-navy/10 bg-ivory/60 opacity-60'
                           : 'border-navy/15 bg-ivory hover:border-gold hover:shadow-sm'
                       }`}
                     >
                       <div>
-                        <div className="flex min-w-0 items-start justify-between gap-3">
-                          <span className="min-w-0 break-words font-display text-xl font-bold text-navy">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-display text-xl font-bold text-navy">
                             {i.name}
                           </span>
-                          <span className="shrink-0 whitespace-nowrap text-right font-semibold text-navy">
+                          <span className="whitespace-nowrap font-semibold text-navy">
                             {out ? (
                               <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-red-800">
                                 Sold Out
@@ -939,7 +853,7 @@ export default function Diner() {
                             )}
                           </span>
                         </div>
-                        {view === 'cards' && <p className="mt-1 break-words text-sm text-ink/70">{i.description}</p>}
+                        {view === 'cards' && <p className="mt-1 text-sm text-ink/70">{i.description}</p>}
                       </div>
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy/5 pt-2.5 text-xs">
@@ -948,10 +862,10 @@ export default function Diner() {
                             <Clock size={12} />
                             {i.prep_min} min
                           </span>
-                          {i.tags.length > 0 && <span>{i.tags.join(', ')}</span>}
+                          {i.tags.length > 0 && <span>· {i.tags.join(' · ')}</span>}
                           {i.nuts && (
                             <span className="font-semibold text-amber-800">
-                              , Contains Nuts
+                              · Contains Nuts
                             </span>
                           )}
                         </span>
@@ -978,11 +892,11 @@ export default function Diner() {
 
       <footer className="mt-14 border-t border-gold/30 bg-navy px-4 py-8 text-center text-ivory">
         <p className="font-display text-xl font-bold text-gold">Royal Nairobi Golf Club</p>
-        <p className="mt-1 text-xs text-ivory/80">#KaribuRoyal, #TheRealHomeOfGolf</p>
+        <p className="mt-1 text-xs text-ivory/80">#KaribuRoyal • #TheRealHomeOfGolf</p>
         <p className="mt-3 text-xs text-ivory/90">
-          Off Ngong Road Along Muchai Drive, +254 718 810 810 / +254 709 034 000
+          Off Ngong Road Along Muchai Drive • +254 718 810 810 / +254 709 034 000
         </p>
-        <p className="mt-1 text-xs text-gold">www.royalnairobigc.com, info@royalnairobigc.com</p>
+        <p className="mt-1 text-xs text-gold">www.royalnairobigc.com • info@royalnairobigc.com</p>
       </footer>
 
       <ReserveTableModal
@@ -994,20 +908,20 @@ export default function Diner() {
         memberNo={member?.member_no || null}
       />
 
-      {/* Compact floating cart and waiter controls stay clear of the mobile safe area. */}
+      {/* One centered, solid dock keeps cart and waiter actions clear of the safe area. */}
       {!done && !open && !pick && !reserveOpen && (
         <div
           className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3"
           style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
         >
-          <div ref={waiterDockRef} className="pointer-events-auto flex max-w-full items-center justify-center gap-3">
+          <div ref={waiterDockRef} className="pointer-events-auto flex max-w-full items-center justify-center gap-2">
             {count > 0 && (
               <HapticButton
                 onClick={() => setOpen('cart')}
-                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-full bg-[#0B2D5B] px-4 py-3 text-sm font-semibold text-ivory transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none sm:px-5"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-gold/50 bg-navy px-5 py-3 text-sm font-semibold tracking-wide text-ivory shadow-xl transition hover:brightness-110 sm:px-6"
               >
-                <ShoppingCart size={18} className="shrink-0 text-gold" />
-                <span className="whitespace-nowrap">View cart, {count}</span>
+                <ShoppingCart size={18} className="text-gold" />
+                <span>View cart &bull; {count}</span>
               </HapticButton>
             )}
             <button
@@ -1015,16 +929,25 @@ export default function Diner() {
               disabled={waiterState === 'sending'}
               aria-label={waiterState === 'armed' ? 'Confirm call waiter' : waiterState === 'sent' ? 'A waiter is on the way' : waiterState === 'sending' ? 'Sending waiter call' : 'Call waiter'}
               onClick={() => { void handleWaiterTap() }}
-              title={waiterState === 'armed' ? 'Tap again to confirm' : waiterState === 'sent' ? 'A waiter is on the way' : 'Call waiter'}
-              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border transition-[transform,opacity] active:scale-[.97] disabled:cursor-wait disabled:opacity-85 motion-reduce:transition-none ${
-                waiterState === 'sent'
-                  ? 'border-[#C8A24B] bg-[#0B2D5B] text-[#C8A24B]'
-                  : waiterState === 'armed'
-                    ? 'border-[#C8A24B] bg-[#C8A24B] text-[#0B2D5B]'
-                    : 'border-navy/15 bg-[#FAF9F6] text-[#0B2D5B]'
+              className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-gold/60 font-semibold shadow-xl transition disabled:cursor-wait disabled:opacity-85 ${
+                count > 0 && waiterState === 'idle'
+                  ? 'w-12 bg-cream text-navy'
+                  : count > 0 && waiterState === 'sent'
+                    ? 'w-12 bg-navy text-ivory'
+                    : 'px-4 text-sm bg-navy text-ivory hover:brightness-110'
               } ${waiterState === 'error' ? 'auth-shake border-red-400' : ''}`}
             >
-              {waiterState === 'sending' ? <Clock size={17} className="animate-spin" aria-hidden="true" /> : waiterState === 'sent' ? <Check size={19} aria-hidden="true" /> : waiterState === 'error' ? <X size={18} aria-hidden="true" /> : <BellRing size={18} aria-hidden="true" />}
+              {waiterState === 'armed' ? (
+                <><BellRing size={17} className="text-gold" /><span>Call waiter?</span></>
+              ) : waiterState === 'sending' ? (
+                <><Clock size={16} className="text-gold animate-spin" /><span>Sending...</span></>
+              ) : waiterState === 'sent' ? (
+                <><Check size={19} className="text-gold" />{count === 0 && <span>Waiter notified</span>}</>
+              ) : waiterState === 'error' ? (
+                <><X size={18} className="text-cream" />{count === 0 && <span>Try again</span>}</>
+              ) : (
+                <><BellRing size={17} className="text-gold" />{count === 0 && <span>Call Waiter</span>}</>
+              )}
             </button>
           </div>
         </div>
@@ -1118,7 +1041,7 @@ export default function Diner() {
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 rows={3}
-                placeholder="e.g. Fast service at Poolside, or food arrived cold"
+                placeholder="e.g. Fast service at Poolside, or food arrived cold..."
                 className={inp + ' mb-4'}
               />
               <div className="flex gap-2">
@@ -1205,7 +1128,7 @@ export default function Diner() {
                       </div>
                     ) : member ? (
                       <div className="mt-3 flex items-center justify-between py-2 text-sm text-navy">
-                        <span><span className="font-semibold">{member.name}</span><span className="ml-2 text-xs text-ink/60">Member #{member.member_no}, ending in {member.card_last4}</span></span>
+                        <span><span className="font-semibold">{member.name}</span><span className="ml-2 text-xs text-ink/60">#{member.member_no} ···· {member.card_last4}</span></span>
                         <Check size={18} className="text-navy" />
                       </div>
                     ) : (
@@ -1266,10 +1189,10 @@ export default function Diner() {
                           <p className="text-sm font-semibold text-navy">
                             Instructions for waiter
                           </p>
-                          <p className="break-words text-xs text-ink/70">
+                          <p className="truncate text-xs text-ink/70">
                             {waiterNote.trim()
                               ? waiterNote
-                              : 'Add note for cutlery, tissue or extra salt'}
+                              : 'Add note (extra cutlery, tissue, extra salt...)'}
                           </p>
                         </div>
                         <ChevronRight
@@ -1321,10 +1244,10 @@ export default function Diner() {
                         <Users size={19} className="shrink-0 text-navy" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-navy">Split bill equally</p>
-                          <p className="break-words text-xs text-ink/70">
+                          <p className="truncate text-xs text-ink/70">
                             {splitWays === 1
                               ? 'Full bill (1 person)'
-                              : `Split ${splitWays} ways, ${kes(Math.ceil(grandTotal / splitWays))} each`}
+                              : `Split ${splitWays} ways • ${kes(Math.ceil(grandTotal / splitWays))} each`}
                           </p>
                         </div>
                         <ChevronRight
@@ -1370,7 +1293,7 @@ export default function Diner() {
                                 return (
                                   <div key={idx} className="flex items-center gap-2">
                                     <span className="w-28 shrink-0 text-xs font-semibold text-navy">
-                                      Share {idx + 1}, {kes(amt)}
+                                      Share {idx + 1} • {kes(amt)}
                                     </span>
                                     {isMemberShare ? (
                                       <span className="flex-1 rounded-md border border-gold/60 bg-gold/10 px-2.5 py-1.5 text-xs font-semibold text-navy">
@@ -1389,7 +1312,7 @@ export default function Diner() {
                                             return copy
                                           })
                                         }}
-                                        placeholder="M-Pesa phone number"
+                                        placeholder="M-Pesa 07XX..."
                                         className={inp + ' py-1.5 text-xs'}
                                       />
                                     )}
@@ -1409,56 +1332,24 @@ export default function Diner() {
                       <h4 className="text-sm font-bold text-navy">Your order</h4>
                       <button type="button" onClick={() => setOpen('')} className="text-xs font-semibold text-navy underline decoration-gold underline-offset-4 active:scale-[.97]">Edit</button>
                     </div>
-                    {cart.map((l) => {
-                      const menuItem = menu.find((item) => item.id === l.id)
-                      const dealItem = deals.find((deal) => deal.id === l.id)
-                      const category = menuItem?.category || (dealItem ? 'Deals & Packages' : 'All')
-                      const artwork = CAT_META[category]?.img || CAT_META.All.img
-                      const metaLine = [
-                        menuItem ? `${menuItem.prep_min} min prep` : '',
-                        menuItem?.tags.join(', ') || '',
-                        l.notes,
-                      ].filter(Boolean).join(', ') || 'Clubhouse special'
-
-                      return (
-                        <div key={l.key} className="mb-3 grid w-full min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-3 rounded-2xl border border-navy/15 bg-white p-3 last:mb-0">
-                          <img
-                            src={artwork}
-                            alt=""
-                            aria-hidden="true"
-                            className="row-span-2 h-16 w-16 rounded-xl bg-cream object-cover"
-                          />
-                          <div className="flex min-w-0 items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <p className="break-words text-sm font-semibold leading-snug text-navy">{l.name}</p>
-                              <p className="mt-1 break-words text-xs leading-snug text-ink/60">{metaLine}</p>
-                            </div>
-                            <p className="shrink-0 whitespace-nowrap text-right text-sm font-bold text-navy">{kes(l.price * l.qty)}</p>
-                          </div>
-                          <div className="col-start-2 flex min-w-0 items-center">
-                            <div className="inline-flex items-center gap-1 rounded-full border border-navy/15 bg-cream p-1">
-                              <button
-                                type="button"
-                                aria-label={l.qty === 1 ? `Remove ${l.name}` : `Remove one ${l.name}`}
-                                onClick={() => step(l.key, -1)}
-                                className="grid h-8 w-8 place-items-center rounded-full text-navy transition-[transform,opacity] active:scale-[.96] motion-reduce:transition-none"
-                              >
-                                {l.qty === 1 ? <Trash2 size={15} /> : <Minus size={15} />}
-                              </button>
-                              <span key={l.qty} className="rngc-step-number w-7 shrink-0 text-center text-sm font-semibold text-navy">{l.qty}</span>
-                              <button
-                                type="button"
-                                aria-label={`Add one ${l.name}`}
-                                onClick={() => step(l.key, 1)}
-                                className="grid h-8 w-8 place-items-center rounded-full text-navy transition-[transform,opacity] active:scale-[.96] motion-reduce:transition-none"
-                              >
-                                <Plus size={15} />
-                              </button>
-                            </div>
-                          </div>
+                    {cart.map((l) => (
+                      <div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3 last:mb-0">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-navy">{l.name}</p>
+                          {l.notes && <p className="mt-0.5 text-xs text-ink/60">{l.notes}</p>}
+                          <p className="mt-1 text-xs text-ink/70">{l.qty} × {kes(l.price)} <span className="font-semibold text-navy">· {kes(l.price * l.qty)}</span></p>
                         </div>
-                      )
-                    })}
+                        <div className="flex shrink-0 items-center gap-2 text-sm">
+                          <button type="button" aria-label="Remove one" onClick={() => step(l.key, -1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
+                            <Minus size={14} />
+                          </button>
+                          <span key={l.qty} className="rngc-step-number w-4 text-center font-semibold text-navy">{l.qty}</span>
+                          <button type="button" aria-label="Add one" onClick={() => step(l.key, 1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                     {saved > 0 && <p className="mt-3 flex justify-between text-xs text-ink/70"><span>Deal savings</span><span>−{kes(saved)}</span></p>}
                   </section>
 
@@ -1495,10 +1386,11 @@ export default function Diner() {
                 <div className="flex items-center gap-3">
                   <HapticButton
                     disabled={busy}
-                    onClick={() => void pay()}
+                    onClick={pay}
                     className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-[#0B2D5B] px-4 py-3.5 text-sm font-semibold text-white transition-[transform,opacity] active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none"
                   >
-                    {`Pay ${kes(grandTotal)} →`}
+                    {busy && <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white motion-reduce:animate-none" />}
+                    {busy ? 'Processing payment…' : `Pay ${kes(grandTotal)} →`}
                   </HapticButton>
                   <button
                     type="button"
@@ -1516,40 +1408,16 @@ export default function Diner() {
           </div>
         </div>
       )}
-      {(paymentPhase === 'grace' || paymentPhase === 'verification' || paymentPhase === 'error') && !done && (
-        <div className="fixed inset-0 z-50 flex min-h-dvh w-full flex-col justify-between bg-[#FAF9F6] text-ink">
-          <header className="relative flex w-full items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
-            <button type="button" aria-label={paymentPhase === 'grace' ? 'Cancel order during grace period' : 'Payment locked'} onClick={cancelGracePeriod} disabled={paymentPhase !== 'grace'} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] disabled:opacity-40 motion-reduce:transition-none">
-              <ArrowLeft size={20} />
-            </button>
-            <div className="pointer-events-none absolute left-1/2 top-[calc(0.75rem+env(safe-area-inset-top,0px))] flex h-11 w-[calc(100%-8rem)] -translate-x-1/2 flex-col justify-center text-center">
-              <p className="break-words text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
-            </div>
-            <button type="button" aria-label={waiterState === 'sent' ? 'Waiter notified' : 'Call waiter'} onClick={() => void handleWaiterTap()} disabled={waiterState === 'sending'} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none">
-              {waiterState === 'sent' ? <Check size={19} className="text-[#C8A24B]" /> : <BellRing size={18} className="text-[#C8A24B]" />}
-            </button>
-          </header>
-          <main className="flex flex-1 flex-col items-center justify-center" aria-live="polite">
-            <div className="relative grid h-64 w-64 place-items-center" role="status" aria-label={paymentPhase === 'grace' ? 'Holding order' : paymentPhase === 'verification' ? 'Confirming payment' : paymentFlowError}>
-              <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
-              <div aria-hidden="true" className="absolute inset-7 rounded-full border border-[#C8A24B]/45" />
-              <div aria-hidden="true" className="absolute inset-14 rounded-full border border-[#C8A24B]/60" />
-              <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] text-[#C8A24B]">
-                {paymentPhase === 'verification' ? <span aria-hidden="true" className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] motion-reduce:animate-none" /> : paymentPhase === 'error' ? <X size={38} aria-hidden="true" /> : <CreditCard size={34} aria-hidden="true" />}
-              </div>
-            </div>
-          </main>
-          <section className="w-full rounded-t-3xl bg-white px-5 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-center">
-            <p className="text-sm font-semibold text-[#0B2D5B]" aria-live="polite">{paymentPhase === 'grace' ? 'Holding order' : paymentPhase === 'verification' ? 'Confirming payment' : paymentFlowError}</p>
-            {paymentPhase === 'grace' && (
-              <button type="button" onClick={cancelGracePeriod} className="mt-4 w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-transform active:scale-[.97] motion-reduce:transition-none">
-                Cancel Order
-              </button>
-            )}
-          </section>
-        </div>
-      )}
       {done && (() => {
+        const createdMs = new Date(done.created_at).getTime() || Date.now()
+        const estArrival = new Date(createdMs + 15 * 60000).toLocaleTimeString('en-KE', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+        const latestArrival = new Date(createdMs + 25 * 60000).toLocaleTimeString('en-KE', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
         const seatText = done.seating_area
           ? `${done.seating_area} #${done.table_no}`
           : `Table ${done.table_no}`
@@ -1619,9 +1487,24 @@ export default function Diner() {
           }
         }
 
+        const requestOrderCancellation = async () => {
+          if (cancelRequested || cancelRequestBusy) return
+          setCancelRequestBusy(true)
+          try {
+            await sendWaiterCall(areaLabel, table, `Cancellation request for order ${done.reference}`)
+            setCancelRequested(true)
+            setWaiterToast('Cancellation request sent to staff')
+          } catch {
+            hapticError()
+            setWaiterToast('Could not send the cancellation request. Please try again.')
+          } finally {
+            setCancelRequestBusy(false)
+          }
+        }
+
         const orderHeader = (subtitle: string) => (
           <>
-            <header className="relative z-20 flex w-full items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]">
+            <header className="relative z-20 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
               <div className="relative">
                 <button
                   type="button"
@@ -1633,12 +1516,12 @@ export default function Diner() {
                     setOrderLocationOpen((open) => !open)
                     setOrderWaiterMenuOpen(false)
                   }}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] motion-reduce:transition-none"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-sm transition-[transform,scale] motion-reduce:transition-none"
                 >
                   <MapPin size={19} className="text-gold-text" />
                 </button>
                 {orderLocationOpen && (
-                  <div className="rngc-popover rngc-popover-left absolute left-0 top-full z-[60] mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-2xl border border-navy/10 bg-white p-3 text-navy">
+                  <div className="rngc-popover rngc-popover-left absolute left-0 top-full z-[60] mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-2xl border border-navy/10 bg-white p-3 text-navy shadow-xl">
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/60">Choose table location</p>
                     <div className="mb-3 flex rounded-full bg-navy/10 p-1">
                       {Object.values(SEATING_AREAS).map((location) => (
@@ -1649,7 +1532,7 @@ export default function Diner() {
                             setMoveArea(location.id)
                             if (moveTableNum > location.max) setMoveTableNum(1)
                           }}
-                          className={`flex-1 rounded-full px-2 py-2 text-xs ${moveArea === location.id ? 'bg-white font-semibold text-navy' : 'text-ink/70'}`}
+                          className={`flex-1 rounded-full px-2 py-2 text-xs ${moveArea === location.id ? 'bg-white font-semibold text-navy shadow-sm' : 'text-ink/70'}`}
                         >
                           {location.label}
                         </button>
@@ -1673,8 +1556,8 @@ export default function Diner() {
                   </div>
                 )}
               </div>
-              <div className="pointer-events-none absolute left-1/2 top-[calc(0.75rem+env(safe-area-inset-top,0px))] flex h-11 w-[calc(100%-8rem)] -translate-x-1/2 flex-col justify-center text-center">
-                <p className="break-words text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
+              <div className="min-w-0 text-center">
+                <p className="truncate text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
                 <p className="mt-0.5 text-xs text-ink/65">{subtitle}</p>
               </div>
               <div className="relative justify-self-end">
@@ -1687,12 +1570,12 @@ export default function Diner() {
                     setOrderWaiterMenuOpen((open) => !open)
                     setOrderLocationOpen(false)
                   }}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] motion-reduce:transition-none"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-sm transition-[transform,scale] motion-reduce:transition-none"
                 >
                   <BellRing size={18} className="text-gold-text" />
                 </button>
                 {orderWaiterMenuOpen && (
-                  <div role="menu" aria-label="Waiter options" className="rngc-popover absolute right-0 top-full z-[60] mt-2 w-52 overflow-hidden rounded-2xl border border-navy/10 bg-white p-2 text-navy">
+                  <div role="menu" aria-label="Waiter options" className="rngc-popover absolute right-0 top-full z-[60] mt-2 w-52 overflow-hidden rounded-2xl border border-navy/10 bg-white p-2 text-navy shadow-xl">
                     <button type="button" role="menuitem" disabled={orderWaiterBusy} onClick={() => void requestWaiterFromOrder()} className="w-full rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-cream disabled:opacity-50">{orderWaiterBusy ? 'Sending…' : 'Call Waiter'}</button>
                     <button type="button" role="menuitem" onClick={() => { setOrderWaiterMenuOpen(false); setOrderInstructionsOpen(true) }} className="w-full rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-cream">Add Instructions</button>
                   </div>
@@ -1738,59 +1621,234 @@ export default function Diner() {
           </>
         )
 
-        const orderStatusScreen = (
-          subtitle: string,
-          copy: string,
-          stage: 'holding' | 'verifying' | 'confirmed' | 'kitchen' | 'out' | 'error',
-          allowCancel = false
-        ) => (
-          <div className="fixed inset-0 z-50 flex min-h-dvh w-full flex-col justify-between bg-[#FAF9F6] text-ink">
-            {orderHeader(subtitle)}
-            <main className="flex flex-1 flex-col items-center justify-center" aria-live="polite">
-              <div className="relative grid h-64 w-64 place-items-center" aria-label={copy} role="status">
-                <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
-                <div aria-hidden="true" className="absolute inset-7 rounded-full border border-[#C8A24B]/45" />
-                <div aria-hidden="true" className="absolute inset-14 rounded-full border border-[#C8A24B]/60" />
-                <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] text-[#C8A24B]">
-                  {stage === 'confirmed' ? <Check size={42} strokeWidth={2.5} aria-hidden="true" className="rngc-confirm-pop" /> : stage === 'error' ? <BellRing size={34} aria-hidden="true" /> : stage === 'out' ? <ShoppingCart size={34} aria-hidden="true" /> : stage === 'kitchen' ? <Clock size={34} aria-hidden="true" /> : stage === 'holding' ? <CreditCard size={34} aria-hidden="true" /> : <span aria-hidden="true" className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] motion-reduce:animate-none" />}
-                </div>
-              </div>
-            </main>
-            <section className="w-full rounded-t-3xl bg-white px-5 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-center">
-              <p className="text-sm font-semibold text-[#0B2D5B]" aria-live="polite">{copy}</p>
-              {allowCancel && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current)
-                    graceTimer.current = null
-                    setPaymentPhase('idle')
-                    setOpen('cart')
-                  }}
-                  className="mt-4 w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-transform active:scale-[.97] motion-reduce:transition-none"
-                >
-                  Cancel Order
-                </button>
-              )}
-            </section>
-          </div>
-        )
-
         if (done.status === 'New') {
-          return orderStatusScreen(
-            'Order Status',
-            paymentPhase === 'confirmed' ? 'Payment confirmed' : 'Waiting for kitchen',
-            paymentPhase === 'confirmed' ? 'confirmed' : 'kitchen'
+          return (
+            <div className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col bg-[#FAF9F6] text-ink">
+              <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+                {orderHeader(placementSent ? 'Order Confirmed' : 'Sending to the kitchen')}
+
+                <main className="flex flex-1 flex-col items-center justify-center pb-6">
+                  <div className="relative grid h-64 w-64 place-items-center sm:h-72 sm:w-72" aria-live="polite" aria-label={placementSent ? 'Order sent to the kitchen' : 'Sending order to the kitchen'}>
+                    <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
+                    <div aria-hidden="true" className="absolute inset-[1.6rem] rounded-full border border-[#C8A24B]/45" />
+                    <div aria-hidden="true" className="absolute inset-[3.2rem] rounded-full border border-[#C8A24B]/60" />
+                    <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] shadow-sm">
+                      <span aria-hidden="true" className={`absolute h-9 w-9 rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] transition-[transform,opacity] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none ${placementSent ? 'scale-75 opacity-0' : 'animate-spin scale-100 opacity-100'}`} />
+                      <Check size={42} strokeWidth={2.5} aria-hidden="true" className={`text-[#C8A24B] transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${placementSent ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`} />
+                    </div>
+                  </div>
+
+                  <div className="-mx-5 mt-auto w-[calc(100%+2.5rem)] rounded-t-3xl border-t border-[#C8A24B]/25 bg-white px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-6 text-center shadow-[0_-8px_24px_rgba(11,45,91,0.05)]">
+                    <p className="mb-4 text-sm font-semibold text-navy" aria-live="polite">
+                      {cancelRequested
+                        ? 'Your cancellation request was sent to staff.'
+                        : placementSent
+                          ? 'Order has been sent to the kitchen'
+                          : 'Sending your order to the kitchen…'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={cancelRequested || cancelRequestBusy}
+                      onClick={() => void requestOrderCancellation()}
+                      className="w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-[transform,scale,opacity] duration-200 disabled:opacity-50 motion-reduce:transition-none"
+                    >
+                      {cancelRequested ? 'Cancellation Requested' : cancelRequestBusy ? 'Sending request…' : 'Cancel Request'}
+                    </button>
+                  </div>
+                </main>
+              </div>
+            </div>
           )
         }
 
-        if (done.status === 'Preparing') {
-          return orderStatusScreen('Order Status', 'Staff notified', 'kitchen')
+        if (done.status === 'Preparing' || done.status === 'Out for Delivery') {
+          return (
+            <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
+              <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+                {orderHeader('Order Confirmed')}
+
+                {/* ETA & Segmented Progress Bar */}
+                <div className="px-5 pt-4">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display text-4xl font-bold text-navy">
+                      {estArrival}
+                    </span>
+                    <span className="text-xs font-medium text-ink/70">Estimated arrival</span>
+                  </div>
+
+                  <h2 className="mt-3 font-display text-2xl font-bold text-navy">
+                    {done.status === 'Preparing'
+                      ? 'Preparing your order...'
+                      : 'On the way to your table...'}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink/70">
+                    Latest arrival by {latestArrival}
+                  </p>
+                </div>
+
+                {/* Center Royal Illustration */}
+                <div className="flex flex-1 items-center justify-center p-6">
+                  {done.status === 'Preparing' ? (() => {
+                    const variant =
+                      done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
+                    if (variant === 1) {
+                      // Wok over flames with pouring oil bottle & spice bowls (Royal Navy & Gold)
+                      return (
+                        <svg viewBox="0 0 180 160" className="h-48 w-48" aria-hidden="true">
+                          {/* Pouring bottle */}
+                          <g transform="rotate(-24 48 48)">
+                            <rect x="28" y="30" width="38" height="22" rx="5" fill="#0B2D5B" />
+                            <rect x="66" y="36" width="12" height="10" rx="2" fill="#C8A24B" />
+                            <rect x="36" y="35" width="18" height="12" rx="2" fill="#C8A24B" opacity="0.85" />
+                          </g>
+                          {/* Flames */}
+                          <path d="M74 92c0-10 8-18 8-18s8 8 8 18c0 5-3 8-8 8s-8-3-8-8Z" fill="#C8A24B" />
+                          <path d="M92 92c0-12 9-22 9-22s9 10 9 22c0 6-4 9-9 9s-9-3-9-9Z" fill="#D97706" />
+                          <path d="M110 92c0-9 7-16 7-16s7 7 7 16c0 5-3 8-7 8s-7-3-7-8Z" fill="#C8A24B" />
+                          {/* Spatula */}
+                          <rect x="103" y="42" width="6" height="44" rx="3" transform="rotate(14 103 42)" fill="#0B2D5B" />
+                          {/* Wok */}
+                          <rect x="34" y="96" width="112" height="8" rx="4" fill="#0B2D5B" />
+                          <path d="M46 100h88c-4 22-20 34-44 34s-40-12-44-34Z" fill="#0B2D5B" />
+                          {/* Spice bowls */}
+                          <path d="M112 128h24c-2 8-6 12-12 12s-10-4-12-12Z" fill="#C8A24B" />
+                          <path d="M138 128h24c-2 8-6 12-12 12s-10-4-12-12Z" fill="#173D73" />
+                        </svg>
+                      )
+                    }
+                    if (variant === 2) {
+                      // Chef's skillet & cloche prep
+                      return (
+                        <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                          <path d="M52 44c0-8 8-10 8-18M80 40c0-8 8-10 8-18M108 44c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                          <rect x="14" y="88" width="36" height="9" rx="4.5" fill="#C8A24B" />
+                          <path d="M46 84h84v14c0 16-14 26-42 26s-42-10-42-26V84Z" fill="#0B2D5B" />
+                          <ellipse cx="88" cy="84" rx="42" ry="8" fill="#173D73" />
+                          <circle cx="78" cy="76" r="7" fill="#C8A24B" />
+                          <circle cx="96" cy="78" r="6" fill="#FAF9F6" />
+                        </svg>
+                      )
+                    }
+                    // Default variant 0: Simmering pot
+                    return (
+                      <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                        <path d="M58 34c0-8 8-10 8-18M80 30c0-8 8-10 8-18M102 34c0-8 8-10 8-18" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                        <rect x="38" y="64" width="84" height="62" rx="10" fill="#0B2D5B" />
+                        <rect x="46" y="72" width="12" height="46" rx="4" fill="#173D73" />
+                        <rect x="26" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
+                        <rect x="122" y="76" width="12" height="8" rx="4" fill="#C8A24B" />
+                        <path d="M44 64c6-12 22-18 36-18s30 6 36 18Z" fill="#FAF9F6" stroke="#C8A24B" strokeWidth="3" />
+                        <rect x="86" y="34" width="7" height="32" rx="3.5" transform="rotate(22 86 34)" fill="#C8A24B" />
+                      </svg>
+                    )
+                  })() : (() => {
+                    const outVariant =
+                      done.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 3
+                    if (outVariant === 1) {
+                      // Serving tray with plate & drink glass in motion
+                      return (
+                        <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
+                          <path d="M22 72h18M16 86h24" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" />
+                          <circle cx="84" cy="84" r="24" fill="#FAF9F6" stroke="#0B2D5B" strokeWidth="5" />
+                          <circle cx="84" cy="84" r="12" fill="#C8A24B" opacity="0.85" />
+                          <path d="M122 54h22l-4 40h-14l-4-40Z" fill="#0B2D5B" />
+                          <rect x="120" y="48" width="26" height="6" rx="3" fill="#C8A24B" />
+                          <rect x="38" y="108" width="118" height="10" rx="5" fill="#0B2D5B" />
+                        </svg>
+                      )
+                    }
+                    if (outVariant === 2) {
+                      // Golf club / runner express delivery motion
+                      return (
+                        <svg viewBox="0 0 180 160" className="h-44 w-44" aria-hidden="true">
+                          <path d="M24 66h28M18 82h34M28 98h24" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" />
+                          <rect x="64" y="54" width="76" height="54" rx="12" fill="#0B2D5B" />
+                          <circle cx="102" cy="81" r="14" fill="#C8A24B" />
+                          <path d="M96 81h12M102 75v12" stroke="#0B2D5B" strokeWidth="3" strokeLinecap="round" />
+                          <circle cx="80" cy="120" r="10" fill="#0B2D5B" stroke="#C8A24B" strokeWidth="3" />
+                          <circle cx="126" cy="120" r="10" fill="#0B2D5B" stroke="#C8A24B" strokeWidth="3" />
+                        </svg>
+                      )
+                    }
+                    // Default variant 0: Royal cloche dome
+                    return (
+                      <svg viewBox="0 0 160 160" className="h-44 w-44" aria-hidden="true">
+                        <circle cx="80" cy="48" r="8" fill="#C8A24B" />
+                        <path d="M30 106a50 50 0 0 1 100 0Z" fill="#0B2D5B" />
+                        <path d="M46 96a36 36 0 0 1 22-30" stroke="#C8A24B" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                        <rect x="20" y="106" width="120" height="10" rx="5" fill="#C8A24B" />
+                      </svg>
+                    )
+                  })()}
+                </div>
+
+                {/* Bottom Delivery Details Drawer */}
+                <div className="rounded-t-2xl border-t border-gold/40 bg-ivory p-5 shadow-lg">
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-navy/20" />
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-xl font-bold text-navy">Delivery Details</h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoveArea(area)
+                        setMoveTableNum(table)
+                        setMovingTable((v) => !v)
+                      }}
+                      className="text-xs font-semibold text-gold-text underline underline-offset-2"
+                    >
+                      {movingTable ? 'Cancel' : 'Moved tables?'}
+                    </button>
+                  </div>
+                  {moveNotice && (
+                    <p className="mt-2 rounded-md bg-gold/20 px-2.5 py-1 text-xs font-semibold text-navy">
+                      {moveNotice}
+                    </p>
+                  )}
+                  {movingTable && (
+                    <div className="mt-3 space-y-2 rounded-xl border border-navy/15 bg-cream p-3">
+                      <div className="flex rounded-full bg-navy/10 p-1">
+                        {Object.values(SEATING_AREAS).map((a) => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setMoveArea(a.id)
+                              if (moveTableNum > a.max) setMoveTableNum(1)
+                            }}
+                            className={`flex-1 rounded-full py-1 text-xs ${
+                              moveArea === a.id
+                                ? 'bg-white font-semibold text-navy shadow-sm'
+                                : 'text-ink/70'
+                            }`}
+                          >
+                            {a.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="grid grid-cols-6 gap-1">
+                        {Array.from({ length: SEATING_AREAS[moveArea].max }, (_, i) => i + 1).map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => confirmTableMove(moveArea, n)}
+                            className={`rounded py-1 text-xs font-semibold ${
+                              moveTableNum === n && moveArea === area
+                                ? 'bg-navy text-gold'
+                                : 'bg-ivory text-navy hover:bg-gold/25'
+                            }`}
+                          >
+                            #{n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
         }
 
-        if (done.status === 'Out for Delivery') {
-          return orderStatusScreen('Order Status', 'Order is on the way', 'out')
-        }
         if (done.status === 'Served') return null
 
         // Fallback for any unrecognized status.
@@ -2009,7 +2067,7 @@ function Custom({
           : []),
         ...(it.id === 'br11' ? [{ key: 'Serve', choices: ['Hot', 'Cold'] }] : []),
         ...(shotVariant
-          ? [{ key: 'Size / Shots', choices: ['Single (1 Shot, Regular)', 'Double (2 Shots, Large)'] }]
+          ? [{ key: 'Size / Shots', choices: ['Single (1 Shot · Regular)', 'Double (2 Shots · Large)'] }]
           : []),
         ...(it.tags.includes('Spicy') ? [{ key: 'Spice', choices: ['Mild', 'Medium', 'Hot'] }] : []),
         ...(['Mains: Chicken, Meat & Fish', 'Indian Corner (Veg & Non-Veg)'].includes(it.category)
@@ -2053,8 +2111,8 @@ function Custom({
                 const priceHint =
                   f.key === 'Size / Shots' && shotVariant
                     ? c.startsWith('Double')
-                      ? `, ${kes(shotVariant.doublePrice)}`
-                      : `, ${kes(thing.price)}`
+                      ? ` · ${kes(shotVariant.doublePrice)}`
+                      : ` · ${kes(thing.price)}`
                     : ''
                 return (
                   <button
@@ -2111,7 +2169,7 @@ function Custom({
             )
           }
         >
-          Add to order, {kes(effectivePrice * n)}
+          Add to order · {kes(effectivePrice * n)}
         </HapticButton>
       </div>
     </Sheet>
@@ -2162,7 +2220,7 @@ function MemberModal({
         }}
         className="rngc-demo-pill mb-5 w-full rounded-full border border-[#C8A24B]/25 bg-[#C8A24B]/[0.12] px-4 py-3 text-sm font-semibold text-navy"
       >
-        Demo: Member #1682, Andrew
+        Demo: Member #1682 · Andrew
       </button>
       <label className="mb-4 block">
         <span className="mb-1.5 ml-1 block text-xs font-semibold text-navy">Member number</span>
@@ -2197,7 +2255,7 @@ function MemberModal({
         onClick={go}
         className="w-full rounded-full bg-[#0B2D5B] px-5 py-3.5 text-sm font-semibold text-white transition disabled:opacity-40"
       >
-        {busy ? 'Checking' : 'Verify and sign in'}
+        {busy ? 'Checking...' : 'Verify and sign in'}
       </button>
     </Sheet>
   )

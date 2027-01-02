@@ -2,13 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: clip;
-}
-
 :focus-visible {
   outline: 2px solid #C8A24B;
   outline-offset: 2px;
