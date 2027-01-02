@@ -29,20 +29,20 @@ export async function POST(req: Request) {
   }
   try {
     const body = (await req.json()) as { memberNo?: string; name?: string; pin?: string }
-    if (!/^\d{1,12}$/.test(body.memberNo || '') || !/^[\p{L} .'-]{1,80}$/u.test(body.name || '') || !/^\d{4}$/.test(body.pin || '')) {
-      return NextResponse.json({ ok: false, error: 'Enter a member number, name, and 4-digit PIN.' }, { status: 400 })
+    if (!/^\d{1,12}$/.test(body.memberNo || '') || (body.name !== undefined && !/^[\p{L} .'-]{1,80}$/u.test(body.name)) || !/^\d{4}$/.test(body.pin || '')) {
+      return NextResponse.json({ ok: false, error: 'Enter a member number and 4-digit PIN.' }, { status: 400 })
     }
-    if (demoPaymentMode() && body.memberNo === '1682' && body.name.trim().toLowerCase() === 'andrew' && body.pin === '1234') {
+    if (demoPaymentMode() && body.memberNo === '1682' && (!body.name || body.name.trim().toLowerCase() === 'andrew') && body.pin === '1234') {
       return verifiedResponse('1682', { member_no: '1682', name: 'Andrew', card_last4: '4417' })
     }
     const db = getSupabaseAdmin()
     if (!db) return NextResponse.json({ ok: false, error: 'Member verification is unavailable.' }, { status: 503 })
-    const { data: existing, error: lookupError } = await db.from('members').select('member_no').eq('member_no', body.memberNo).maybeSingle()
+    const { data: existing, error: lookupError } = await db.from('members').select('member_no,name').eq('member_no', body.memberNo).maybeSingle()
     if (lookupError) return NextResponse.json({ ok: false, error: 'Member records are unavailable. Please ask the club to check your membership.' }, { status: 503 })
     if (!existing) return NextResponse.json({ ok: false, error: 'Member number not found. Check it or ask the club to add your membership.' }, { status: 404 })
     const { data, error } = await db.rpc('verify_member', {
       p_no: body.memberNo,
-      p_name: body.name.trim(),
+      p_name: body.name?.trim() || existing.name,
       p_pin: body.pin,
     })
     if (error) return NextResponse.json({ ok: false, error: 'Member verification failed. Please try again.' }, { status: 503 })
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       if (attempt?.blocked_until && new Date(attempt.blocked_until).getTime() > Date.now()) {
         return NextResponse.json({ ok: false, error: 'Member Card locked after too many incorrect PIN attempts. Try again in 15 minutes or contact the club.' }, { status: 429 })
       }
-      return NextResponse.json({ ok: false, error: 'Member number, name, or PIN did not match.' }, { status: 401 })
+      return NextResponse.json({ ok: false, error: 'Member number or PIN did not match.' }, { status: 401 })
     }
     const { data: member } = await db.from('members').select('member_no,name,card_last4,phone').eq('member_no', body.memberNo).maybeSingle()
     return verifiedResponse(body.memberNo, member)

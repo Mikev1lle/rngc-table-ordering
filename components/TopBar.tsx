@@ -99,7 +99,7 @@ export default function TopBar({
                 type="button"
                 aria-label={`Change seating location. Current location: ${locationLabel}`}
                 onClick={() => { setAccountOpen(false); setMenuOpen(true) }}
-                className="flex min-w-0 max-w-[min(48vw,230px)] items-center gap-1.5 rounded-full bg-ivory px-2.5 py-2 text-navy transition active:scale-[0.97] sm:max-w-[260px]"
+                className="flex min-w-0 max-w-[min(48vw,230px)] items-center gap-1.5 rounded-full bg-ivory px-2.5 py-2 text-navy transition sm:max-w-[260px]"
               >
                 <MapPin size={16} className="shrink-0 text-gold-text" aria-hidden="true" />
                 <span className="truncate text-xs font-semibold sm:text-sm">{locationLabel}</span>
@@ -110,14 +110,14 @@ export default function TopBar({
                 aria-haspopup="menu"
                 aria-expanded={accountOpen}
                 onClick={() => setAccountOpen((open) => !open)}
-                className="flex max-w-[112px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-2 text-navy transition hover:bg-cream active:scale-[0.97] sm:max-w-[150px]"
+                className="flex max-w-[112px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-2 text-navy transition hover:bg-cream sm:max-w-[150px]"
               >
                 <UserRound size={15} className="shrink-0" aria-hidden="true" />
                 <span className="truncate text-xs font-semibold sm:text-sm">{member?.name || 'Guest'}</span>
                 <ChevronDown size={14} className={`shrink-0 transition-transform ${accountOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
               {accountOpen && (
-                <div role="menu" aria-label="Account options" className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-navy/10 bg-cream p-2 text-navy shadow-xl">
+                <div role="menu" aria-label="Account options" className="rngc-popover absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-navy/10 bg-cream p-2 text-navy shadow-xl">
                   <div className="border-b border-navy/10 px-3 py-2">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-navy/55">{member ? 'Member account' : 'Guest checkout'}</p>
                     <p className="mt-0.5 truncate text-sm font-semibold">{member ? `${member.name} · #${member.member_no}` : 'Guest'}</p>
@@ -170,12 +170,12 @@ export default function TopBar({
       {/* Slide-out Seating & Location Drawer (3-line button) */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-black/50"
+          className="rngc-modal-backdrop fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm"
           onClick={() => setMenuOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
+            className="rngc-drawer-left flex h-full w-80 max-w-[85vw] flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-gold/40 bg-navy px-5 py-4 text-ivory">
               <div className="flex items-center gap-2.5">

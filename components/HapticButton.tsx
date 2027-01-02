@@ -57,7 +57,7 @@ export default function HapticButton({
           onClick?.()
         }
       }}
-      className={`cursor-pointer select-none active:scale-[0.97] transition-transform ${className}`}
+      className={`cursor-pointer select-none transition-transform ${className}`}
     >
       <input id={id} type="checkbox" {...switchAttr} className="sr-only" readOnly tabIndex={-1} />
       {children}

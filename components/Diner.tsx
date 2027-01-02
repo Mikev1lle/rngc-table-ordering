@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import Toast from './Toast'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -712,7 +712,7 @@ export default function Diner() {
           <button type="button" aria-pressed={familyEatsOnly} onClick={() => { setFamilyEatsOnly((v) => !v); setTopPicksOnly(false) }} className={`action-chip shrink-0 ${familyEatsOnly ? 'active-action-chip' : ''}`}><Users size={15}/>Family Eats</button>
           <button type="button" aria-pressed={view === 'compact'} onClick={() => setView(view === 'cards' ? 'compact' : 'cards')} className="action-chip shrink-0">{view === 'cards' ? 'Compact list' : 'Food cards'}</button>
         </div>
-        {dietaryOpen && <div className="absolute left-4 top-full z-50 mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-navy/10 bg-white p-3 shadow-xl">
+        {dietaryOpen && <div className="rngc-popover rngc-popover-left absolute left-4 top-full z-50 mt-1 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-navy/10 bg-white p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between"><strong className="text-sm text-navy">Dietary preferences</strong><button type="button" onClick={() => setDietFilter('')} className="text-xs font-semibold text-navy underline">Clear</button></div>
           {DIETARY_FILTERS.map((filter) => <button key={filter} type="button" role="checkbox" aria-checked={dietFilter === filter} onClick={() => { setDietFilter((current) => current === filter ? '' : filter); setDietaryOpen(false) }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-ink hover:bg-cream"><span>{filter}</span><span className={`grid h-5 w-5 place-items-center rounded border ${dietFilter === filter ? 'border-navy bg-navy text-gold' : 'border-navy/25'}`}>{dietFilter === filter ? '✓' : ''}</span></button>)}
         </div>}
@@ -893,7 +893,7 @@ export default function Diner() {
               disabled={waiterState === 'sending'}
               aria-label={waiterState === 'armed' ? 'Confirm call waiter' : waiterState === 'sent' ? 'A waiter is on the way' : waiterState === 'sending' ? 'Sending waiter call' : 'Call waiter'}
               onClick={() => { void handleWaiterTap() }}
-              className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-gold/60 font-semibold shadow-xl transition active:scale-[0.97] disabled:cursor-wait disabled:opacity-85 ${
+              className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-gold/60 font-semibold shadow-xl transition disabled:cursor-wait disabled:opacity-85 ${
                 count > 0 && waiterState === 'idle'
                   ? 'w-12 bg-cream text-navy'
                   : count > 0 && waiterState === 'sent'
@@ -1038,10 +1038,10 @@ export default function Diner() {
         </Sheet>
       )}
       {open === 'cart' && (
-        <div className="fixed inset-0 z-50 flex bg-black/50" onClick={() => setOpen('')}>
+        <div className="rngc-modal-backdrop fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm" onClick={() => setOpen('')}>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="ml-auto flex h-full w-full max-w-md flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
+            className="rngc-sheet-panel rngc-sheet-panel-right ml-auto flex h-full w-full max-w-md flex-col overflow-y-auto bg-cream text-ink shadow-2xl"
           >
             {/* Checkout Header (<-  Checkout) */}
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-navy/10 bg-cream px-4 py-3.5">
@@ -1068,7 +1068,8 @@ export default function Diner() {
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-navy/75">
                     Pay with
                   </p>
-                  <div className="flex items-center rounded-full bg-navy/10 p-1">
+                  <div className="relative flex items-center rounded-full bg-navy/10 p-1">
+                    <span aria-hidden="true" className={`rngc-segment-thumb ${method === 'member' ? 'is-right' : ''}`} />
                     <HapticButton
                       onClick={() => {
                         setMethod('mpesa')
@@ -1076,8 +1077,8 @@ export default function Diner() {
                       }}
                       className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition ${
                         method === 'mpesa'
-                          ? 'bg-white font-semibold text-navy shadow-sm'
-                          : 'font-medium text-ink/75 hover:text-navy'
+                          ? 'relative z-10 font-semibold text-navy'
+                          : 'relative z-10 font-medium text-ink/75 hover:text-navy'
                       }`}
                     >
                       <Smartphone size={15} />
@@ -1090,8 +1091,8 @@ export default function Diner() {
                       }}
                       className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition ${
                         method === 'member'
-                          ? 'bg-white font-semibold text-navy shadow-sm'
-                          : 'font-medium text-ink/75 hover:text-navy'
+                          ? 'relative z-10 font-semibold text-navy'
+                          : 'relative z-10 font-medium text-ink/75 hover:text-navy'
                       }`}
                     >
                       <CreditCard size={15} />
@@ -1157,7 +1158,7 @@ export default function Diner() {
                           #{member.member_no} ({member.name}) •••• {member.card_last4}
                         </p>
                       </div>
-                      <Check size={18} className="text-navy" />
+                      <Check size={18} className="rngc-confirm-pop text-navy" />
                     </div>
                   ) : (
                     <div className="mt-3 space-y-2.5 rounded-xl border border-navy/15 bg-ivory p-3.5">
@@ -1447,7 +1448,7 @@ export default function Diner() {
                           >
                             <Minus size={14} />
                           </button>
-                          <span className="w-4 text-center font-semibold">{l.qty}</span>
+                          <span key={l.qty} className="rngc-step-number w-4 text-center font-semibold">{l.qty}</span>
                           <button
                             aria-label="Add one"
                             onClick={() => step(l.key, 1)}
@@ -1643,7 +1644,7 @@ export default function Diner() {
                   <div className="py-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3.5">
-                        <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                        <Check size={18} className="rngc-confirm-pop mt-0.5 shrink-0 text-navy" />
                         <div>
                           <p className="text-sm font-semibold text-navy">{seatText}</p>
                           <p className="text-xs text-ink/70">Deliver directly to your table</p>
@@ -1708,7 +1709,7 @@ export default function Diner() {
                   </div>
 
                   <div className="flex items-start gap-3.5 py-4">
-                    <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                    <Check size={18} className="rngc-confirm-pop mt-0.5 shrink-0 text-navy" />
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-navy">
                         Your order{done.member_no ? `, Member #${done.member_no}` : ''}
@@ -1727,7 +1728,7 @@ export default function Diner() {
                   </div>
 
                   <div className="flex items-start gap-3.5 py-4">
-                    <Check size={18} className="mt-0.5 shrink-0 text-navy" />
+                    <Check size={18} className="rngc-confirm-pop mt-0.5 shrink-0 text-navy" />
                     <div>
                       <p className="text-sm font-semibold text-navy">
                         Table Service &bull; {done.paid ? 'Paid' : 'Payment pending'} ({kes(done.total)})
@@ -2083,31 +2084,85 @@ export default function Diner() {
 
 function Sheet({
   title,
+  eyebrow,
   onClose,
   children,
   side,
+  bottomSheet,
+  dragToDismiss,
 }: {
   title: string
+  eyebrow?: string
   onClose: () => void
   children: ReactNode
   side?: boolean
+  bottomSheet?: boolean
+  dragToDismiss?: boolean
 }) {
+  const dragStartY = useRef<number | null>(null)
+  const dragYRef = useRef(0)
+  const [dragY, setDragY] = useState(0)
+  const updateDragY = (value: number) => {
+    dragYRef.current = value
+    setDragY(value)
+  }
+  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragToDismiss || event.pointerType === 'mouse') return
+    dragStartY.current = event.clientY
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null) return
+    updateDragY(Math.max(0, event.clientY - dragStartY.current))
+  }
+  const endDrag = () => {
+    if (dragStartY.current === null) return
+    const shouldDismiss = dragYRef.current > 96
+    dragStartY.current = null
+    updateDragY(0)
+    if (shouldDismiss) onClose()
+  }
   return (
-    <div className="fixed inset-0 z-50 flex bg-black/50" onClick={onClose}>
+    <div className={`rngc-modal-backdrop fixed inset-0 z-50 flex ${bottomSheet ? 'bg-[#0B2D5B]/40 backdrop-blur-sm' : 'bg-black/50 backdrop-blur-sm'}`} onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-full w-full flex-col overflow-y-auto bg-cream ${
-          side
-            ? 'ml-auto h-full max-w-md'
-            : 'm-auto max-w-lg self-end rounded-t-xl sm:self-center sm:rounded-xl'
+        style={dragToDismiss ? { translate: `0 ${dragY}px` } : undefined}
+        className={`rngc-sheet-panel flex w-full flex-col overflow-y-auto bg-cream ${bottomSheet ? 'max-h-[90dvh]' : 'max-h-full'} ${side ? 'rngc-sheet-panel-right' : ''} ${dragToDismiss && dragY === 0 ? 'rngc-drag-resting' : ''} ${
+          bottomSheet
+            ? 'mt-auto rounded-t-3xl pb-[env(safe-area-inset-bottom,0px)] sm:m-auto sm:max-w-lg sm:self-center sm:rounded-3xl'
+            : side
+              ? 'ml-auto h-full max-w-md'
+              : 'm-auto max-w-lg self-end rounded-t-xl sm:self-center sm:rounded-xl'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-gold/40 px-5 py-4">
-          <h3 className="font-display text-2xl font-bold text-navy">{title}</h3>
-          <button aria-label="Close" onClick={onClose}>
-            <X />
-          </button>
-        </div>
+        {bottomSheet ? (
+          <>
+            <div
+              aria-hidden="true"
+              className="mx-auto mt-2 h-1 w-10 touch-none rounded-full bg-navy/20 sm:hidden"
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={() => { dragStartY.current = null; updateDragY(0) }}
+            />
+            <div className="flex items-start justify-between px-5 pb-3 pt-4">
+              <div>
+                {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C8A24B]">{eyebrow}</p>}
+                <h3 className="mt-1 font-display text-2xl font-bold text-[#0B2D5B]">{title}</h3>
+              </div>
+              <button type="button" aria-label="Close" onClick={onClose} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-navy shadow-sm">
+                <X size={18} />
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center justify-between border-b border-gold/40 px-5 py-4">
+            <h3 className="font-display text-2xl font-bold text-navy">{title}</h3>
+            <button type="button" aria-label="Close" onClick={onClose}>
+              <X />
+            </button>
+          </div>
+        )}
         <div className="flex-1 p-5">{children}</div>
       </div>
     </div>
@@ -2221,7 +2276,7 @@ function Custom({
           <button aria-label="Fewer" onClick={() => setN(Math.max(1, n - 1))}>
             <Minus size={16} />
           </button>
-          <span className="font-semibold">{n}</span>
+          <span key={n} className="rngc-step-number font-semibold">{n}</span>
           <button aria-label="More" onClick={() => setN(n + 1)}>
             <Plus size={16} />
           </button>
@@ -2256,7 +2311,6 @@ function MemberModal({
   onDone: (m: Member) => void
 }) {
   const [no, setNo] = useState('')
-  const [name, setName] = useState('')
   const [pin, setPin] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -2268,64 +2322,65 @@ function MemberModal({
       try {
         const response = await fetch('/api/member/verify', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ memberNo: no.trim(), name: name.trim(), pin }),
+          body: JSON.stringify({ memberNo: no.trim(), pin }),
         })
         const result = await response.json() as { member?: Member; error?: string }
         if (response.ok) m = result.member || null
         else setErr(result.error || 'Could not verify this Member Card.')
       } catch { setErr('Could not connect to member verification. Please try again.') }
-    } else if (no.trim() === '1682' && name.trim().toLowerCase() === 'andrew' && pin === '1234') {
+    } else if (no.trim() === '1682' && pin === '1234') {
       m = { member_no: '1682', name: 'Andrew', card_last4: '4417' }
     }
     setBusy(false)
     if (m) onDone(m)
     else {
-      setErr((current) => current || 'Those details do not match a member. Check the number, name and PIN.')
+      setErr((current) => current || 'Those details do not match a member. Check the number and 4-digit PIN.')
       hapticError()
     }
   }
   return (
-    <Sheet title="Member sign-in" onClose={onClose}>
+    <Sheet title="Link Member Card" eyebrow="RNGC ACCOUNT" onClose={onClose} bottomSheet dragToDismiss>
       <button
         onClick={() => {
           setNo('1682')
-          setName('Andrew')
           setPin('1234')
         }}
-        className="mb-4 w-full rounded-md border border-dashed border-gold-text bg-ivory p-2 text-xs font-semibold text-gold-text hover:bg-gold/10"
+        className="rngc-demo-pill mb-5 w-full rounded-full border border-[#C8A24B]/25 bg-[#C8A24B]/[0.12] px-4 py-3 text-sm font-semibold text-navy"
       >
-        Use Demo Member: #1682 - Andrew
+        Demo: Member #1682 · Andrew
       </button>
-      <input
-        value={no}
-        onChange={(e) => { setNo(e.target.value); setErr('') }}
-        placeholder="Member number"
-        inputMode="numeric"
-        className={`${inp} mb-3 ${err ? 'auth-shake' : ''}`}
-      />
-      <input
-        value={name}
-        onChange={(e) => { setName(e.target.value); setErr('') }}
-        placeholder="Name"
-        className={`${inp} mb-3 ${err ? 'auth-shake' : ''}`}
-      />
-      <input
-        value={pin}
-        onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 4)); setErr('') }}
-        placeholder="4-digit PIN"
-        inputMode="numeric"
-        type="password"
-        className={`${inp} mb-3 ${err ? 'auth-shake' : ''}`}
-      />
+      <label className="mb-4 block">
+        <span className="mb-1.5 ml-1 block text-xs font-semibold text-navy">Member number</span>
+        <input
+          value={no}
+          onChange={(e) => { setNo(e.target.value.replace(/\D/g, '').slice(0, 12)); setErr('') }}
+          placeholder="Enter your member number"
+          inputMode="numeric"
+          autoComplete="username"
+          className={`w-full rounded-full border border-navy/15 bg-white px-5 py-3 text-sm text-navy placeholder:text-ink/45 ${err ? 'auth-shake' : ''}`}
+        />
+      </label>
+      <label className="mb-4 block">
+        <span className="mb-1.5 ml-1 block text-xs font-semibold text-navy">4-digit PIN</span>
+        <input
+          value={pin}
+          onChange={(e) => { setPin(e.target.value.replace(/\D/g, '').slice(0, 4)); setErr('') }}
+          placeholder="Enter your PIN"
+          inputMode="numeric"
+          type="password"
+          autoComplete="current-password"
+          className={`w-full rounded-full border border-navy/15 bg-white px-5 py-3 text-sm text-navy placeholder:text-ink/45 ${err ? 'auth-shake' : ''}`}
+        />
+      </label>
       {err && (
         <p role="alert" className="mb-3 text-sm text-red-700">
           {err}
         </p>
       )}
       <button
-        disabled={busy || pin.length < 4 || !no || !name}
+        disabled={busy || pin.length < 4 || !no}
         onClick={go}
-        className={btn + ' w-full'}
+        className="w-full rounded-full bg-[#0B2D5B] px-5 py-3.5 text-sm font-semibold text-white transition disabled:opacity-40"
       >
         {busy ? 'Checking...' : 'Verify and sign in'}
       </button>
