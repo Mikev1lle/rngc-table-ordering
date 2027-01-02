@@ -544,7 +544,7 @@ export default function Diner() {
               waiterNote.trim() ? `Waiter: ${waiterNote.trim()}` : '',
             ]
               .filter(Boolean)
-              .join(' • ')
+              .join(', ')
           : l.notes,
     }))
     const finish = (ref: string) =>
@@ -700,7 +700,7 @@ export default function Diner() {
   }
 
   return (
-    <div className="min-h-screen pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
+    <div className="min-h-dvh w-full min-w-0 max-w-full overflow-x-clip">
 
       <TopBar
         area={area}
@@ -734,15 +734,15 @@ export default function Diner() {
       />
 
       {/* Dynamic Changing Area Banner (Clubhouse vs Poolside) */}
-      <section className="relative overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
+      <section className="relative w-full min-w-0 max-w-full overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
         <img
           src={SEATING_AREAS[area].banner}
           alt={area === 'poolside' ? 'Royal Nairobi Golf Club Poolside' : 'Royal Nairobi Golf Club Clubhouse & Course'}
           className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
         />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#061833]/90 via-navy/75 to-navy/45" />
-        <div className="relative mx-auto max-w-5xl">
-          <h2 className="mt-1 font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">Royal Club Dining</h2>
+        <div className="relative mx-auto w-full min-w-0 max-w-5xl">
+          <h2 className="mt-1 max-w-full break-words font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">Royal Club Dining</h2>
           <p className="mt-1.5 max-w-md text-xs text-cream/90 drop-shadow-sm sm:text-sm">
             Order from your {area === 'poolside' ? 'lounger' : 'table'} and enjoy the club.
           </p>
@@ -774,8 +774,8 @@ export default function Diner() {
       </section>
 
       {/* Food category pills */}
-      <div className="border-b border-navy/15 bg-[#FAF9F6]">
-        <nav aria-label="Menu categories" className="no-scrollbar flex w-full items-center gap-2.5 overflow-x-auto px-4 py-3">
+      <div className="w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/15 bg-[#FAF9F6]">
+        <nav aria-label="Menu categories" className="no-scrollbar flex w-full min-w-0 max-w-full items-center gap-2.5 overflow-x-auto px-4 py-3">
           {CATS.map((c) => {
             const active = cat === c
             const meta = CAT_META[c] || { short: c, img: '/images/categories/all.jpg' }
@@ -796,8 +796,8 @@ export default function Diner() {
         </nav>
       </div>
 
-      <div className="relative z-20 w-full border-b border-navy/10 bg-[#FAF9F6]">
-        <nav aria-label="Menu actions and filters" className="no-scrollbar flex w-full items-stretch gap-1 overflow-x-auto px-3 py-2">
+      <div className="relative z-20 w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/10 bg-[#FAF9F6]">
+        <nav aria-label="Menu actions and filters" className="no-scrollbar flex w-full min-w-0 max-w-full items-stretch gap-1 overflow-x-auto px-3 py-2">
           <button type="button" onClick={() => setReserveOpen(true)} className={`relative flex min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${reserveOpen ? 'font-semibold text-navy' : 'text-navy/80'}`}>
             <CalendarDays size={22} strokeWidth={1.7} aria-hidden="true" />
             <span className="whitespace-nowrap text-[10px] leading-tight">Reserve Table</span>
@@ -830,20 +830,20 @@ export default function Diner() {
         </div>}
       </div>
 
-      <main className="mx-auto max-w-5xl px-4 pt-6">
+      <main className="mx-auto w-full min-w-0 max-w-5xl px-4 pt-6 pb-28">
         <div className="mb-4 flex items-center justify-between text-xs text-ink/70">
           <span aria-live="polite">{shown.length + shownDeals.length} menu choices</span>
           {(topPicksOnly || familyEatsOnly || dietFilter) && <button type="button" onClick={() => { setTopPicksOnly(false); setFamilyEatsOnly(false); setDietFilter('') }} className="font-semibold text-navy underline">Clear filters</button>}
         </div>
         {frequentlyOrdered.length > 0 && <section className="mb-8 rounded-2xl border border-gold/35 bg-ivory p-4 sm:p-5">
           <div className="mb-3"><p className="text-xs font-bold uppercase tracking-[0.14em] text-gold-text">Your favourites</p><h3 className="mt-1 font-display text-2xl font-bold text-navy">Order Again</h3><p className="mt-1 text-xs text-ink/65">Your most ordered items, saved for this phone or member on this device.</p></div>
-          <div className="grid gap-2 sm:grid-cols-2">{frequentlyOrdered.map(({ item, count: orderCount }) => {
+              <div className="grid w-full min-w-0 max-w-full gap-2 sm:grid-cols-2">{frequentlyOrdered.map(({ item, count: orderCount }) => {
             const dish = menu.find((entry) => entry.id === item.id)
             const deal = deals.find((entry) => entry.id === item.id)
             const unavailable = dish?.available === false || (!dish && !deal)
             const currentPrice = dish?.price ?? deal?.price ?? item.price
-            return <div key={item.id} className="flex items-center gap-3 rounded-xl border border-navy/10 bg-white p-3">
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-navy">{dish?.name || deal?.name || item.name}</p><p className="mt-0.5 text-xs text-ink/65">Ordered {orderCount} {orderCount === 1 ? 'time' : 'times'} · {kes(currentPrice)}</p></div>
+            return <div key={item.id} className="flex w-full min-w-0 max-w-full items-center gap-3 rounded-xl border border-navy/10 bg-white p-3">
+              <div className="min-w-0 flex-1"><p className="break-words text-sm font-bold text-navy">{dish?.name || deal?.name || item.name}</p><p className="mt-0.5 text-xs text-ink/65">Ordered {orderCount} {orderCount === 1 ? 'time' : 'times'}, {kes(currentPrice)}</p></div>
               <button type="button" disabled={unavailable} onClick={() => add({ id: item.id, name: dish?.name || deal?.name || item.name, price: currentPrice, was: deal?.was || item.was, notes: item.notes })} className="shrink-0 rounded-full bg-navy px-3 py-2 text-xs font-bold text-gold disabled:opacity-40">Add again</button>
             </div>
           })}</div>
@@ -859,24 +859,24 @@ export default function Diner() {
                 Clubhouse Specials
               </span>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid w-full min-w-0 max-w-full gap-4 md:grid-cols-3">
               {shownDeals.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => setPick(d)}
-                  className="flex flex-col justify-between rounded-md border border-gold/60 bg-ivory p-5 text-left shadow-sm transition hover:border-navy"
+                  className="flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-md border border-gold/60 bg-ivory p-5 text-left shadow-sm transition hover:border-navy"
                 >
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-gold-text">
-                      Serves {d.serves} · Save {kes(d.was - d.price)}
+                    <p className="break-words text-xs font-semibold uppercase tracking-wider text-gold-text">
+                      Serves {d.serves}, Save {kes(d.was - d.price)}
                     </p>
-                    <h4 className="mt-1.5 font-display text-2xl font-bold text-navy">
+                    <h4 className="mt-1.5 break-words font-display text-2xl font-bold text-navy">
                       {d.name}
                     </h4>
-                    <p className="mt-1.5 text-sm text-ink/75">{d.description}</p>
+                    <p className="mt-1.5 break-words text-sm text-ink/75">{d.description}</p>
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-navy/10 pt-3">
-                    <p className="flex items-baseline gap-2">
+                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                       <span className="text-lg font-bold text-navy">{kes(d.price)}</span>
                       <s className="text-xs text-ink/50">{kes(d.was)}</s>
                     </p>
@@ -895,12 +895,12 @@ export default function Diner() {
           const itemsInCat = shown.filter((i) => i.category === sectionCat)
           if (!itemsInCat.length) return null
           return (
-            <section key={sectionCat} className="mb-10">
+            <section key={sectionCat} className="mb-10 w-full min-w-0 max-w-full">
               <div className="mb-3 flex items-baseline justify-between border-b border-navy/20 pb-2">
-                <h3 className="font-display text-3xl font-bold text-navy">{sectionCat}</h3>
-                <span className="text-xs text-ink/60">{itemsInCat.length} items</span>
+                <h3 className="min-w-0 break-words font-display text-3xl font-bold text-navy">{sectionCat}</h3>
+                <span className="shrink-0 text-xs text-ink/60">{itemsInCat.length} items</span>
               </div>
-              <div className={view === 'cards' ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-2'}>
+              <div className={view === 'cards' ? 'grid w-full min-w-0 max-w-full gap-3 sm:grid-cols-2' : 'grid w-full min-w-0 max-w-full gap-2'}>
                 {itemsInCat.map((i) => {
                   const out = i.available === false
                   return (
@@ -908,18 +908,18 @@ export default function Diner() {
                       key={i.id}
                       disabled={out}
                       onClick={() => !out && setPick(i)}
-                      className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
+                      className={`flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-xl border p-4 text-left transition ${
                         out
                           ? 'cursor-not-allowed border-navy/10 bg-ivory/60 opacity-60'
                           : 'border-navy/15 bg-ivory hover:border-gold hover:shadow-sm'
                       }`}
                     >
                       <div>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="font-display text-xl font-bold text-navy">
+                        <div className="flex min-w-0 items-start justify-between gap-3">
+                          <span className="min-w-0 break-words font-display text-xl font-bold text-navy">
                             {i.name}
                           </span>
-                          <span className="whitespace-nowrap font-semibold text-navy">
+                          <span className="shrink-0 whitespace-nowrap text-right font-semibold text-navy">
                             {out ? (
                               <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-red-800">
                                 Sold Out
@@ -929,7 +929,7 @@ export default function Diner() {
                             )}
                           </span>
                         </div>
-                        {view === 'cards' && <p className="mt-1 text-sm text-ink/70">{i.description}</p>}
+                        {view === 'cards' && <p className="mt-1 break-words text-sm text-ink/70">{i.description}</p>}
                       </div>
 
                       <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy/5 pt-2.5 text-xs">
@@ -938,10 +938,10 @@ export default function Diner() {
                             <Clock size={12} />
                             {i.prep_min} min
                           </span>
-                          {i.tags.length > 0 && <span>· {i.tags.join(' · ')}</span>}
+                          {i.tags.length > 0 && <span>{i.tags.join(', ')}</span>}
                           {i.nuts && (
                             <span className="font-semibold text-amber-800">
-                              · Contains Nuts
+                              , Contains Nuts
                             </span>
                           )}
                         </span>
@@ -968,11 +968,11 @@ export default function Diner() {
 
       <footer className="mt-14 border-t border-gold/30 bg-navy px-4 py-8 text-center text-ivory">
         <p className="font-display text-xl font-bold text-gold">Royal Nairobi Golf Club</p>
-        <p className="mt-1 text-xs text-ivory/80">#KaribuRoyal • #TheRealHomeOfGolf</p>
+        <p className="mt-1 text-xs text-ivory/80">#KaribuRoyal, #TheRealHomeOfGolf</p>
         <p className="mt-3 text-xs text-ivory/90">
-          Off Ngong Road Along Muchai Drive • +254 718 810 810 / +254 709 034 000
+          Off Ngong Road Along Muchai Drive, +254 718 810 810 / +254 709 034 000
         </p>
-        <p className="mt-1 text-xs text-gold">www.royalnairobigc.com • info@royalnairobigc.com</p>
+        <p className="mt-1 text-xs text-gold">www.royalnairobigc.com, info@royalnairobigc.com</p>
       </footer>
 
       <ReserveTableModal
@@ -984,20 +984,17 @@ export default function Diner() {
         memberNo={member?.member_no || null}
       />
 
-      {/* One centered, solid dock keeps cart and waiter actions clear of the safe area. */}
+      {/* Full-width opaque dock stays clear of the mobile safe area. */}
       {!done && !open && !pick && !reserveOpen && (
-        <div
-          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
-        >
-          <div ref={waiterDockRef} className="pointer-events-auto flex max-w-full items-center justify-center gap-2">
+        <div className="fixed inset-x-0 bottom-0 z-30 w-full min-w-0 max-w-full border-t border-navy/10 bg-[#FAF9F6] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3">
+          <div ref={waiterDockRef} className="mx-auto flex w-full min-w-0 max-w-5xl items-center gap-3 px-4">
             {count > 0 && (
               <HapticButton
                 onClick={() => setOpen('cart')}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-gold/50 bg-navy px-5 py-3 text-sm font-semibold tracking-wide text-ivory shadow-xl transition hover:brightness-110 sm:px-6"
+                className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-navy px-4 py-3.5 text-sm font-semibold text-ivory transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none"
               >
-                <ShoppingCart size={18} className="text-gold" />
-                <span>View cart &bull; {count}</span>
+                <ShoppingCart size={18} className="shrink-0 text-gold" />
+                <span className="truncate">View cart ({count})</span>
               </HapticButton>
             )}
             <button
@@ -1005,12 +1002,14 @@ export default function Diner() {
               disabled={waiterState === 'sending'}
               aria-label={waiterState === 'armed' ? 'Confirm call waiter' : waiterState === 'sent' ? 'A waiter is on the way' : waiterState === 'sending' ? 'Sending waiter call' : 'Call waiter'}
               onClick={() => { void handleWaiterTap() }}
-              className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-gold/60 font-semibold shadow-xl transition disabled:cursor-wait disabled:opacity-85 ${
+              className={`inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-full border border-gold/50 font-semibold transition-[transform,opacity] active:scale-[.97] disabled:cursor-wait disabled:opacity-85 motion-reduce:transition-none ${
                 count > 0 && waiterState === 'idle'
-                  ? 'w-12 bg-cream text-navy'
+                  ? 'w-12 shrink-0 bg-white text-navy'
                   : count > 0 && waiterState === 'sent'
-                    ? 'w-12 bg-navy text-ivory'
-                    : 'px-4 text-sm bg-navy text-ivory hover:brightness-110'
+                    ? 'w-12 shrink-0 bg-navy text-ivory'
+                    : count > 0
+                      ? 'shrink-0 bg-navy px-4 text-sm text-ivory'
+                      : 'w-full bg-navy px-4 text-sm text-ivory'
               } ${waiterState === 'error' ? 'auth-shake border-red-400' : ''}`}
             >
               {waiterState === 'armed' ? (
@@ -1204,7 +1203,7 @@ export default function Diner() {
                       </div>
                     ) : member ? (
                       <div className="mt-3 flex items-center justify-between py-2 text-sm text-navy">
-                        <span><span className="font-semibold">{member.name}</span><span className="ml-2 text-xs text-ink/60">#{member.member_no} ···· {member.card_last4}</span></span>
+                        <span><span className="font-semibold">{member.name}</span><span className="ml-2 text-xs text-ink/60">Member #{member.member_no}, ending in {member.card_last4}</span></span>
                         <Check size={18} className="text-navy" />
                       </div>
                     ) : (
@@ -1323,7 +1322,7 @@ export default function Diner() {
                           <p className="truncate text-xs text-ink/70">
                             {splitWays === 1
                               ? 'Full bill (1 person)'
-                              : `Split ${splitWays} ways • ${kes(Math.ceil(grandTotal / splitWays))} each`}
+                              : `Split ${splitWays} ways, ${kes(Math.ceil(grandTotal / splitWays))} each`}
                           </p>
                         </div>
                         <ChevronRight
@@ -1369,7 +1368,7 @@ export default function Diner() {
                                 return (
                                   <div key={idx} className="flex items-center gap-2">
                                     <span className="w-28 shrink-0 text-xs font-semibold text-navy">
-                                      Share {idx + 1} • {kes(amt)}
+                                      Share {idx + 1}, {kes(amt)}
                                     </span>
                                     {isMemberShare ? (
                                       <span className="flex-1 rounded-md border border-gold/60 bg-gold/10 px-2.5 py-1.5 text-xs font-semibold text-navy">
@@ -1413,7 +1412,7 @@ export default function Diner() {
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-navy">{l.name}</p>
                           {l.notes && <p className="mt-0.5 text-xs text-ink/60">{l.notes}</p>}
-                          <p className="mt-1 text-xs text-ink/70">{l.qty} × {kes(l.price)} <span className="font-semibold text-navy">· {kes(l.price * l.qty)}</span></p>
+                          <p className="mt-1 text-xs text-ink/70">{l.qty} × {kes(l.price)} <span className="font-semibold text-navy">, {kes(l.price * l.qty)}</span></p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2 text-sm">
                           <button type="button" aria-label="Remove one" onClick={() => step(l.key, -1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
@@ -1976,7 +1975,7 @@ function Custom({
           : []),
         ...(it.id === 'br11' ? [{ key: 'Serve', choices: ['Hot', 'Cold'] }] : []),
         ...(shotVariant
-          ? [{ key: 'Size / Shots', choices: ['Single (1 Shot · Regular)', 'Double (2 Shots · Large)'] }]
+          ? [{ key: 'Size / Shots', choices: ['Single (1 Shot, Regular)', 'Double (2 Shots, Large)'] }]
           : []),
         ...(it.tags.includes('Spicy') ? [{ key: 'Spice', choices: ['Mild', 'Medium', 'Hot'] }] : []),
         ...(['Mains: Chicken, Meat & Fish', 'Indian Corner (Veg & Non-Veg)'].includes(it.category)
@@ -2020,8 +2019,8 @@ function Custom({
                 const priceHint =
                   f.key === 'Size / Shots' && shotVariant
                     ? c.startsWith('Double')
-                      ? ` · ${kes(shotVariant.doublePrice)}`
-                      : ` · ${kes(thing.price)}`
+                      ? `, ${kes(shotVariant.doublePrice)}`
+                      : `, ${kes(thing.price)}`
                     : ''
                 return (
                   <button
@@ -2078,7 +2077,7 @@ function Custom({
             )
           }
         >
-          Add to order · {kes(effectivePrice * n)}
+          Add to order, {kes(effectivePrice * n)}
         </HapticButton>
       </div>
     </Sheet>
@@ -2129,7 +2128,7 @@ function MemberModal({
         }}
         className="rngc-demo-pill mb-5 w-full rounded-full border border-[#C8A24B]/25 bg-[#C8A24B]/[0.12] px-4 py-3 text-sm font-semibold text-navy"
       >
-        Demo: Member #1682 · Andrew
+        Demo: Member #1682, Andrew
       </button>
       <label className="mb-4 block">
         <span className="mb-1.5 ml-1 block text-xs font-semibold text-navy">Member number</span>

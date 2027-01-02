@@ -82,7 +82,7 @@ export function normalizeArea(raw: string | null): AreaId {
 
 export function formatSeat(area: AreaId, num: number): string {
   const a = SEATING_AREAS[area]
-  return area === 'clubhouse' ? `Clubhouse • Table ${num}` : `${a.label} #${num}`
+  return area === 'clubhouse' ? `Clubhouse, Table ${num}` : `${a.label}, #${num}`
 }
 
 export const BAR_CATS = new Set([
