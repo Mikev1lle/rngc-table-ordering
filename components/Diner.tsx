@@ -34,6 +34,7 @@ import {
   Cake,
   ListFilter,
   List,
+  Trash2,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import TopBar from './TopBar'
@@ -608,7 +609,7 @@ export default function Diner() {
         }
       }
       try {
-        setStkStatus(`Sending M-Pesa prompts to ${splitWays - startIdx} phone(s)...`)
+        setStkStatus(`Sending M-Pesa prompts to ${splitWays - startIdx} phone(s)`)
         const refs: string[] = m === 'member' ? [`ACCT-${member!.member_no}`] : []
         for (let i = startIdx; i < splitWays; i++) {
           const res = await fetch('/api/mpesa/stkpush', {
@@ -635,7 +636,7 @@ export default function Diner() {
           }
           if (data.reference) refs.push(data.reference)
         }
-        setStkStatus(`All ${splitWays} share prompts sent! Confirming order...`)
+        setStkStatus(`All ${splitWays} share prompts sent. Confirming order`)
         setTimeout(() => finish(`SPLIT-${splitWays}-${refs[0]?.slice(-4) || Date.now().toString().slice(-4)}`), 2000)
       } catch {
         setErr('Network error while sending split M-Pesa prompts. Please try again.')
@@ -653,7 +654,7 @@ export default function Diner() {
     }
 
     try {
-      setStkStatus('Sending M-Pesa prompt to your phone...')
+      setStkStatus('Sending M-Pesa prompt to your phone')
       const res = await fetch('/api/mpesa/stkpush', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -679,7 +680,7 @@ export default function Diner() {
         setOpen('cart')
         return
       }
-      setStkStatus(data.message || 'Check your phone and enter your M-Pesa PIN to complete payment...')
+      setStkStatus(data.message || 'Check your phone and enter your M-Pesa PIN to complete payment')
       setTimeout(() => finish(data.reference || 'MPESA-' + Date.now().toString().slice(-6)), 2000)
     } catch {
       setErr('Network error while contacting M-Pesa. Please try again.')
@@ -729,72 +730,9 @@ export default function Diner() {
         }}
         onSearchToggle={() => {
           setSearchOpen((v) => !v)
-          setTimeout(() => searchRef.current?.focus(), 60)
+          window.setTimeout(() => searchRef.current?.focus(), 60)
         }}
       />
-
-      {/* Dynamic Changing Area Banner (Clubhouse vs Poolside) */}
-      <section className="relative w-full min-w-0 max-w-full overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
-        <img
-          src={SEATING_AREAS[area].banner}
-          alt={area === 'poolside' ? 'Royal Nairobi Golf Club Poolside' : 'Royal Nairobi Golf Club Clubhouse & Course'}
-          className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
-        />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#061833]/90 via-navy/75 to-navy/45" />
-        <div className="relative mx-auto w-full min-w-0 max-w-5xl">
-          <h2 className="mt-1 max-w-full break-words font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">Royal Club Dining</h2>
-          <p className="mt-1.5 max-w-md text-xs text-cream/90 drop-shadow-sm sm:text-sm">
-            Order from your {area === 'poolside' ? 'lounger' : 'table'} and enjoy the club.
-          </p>
-
-          {(searchOpen || q.length > 0) && (
-                  <div className="relative mt-4 max-w-lg">
-                    <Search size={16} className="absolute left-3.5 top-3 text-ink/50" />
-                    <input
-                      ref={searchRef}
-                      value={q}
-                      onChange={(e) => setQ(e.target.value)}
-                      placeholder="Search dishes, drinks or ingredients"
-                      aria-label="Search the menu"
-                      className="w-full rounded-full border border-gold/50 bg-ivory/95 py-2.5 pl-10 pr-9 text-sm text-ink shadow-md backdrop-blur-sm"
-                    />
-                    {q && (
-                      <button
-                        type="button"
-                        aria-label="Clear search"
-                        onClick={() => setQ('')}
-                        className="absolute right-3 top-2.5 text-ink/50 hover:text-navy"
-                      >
-                        <X size={16} />
-                      </button>
-                    )}
-                  </div>
-          )}
-        </div>
-      </section>
-
-      {/* Food category pills */}
-      <div className="w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/15 bg-[#FAF9F6]">
-        <nav aria-label="Menu categories" className="no-scrollbar flex w-full min-w-0 max-w-full items-center gap-2.5 overflow-x-auto px-4 py-3">
-          {CATS.map((c) => {
-            const active = cat === c
-            const meta = CAT_META[c] || { short: c, img: '/images/categories/all.jpg' }
-            const CategoryIcon = CATEGORY_ICONS[c] || Utensils
-            return (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setCat(c)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none ${active ? 'border-[#C8A24B] bg-[#0B2D5B] font-semibold text-[#FAF9F6]' : 'border-navy/15 bg-white font-medium text-navy'}`}
-              >
-                <CategoryIcon size={16} strokeWidth={1.7} aria-hidden="true" />
-                <span className="whitespace-nowrap">{meta.short}</span>
-              </button>
-            )
-          })}
-        </nav>
-      </div>
 
       <div className="relative z-20 w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/10 bg-[#FAF9F6]">
         <nav aria-label="Menu actions and filters" className="no-scrollbar flex w-full min-w-0 max-w-full items-stretch gap-1 overflow-x-auto px-3 py-2">
@@ -820,7 +758,7 @@ export default function Diner() {
           </button>
           <button type="button" aria-pressed={view === 'compact'} onClick={() => setView(view === 'cards' ? 'compact' : 'cards')} className={`relative flex min-w-[4.25rem] shrink-0 flex-col items-center justify-center gap-1 px-2 pb-2 pt-1 text-center transition-transform active:scale-[.96] motion-reduce:transition-none ${view === 'compact' ? 'font-semibold text-navy' : 'text-navy/80'}`}>
             <List size={22} strokeWidth={1.7} aria-hidden="true" />
-            <span className="whitespace-nowrap text-[10px] leading-tight">{view === 'cards' ? 'Compact List' : 'Food Cards'}</span>
+            <span className="whitespace-nowrap text-[10px] leading-tight">Compact List</span>
             {view === 'compact' && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-[#C8A24B]" />}
           </button>
         </nav>
@@ -828,6 +766,78 @@ export default function Diner() {
           <div className="mb-2 flex items-center justify-between"><strong className="text-sm text-navy">Dietary preferences</strong><button type="button" onClick={() => setDietFilter('')} className="text-xs font-semibold text-navy underline">Clear</button></div>
           {DIETARY_FILTERS.map((filter) => <button key={filter} type="button" role="checkbox" aria-checked={dietFilter === filter} onClick={() => { setDietFilter((current) => current === filter ? '' : filter); setDietaryOpen(false) }} className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-sm text-ink hover:bg-cream"><span>{filter}</span><span className={`grid h-5 w-5 place-items-center rounded border ${dietFilter === filter ? 'border-navy bg-navy text-gold' : 'border-navy/25'}`}>{dietFilter === filter ? '✓' : ''}</span></button>)}
         </div>}
+      </div>
+
+      {/* Dynamic Changing Area Banner (Clubhouse vs Poolside) */}
+      <section className="relative w-full min-w-0 max-w-full overflow-hidden border-b border-gold/40 bg-navy px-4 pb-8 pt-7 text-cream">
+        <img
+          src={SEATING_AREAS[area].banner}
+          alt={area === 'poolside' ? 'Royal Nairobi Golf Club Poolside' : 'Royal Nairobi Golf Club Clubhouse & Course'}
+          className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#061833]/90 via-navy/75 to-navy/45" />
+        <div className="relative mx-auto w-full min-w-0 max-w-5xl">
+          <h2 className="mt-1 max-w-full break-words font-display text-4xl font-bold drop-shadow-sm sm:text-5xl">Royal Club Dining</h2>
+          <p className="mt-1.5 max-w-md text-xs text-cream/90 drop-shadow-sm sm:text-sm">
+            Order from your {area === 'poolside' ? 'lounger' : 'table'} and enjoy the club.
+          </p>
+
+          {(searchOpen || q.length > 0) && (
+                  <div className="relative mt-4 max-w-lg">
+                    <Search size={16} className="absolute left-3.5 top-3 text-ink/50" />
+                    <input
+                      ref={searchRef}
+                      value={q}
+                      onChange={(e) => setQ(e.target.value)}
+                      placeholder="Search dishes, drinks or ingredients"
+                      aria-label="Search the menu"
+                      className="w-full rounded-full border border-gold/50 bg-ivory py-2.5 pl-10 pr-9 text-sm text-ink shadow-md"
+                    />
+                    {q && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setQ('')}
+                        className="absolute right-3 top-2.5 text-ink/50 hover:text-navy"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+          )}
+        </div>
+      </section>
+
+      {/* Food category pill chips */}
+      <div className="w-full min-w-0 max-w-full overflow-x-clip border-b border-navy/15 bg-[#FAF9F6]">
+        <nav aria-label="Menu categories" className="no-scrollbar flex w-full min-w-0 max-w-full items-center gap-2.5 overflow-x-auto px-4 py-3">
+          {CATS.map((c) => {
+            const active = cat === c
+            const meta = CAT_META[c] || { short: c, img: '/images/categories/all.jpg' }
+            const CategoryIcon = CATEGORY_ICONS[c] || Utensils
+            const categoryEmoji = c.startsWith('Indian Corner')
+              ? '🍛'
+              : c.startsWith('Pizzas, Burgers')
+                ? '🍕 🍔'
+                : ''
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCat(c)}
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none ${active ? 'border-[#C8A24B] bg-[#0B2D5B] font-semibold text-[#FAF9F6]' : 'border-navy/15 bg-white font-medium text-navy'}`}
+              >
+                {categoryEmoji ? (
+                  <span aria-hidden="true" className="whitespace-nowrap text-sm leading-none">{categoryEmoji}</span>
+                ) : (
+                  <CategoryIcon size={16} strokeWidth={1.7} aria-hidden="true" />
+                )}
+                <span className="whitespace-nowrap">{meta.short}</span>
+              </button>
+            )
+          })}
+        </nav>
       </div>
 
       <main className="mx-auto w-full min-w-0 max-w-5xl px-4 pt-6 pb-28">
@@ -984,17 +994,20 @@ export default function Diner() {
         memberNo={member?.member_no || null}
       />
 
-      {/* Full-width opaque dock stays clear of the mobile safe area. */}
+      {/* Compact floating cart and waiter controls stay clear of the mobile safe area. */}
       {!done && !open && !pick && !reserveOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-30 w-full min-w-0 max-w-full border-t border-navy/10 bg-[#FAF9F6] pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3">
-          <div ref={waiterDockRef} className="mx-auto flex w-full min-w-0 max-w-5xl items-center gap-3 px-4">
+        <div
+          className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-3"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
+        >
+          <div ref={waiterDockRef} className="pointer-events-auto flex max-w-full items-center justify-center gap-3">
             {count > 0 && (
               <HapticButton
                 onClick={() => setOpen('cart')}
-                className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-navy px-4 py-3.5 text-sm font-semibold text-ivory transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none"
+                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-full bg-[#0B2D5B] px-4 py-3 text-sm font-semibold text-ivory transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none sm:px-5"
               >
                 <ShoppingCart size={18} className="shrink-0 text-gold" />
-                <span className="truncate">View cart ({count})</span>
+                <span className="whitespace-nowrap">View cart, {count}</span>
               </HapticButton>
             )}
             <button
@@ -1002,27 +1015,16 @@ export default function Diner() {
               disabled={waiterState === 'sending'}
               aria-label={waiterState === 'armed' ? 'Confirm call waiter' : waiterState === 'sent' ? 'A waiter is on the way' : waiterState === 'sending' ? 'Sending waiter call' : 'Call waiter'}
               onClick={() => { void handleWaiterTap() }}
-              className={`inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-full border border-gold/50 font-semibold transition-[transform,opacity] active:scale-[.97] disabled:cursor-wait disabled:opacity-85 motion-reduce:transition-none ${
-                count > 0 && waiterState === 'idle'
-                  ? 'w-12 shrink-0 bg-white text-navy'
-                  : count > 0 && waiterState === 'sent'
-                    ? 'w-12 shrink-0 bg-navy text-ivory'
-                    : count > 0
-                      ? 'shrink-0 bg-navy px-4 text-sm text-ivory'
-                      : 'w-full bg-navy px-4 text-sm text-ivory'
+              title={waiterState === 'armed' ? 'Tap again to confirm' : waiterState === 'sent' ? 'A waiter is on the way' : 'Call waiter'}
+              className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border transition-[transform,opacity] active:scale-[.97] disabled:cursor-wait disabled:opacity-85 motion-reduce:transition-none ${
+                waiterState === 'sent'
+                  ? 'border-[#C8A24B] bg-[#0B2D5B] text-[#C8A24B]'
+                  : waiterState === 'armed'
+                    ? 'border-[#C8A24B] bg-[#C8A24B] text-[#0B2D5B]'
+                    : 'border-navy/15 bg-[#FAF9F6] text-[#0B2D5B]'
               } ${waiterState === 'error' ? 'auth-shake border-red-400' : ''}`}
             >
-              {waiterState === 'armed' ? (
-                <><BellRing size={17} className="text-gold" /><span>Call waiter?</span></>
-              ) : waiterState === 'sending' ? (
-                <><Clock size={16} className="text-gold animate-spin" /><span>Sending...</span></>
-              ) : waiterState === 'sent' ? (
-                <><Check size={19} className="text-gold" />{count === 0 && <span>Waiter notified</span>}</>
-              ) : waiterState === 'error' ? (
-                <><X size={18} className="text-cream" />{count === 0 && <span>Try again</span>}</>
-              ) : (
-                <><BellRing size={17} className="text-gold" />{count === 0 && <span>Call Waiter</span>}</>
-              )}
+              {waiterState === 'sending' ? <Clock size={17} className="animate-spin" aria-hidden="true" /> : waiterState === 'sent' ? <Check size={19} aria-hidden="true" /> : waiterState === 'error' ? <X size={18} aria-hidden="true" /> : <BellRing size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -1116,7 +1118,7 @@ export default function Diner() {
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 rows={3}
-                placeholder="e.g. Fast service at Poolside, or food arrived cold..."
+                placeholder="e.g. Fast service at Poolside, or food arrived cold"
                 className={inp + ' mb-4'}
               />
               <div className="flex gap-2">
@@ -1264,10 +1266,10 @@ export default function Diner() {
                           <p className="text-sm font-semibold text-navy">
                             Instructions for waiter
                           </p>
-                          <p className="truncate text-xs text-ink/70">
+                          <p className="break-words text-xs text-ink/70">
                             {waiterNote.trim()
                               ? waiterNote
-                              : 'Add note (extra cutlery, tissue, extra salt...)'}
+                              : 'Add note for cutlery, tissue or extra salt'}
                           </p>
                         </div>
                         <ChevronRight
@@ -1319,7 +1321,7 @@ export default function Diner() {
                         <Users size={19} className="shrink-0 text-navy" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-navy">Split bill equally</p>
-                          <p className="truncate text-xs text-ink/70">
+                          <p className="break-words text-xs text-ink/70">
                             {splitWays === 1
                               ? 'Full bill (1 person)'
                               : `Split ${splitWays} ways, ${kes(Math.ceil(grandTotal / splitWays))} each`}
@@ -1387,7 +1389,7 @@ export default function Diner() {
                                             return copy
                                           })
                                         }}
-                                        placeholder="M-Pesa 07XX..."
+                                        placeholder="M-Pesa phone number"
                                         className={inp + ' py-1.5 text-xs'}
                                       />
                                     )}
@@ -1407,24 +1409,56 @@ export default function Diner() {
                       <h4 className="text-sm font-bold text-navy">Your order</h4>
                       <button type="button" onClick={() => setOpen('')} className="text-xs font-semibold text-navy underline decoration-gold underline-offset-4 active:scale-[.97]">Edit</button>
                     </div>
-                    {cart.map((l) => (
-                      <div key={l.key} className="mb-3 flex gap-3 border-b border-navy/10 pb-3 last:mb-0">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-navy">{l.name}</p>
-                          {l.notes && <p className="mt-0.5 text-xs text-ink/60">{l.notes}</p>}
-                          <p className="mt-1 text-xs text-ink/70">{l.qty} × {kes(l.price)} <span className="font-semibold text-navy">, {kes(l.price * l.qty)}</span></p>
+                    {cart.map((l) => {
+                      const menuItem = menu.find((item) => item.id === l.id)
+                      const dealItem = deals.find((deal) => deal.id === l.id)
+                      const category = menuItem?.category || (dealItem ? 'Deals & Packages' : 'All')
+                      const artwork = CAT_META[category]?.img || CAT_META.All.img
+                      const metaLine = [
+                        menuItem ? `${menuItem.prep_min} min prep` : '',
+                        menuItem?.tags.join(', ') || '',
+                        l.notes,
+                      ].filter(Boolean).join(', ') || 'Clubhouse special'
+
+                      return (
+                        <div key={l.key} className="mb-3 grid w-full min-w-0 grid-cols-[4rem_minmax(0,1fr)] gap-3 rounded-2xl border border-navy/15 bg-white p-3 last:mb-0">
+                          <img
+                            src={artwork}
+                            alt=""
+                            aria-hidden="true"
+                            className="row-span-2 h-16 w-16 rounded-xl bg-cream object-cover"
+                          />
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-sm font-semibold leading-snug text-navy">{l.name}</p>
+                              <p className="mt-1 break-words text-xs leading-snug text-ink/60">{metaLine}</p>
+                            </div>
+                            <p className="shrink-0 whitespace-nowrap text-right text-sm font-bold text-navy">{kes(l.price * l.qty)}</p>
+                          </div>
+                          <div className="col-start-2 flex min-w-0 items-center">
+                            <div className="inline-flex items-center gap-1 rounded-full border border-navy/15 bg-cream p-1">
+                              <button
+                                type="button"
+                                aria-label={l.qty === 1 ? `Remove ${l.name}` : `Remove one ${l.name}`}
+                                onClick={() => step(l.key, -1)}
+                                className="grid h-8 w-8 place-items-center rounded-full text-navy transition-[transform,opacity] active:scale-[.96] motion-reduce:transition-none"
+                              >
+                                {l.qty === 1 ? <Trash2 size={15} /> : <Minus size={15} />}
+                              </button>
+                              <span key={l.qty} className="rngc-step-number w-7 shrink-0 text-center text-sm font-semibold text-navy">{l.qty}</span>
+                              <button
+                                type="button"
+                                aria-label={`Add one ${l.name}`}
+                                onClick={() => step(l.key, 1)}
+                                className="grid h-8 w-8 place-items-center rounded-full text-navy transition-[transform,opacity] active:scale-[.96] motion-reduce:transition-none"
+                              >
+                                <Plus size={15} />
+                              </button>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2 text-sm">
-                          <button type="button" aria-label="Remove one" onClick={() => step(l.key, -1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
-                            <Minus size={14} />
-                          </button>
-                          <span key={l.qty} className="rngc-step-number w-4 text-center font-semibold text-navy">{l.qty}</span>
-                          <button type="button" aria-label="Add one" onClick={() => step(l.key, 1)} className="grid h-8 w-8 place-items-center rounded-full border border-navy/20 text-navy active:scale-[.97]">
-                            <Plus size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                     {saved > 0 && <p className="mt-3 flex justify-between text-xs text-ink/70"><span>Deal savings</span><span>−{kes(saved)}</span></p>}
                   </section>
 
@@ -1489,7 +1523,7 @@ export default function Diner() {
               <ArrowLeft size={20} />
             </button>
             <div className="pointer-events-none absolute left-1/2 top-[calc(0.75rem+env(safe-area-inset-top,0px))] flex h-11 w-[calc(100%-8rem)] -translate-x-1/2 flex-col justify-center text-center">
-              <p className="truncate text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
+              <p className="break-words text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
             </div>
             <button type="button" aria-label={waiterState === 'sent' ? 'Waiter notified' : 'Call waiter'} onClick={() => void handleWaiterTap()} disabled={waiterState === 'sending'} className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy transition-transform active:scale-[.97] disabled:opacity-50 motion-reduce:transition-none">
               {waiterState === 'sent' ? <Check size={19} className="text-[#C8A24B]" /> : <BellRing size={18} className="text-[#C8A24B]" />}
@@ -1640,7 +1674,7 @@ export default function Diner() {
                 )}
               </div>
               <div className="pointer-events-none absolute left-1/2 top-[calc(0.75rem+env(safe-area-inset-top,0px))] flex h-11 w-[calc(100%-8rem)] -translate-x-1/2 flex-col justify-center text-center">
-                <p className="truncate text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
+                <p className="break-words text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
                 <p className="mt-0.5 text-xs text-ink/65">{subtitle}</p>
               </div>
               <div className="relative justify-self-end">
@@ -2163,7 +2197,7 @@ function MemberModal({
         onClick={go}
         className="w-full rounded-full bg-[#0B2D5B] px-5 py-3.5 text-sm font-semibold text-white transition disabled:opacity-40"
       >
-        {busy ? 'Checking...' : 'Verify and sign in'}
+        {busy ? 'Checking' : 'Verify and sign in'}
       </button>
     </Sheet>
   )

@@ -335,7 +335,7 @@ export function ReserveTableModal({
                 onClick={submitReservation}
                 className="flex w-full items-center justify-center gap-2 rounded-full bg-navy py-3.5 text-sm font-bold text-gold shadow-md disabled:opacity-60"
               >
-                <span>{busy ? 'Reserving...' : 'Reserve Table'}</span>
+                <span>{busy ? 'Reserving' : 'Reserve Table'}</span>
                 <ArrowRight size={16} />
               </HapticButton>
             </div>

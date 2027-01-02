@@ -80,47 +80,46 @@ export default function TopBar({
   return (
     <>
       <header className={`sticky top-0 w-full min-w-0 max-w-full overflow-x-clip ${accountOpen ? 'z-[60]' : 'z-40'} border-b border-gold/30 bg-navy text-ivory shadow-md`}>
-        <div className="mx-auto flex w-full min-w-0 max-w-5xl items-center gap-2 px-3 py-2.5">
-          <div className="flex shrink-0 items-center justify-start">
+        <div className="mx-auto grid w-full min-w-0 max-w-5xl grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 px-2.5 py-2.5">
+          <button
+            type="button"
+            aria-label="Open navigation menu"
+            onClick={() => setMenuOpen(true)}
+            className="flex h-10 w-10 items-center justify-center justify-self-start rounded-full bg-white text-navy transition-[transform,opacity] hover:bg-cream active:scale-[.97] motion-reduce:transition-none"
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+
+          <div className="relative flex min-w-0 items-center justify-center gap-2" ref={accountRef}>
             <button
               type="button"
-              aria-label="Open seating and location menu"
-              onClick={() => setMenuOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ivory transition hover:bg-white/10"
+              aria-label={`Change seating location. Current location: ${locationLabel}`}
+              onClick={() => { setAccountOpen(false); setMenuOpen(true) }}
+              className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full bg-cream px-2.5 text-left text-navy transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none sm:px-3"
             >
-              <Menu size={22} />
+              <MapPin size={16} className="shrink-0 text-gold-text" aria-hidden="true" />
+              <span className="min-w-0 flex-1 break-words text-[10px] font-semibold leading-tight sm:whitespace-nowrap sm:text-sm">
+                {currentArea.label}, {currentArea.unit === 'Table' ? `Table ${table}` : `#${table}`}
+              </span>
             </button>
-          </div>
-
-          {/* Location and account stay together as a single, scroll-free capsule. */}
-          <div className="flex min-w-0 flex-1 justify-center">
-            <div className="relative flex w-full min-w-0 max-w-full items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 shadow-sm" ref={accountRef}>
-              <button
-                type="button"
-                aria-label={`Change seating location. Current location: ${locationLabel}`}
-                onClick={() => { setAccountOpen(false); setMenuOpen(true) }}
-                className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-ivory px-2 py-2 text-navy transition sm:px-2.5"
-              >
-                <MapPin size={16} className="shrink-0 text-gold-text" aria-hidden="true" />
-                <span className="truncate text-xs font-semibold sm:text-sm">{locationLabel}</span>
-              </button>
-              <button
-                type="button"
-                aria-label={member ? `Member ${member.name}, account options` : 'Guest, account options'}
-                aria-haspopup="menu"
-                aria-expanded={accountOpen}
-                onClick={() => setAccountOpen((open) => !open)}
-                className="flex max-w-[42%] shrink-0 items-center gap-1 rounded-full bg-white px-2 py-2 text-navy transition hover:bg-cream sm:max-w-[150px] sm:px-2.5"
-              >
-                <UserRound size={15} className="shrink-0" aria-hidden="true" />
-                <span className="truncate text-xs font-semibold sm:text-sm">{member?.name || 'Guest'}</span>
-                <ChevronDown size={14} className={`shrink-0 transition-transform ${accountOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-              </button>
+            <button
+              type="button"
+              aria-label={member ? `Member ${member.name}, account options` : 'Guest account options'}
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              onClick={() => setAccountOpen((open) => !open)}
+              title={member?.name || 'Guest'}
+              className="flex h-10 min-w-0 max-w-[112px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-2.5 text-navy transition-[transform,opacity] active:scale-[.97] motion-reduce:transition-none sm:max-w-[150px] sm:px-3"
+            >
+              <UserRound size={16} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 max-w-[54px] break-words text-[10px] font-semibold leading-[1.05] sm:max-w-[80px] sm:text-xs">{member?.name || 'Guest'}</span>
+              <ChevronDown size={13} className={`shrink-0 transition-transform ${accountOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
               {accountOpen && (
                 <div role="menu" aria-label="Account options" className="rngc-popover absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-navy/10 bg-cream p-2 text-navy shadow-xl">
                   <div className="border-b border-navy/10 px-3 py-2">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-navy/55">{member ? 'Member account' : 'Guest checkout'}</p>
-                    <p className="mt-0.5 truncate text-sm font-semibold">{member ? `${member.name}, #${member.member_no}` : 'Guest'}</p>
+                    <p className="mt-0.5 break-words text-sm font-semibold">{member ? `${member.name}, #${member.member_no}` : 'Guest'}</p>
                   </div>
                   {member ? (
                     <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); onGuest?.() }} className="mt-1 flex w-full items-center rounded-xl px-3 py-2.5 text-left text-sm font-medium hover:bg-navy/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy">
@@ -139,22 +138,16 @@ export default function TopBar({
                   )}
                 </div>
               )}
-            </div>
           </div>
 
-          {/* Far Right: Search Icon */}
-          <div className="flex shrink-0 items-center justify-end">
-            {onSearchToggle && (
-              <button
-                type="button"
-                aria-label="Search menu"
-                onClick={onSearchToggle}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-ivory transition hover:bg-white/10 hover:text-gold"
-              >
-                <Search size={20} />
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            aria-label="Search menu"
+            onClick={onSearchToggle}
+            className="flex h-10 w-10 items-center justify-center justify-self-end rounded-full bg-white text-navy transition-[transform,opacity] hover:bg-cream active:scale-[.97] motion-reduce:transition-none"
+          >
+            <Search size={19} aria-hidden="true" />
+          </button>
         </div>
 
       </header>
@@ -163,14 +156,14 @@ export default function TopBar({
         <div
           aria-hidden="true"
           onPointerDown={() => setAccountOpen(false)}
-          className="fixed inset-0 z-50 bg-navy/10 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 bg-navy/20"
         />
       )}
 
       {/* Slide-out Seating & Location Drawer (3-line button) */}
       {menuOpen && (
         <div
-          className="rngc-modal-backdrop fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm"
+          className="rngc-modal-backdrop fixed inset-0 z-50 flex bg-black/50"
           onClick={() => setMenuOpen(false)}
         >
           <div
