@@ -132,6 +132,15 @@ export default function Diner() {
   const [stkStatus, setStkStatus] = useState('')
   const [waiterState, setWaiterState] = useState<WaiterState>('idle')
   const [waiterToast, setWaiterToast] = useState('')
+  const [placementSent, setPlacementSent] = useState(false)
+  const [orderLocationOpen, setOrderLocationOpen] = useState(false)
+  const [orderWaiterMenuOpen, setOrderWaiterMenuOpen] = useState(false)
+  const [orderWaiterBusy, setOrderWaiterBusy] = useState(false)
+  const [orderInstructionsOpen, setOrderInstructionsOpen] = useState(false)
+  const [orderInstructionChips, setOrderInstructionChips] = useState<string[]>([])
+  const [orderInstructionNote, setOrderInstructionNote] = useState('')
+  const [cancelRequested, setCancelRequested] = useState(false)
+  const [cancelRequestBusy, setCancelRequestBusy] = useState(false)
   const [rateOrder, setRateOrder] = useState<Order | null>(null)
   const [rating, setRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
@@ -279,6 +288,26 @@ export default function Diner() {
       setDone((current) => current ? { ...current, ...updated } : current)
     })
   }, [done?.id])
+
+  useEffect(() => {
+    if (!done || done.status !== 'New') {
+      setPlacementSent(false)
+      return
+    }
+    setPlacementSent(false)
+    const timer = window.setTimeout(() => setPlacementSent(true), 650)
+    return () => window.clearTimeout(timer)
+  }, [done?.id, done?.status])
+
+  useEffect(() => {
+    if (!done || done.status !== 'Served') return
+    setRateOrder(done)
+    setRating(5)
+    setReviewText('')
+    setReviewDone(false)
+    setDone(null)
+    setOpen('rate')
+  }, [done?.id, done?.status])
 
   useEffect(() => {
     const loadMenu = () => fetchMenu().then(setMenu)
@@ -496,6 +525,13 @@ export default function Diner() {
               setPastPicks(next.filter((entry) => entry.profile === orderAgainProfile))
             } catch {}
           }
+          setPlacementSent(false)
+          setOrderLocationOpen(false)
+          setOrderWaiterMenuOpen(false)
+          setOrderInstructionsOpen(false)
+          setOrderInstructionChips([])
+          setOrderInstructionNote('')
+          setCancelRequested(false)
           setDone(o)
           setCart([])
           setTip(0)
@@ -1594,7 +1630,6 @@ export default function Diner() {
         const seatText = done.seating_area
           ? `${done.seating_area} #${done.table_no}`
           : `Table ${done.table_no}`
-        const stepIdx = ['New', 'Preparing', 'Out for Delivery', 'Served'].indexOf(done.status)
         const confirmTableMove = async (nextArea: AreaId, nextNum: number) => {
           const newLabel = SEATING_AREAS[nextArea].label
           const newSeatText = `${newLabel} #${nextNum}`
@@ -1628,131 +1663,208 @@ export default function Diner() {
           setTimeout(() => setMoveNotice(''), 6000)
         }
 
+        const requestWaiterFromOrder = async () => {
+          if (orderWaiterBusy) return
+          setOrderWaiterMenuOpen(false)
+          setOrderWaiterBusy(true)
+          try {
+            await sendWaiterCall(areaLabel, table, `Assistance requested for order ${done.reference}`)
+            hapticDoubleConfirm()
+            setWaiterToast('Waiter notified')
+          } catch {
+            hapticError()
+            setWaiterToast('Could not contact the waiter. Please try again.')
+          } finally {
+            setOrderWaiterBusy(false)
+          }
+        }
+
+        const submitOrderInstructions = async () => {
+          const instructions = [...orderInstructionChips, orderInstructionNote.trim()].filter(Boolean).join(', ')
+          if (!instructions || orderWaiterBusy) return
+          setOrderWaiterBusy(true)
+          try {
+            await sendWaiterCall(areaLabel, table, `Order ${done.reference} instructions: ${instructions}`)
+            hapticDoubleConfirm()
+            setWaiterToast('Instructions sent to staff')
+            setOrderInstructionsOpen(false)
+          } catch {
+            hapticError()
+            setWaiterToast('Could not send instructions. Please try again.')
+          } finally {
+            setOrderWaiterBusy(false)
+          }
+        }
+
+        const requestOrderCancellation = async () => {
+          if (cancelRequested || cancelRequestBusy) return
+          setCancelRequestBusy(true)
+          try {
+            await sendWaiterCall(areaLabel, table, `Cancellation request for order ${done.reference}`)
+            setCancelRequested(true)
+            setWaiterToast('Cancellation request sent to staff')
+          } catch {
+            hapticError()
+            setWaiterToast('Could not send the cancellation request. Please try again.')
+          } finally {
+            setCancelRequestBusy(false)
+          }
+        }
+
+        const orderHeader = (subtitle: string) => (
+          <>
+            <header className="relative z-20 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-label="Change table location"
+                  aria-expanded={orderLocationOpen}
+                  onClick={() => {
+                    setMoveArea(area)
+                    setMoveTableNum(table)
+                    setOrderLocationOpen((open) => !open)
+                    setOrderWaiterMenuOpen(false)
+                  }}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-sm transition-[transform,scale] motion-reduce:transition-none"
+                >
+                  <MapPin size={19} className="text-gold-text" />
+                </button>
+                {orderLocationOpen && (
+                  <div className="rngc-popover rngc-popover-left absolute left-0 top-full z-[60] mt-2 w-[min(19rem,calc(100vw-2.5rem))] rounded-2xl border border-navy/10 bg-white p-3 text-navy shadow-xl">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink/60">Choose table location</p>
+                    <div className="mb-3 flex rounded-full bg-navy/10 p-1">
+                      {Object.values(SEATING_AREAS).map((location) => (
+                        <button
+                          key={location.id}
+                          type="button"
+                          onClick={() => {
+                            setMoveArea(location.id)
+                            if (moveTableNum > location.max) setMoveTableNum(1)
+                          }}
+                          className={`flex-1 rounded-full px-2 py-2 text-xs ${moveArea === location.id ? 'bg-white font-semibold text-navy shadow-sm' : 'text-ink/70'}`}
+                        >
+                          {location.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-6 gap-1">
+                      {Array.from({ length: SEATING_AREAS[moveArea].max }, (_, idx) => idx + 1).map((number) => (
+                        <button
+                          key={number}
+                          type="button"
+                          onClick={() => {
+                            setOrderLocationOpen(false)
+                            void confirmTableMove(moveArea, number)
+                          }}
+                          className={`rounded-lg py-2 text-xs font-semibold ${moveArea === area && number === table ? 'bg-navy text-gold' : 'bg-cream text-navy'}`}
+                        >
+                          #{number}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 text-center">
+                <p className="truncate text-sm font-bold text-navy sm:text-base">Royal Nairobi Golf Club</p>
+                <p className="mt-0.5 text-xs text-ink/65">{subtitle}</p>
+              </div>
+              <div className="relative justify-self-end">
+                <button
+                  type="button"
+                  aria-label="Waiter options"
+                  aria-expanded={orderWaiterMenuOpen}
+                  onClick={() => {
+                    if (!orderWaiterMenuOpen) hapticArm()
+                    setOrderWaiterMenuOpen((open) => !open)
+                    setOrderLocationOpen(false)
+                  }}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-white text-navy shadow-sm transition-[transform,scale] motion-reduce:transition-none"
+                >
+                  <BellRing size={18} className="text-gold-text" />
+                </button>
+                {orderWaiterMenuOpen && (
+                  <div role="menu" aria-label="Waiter options" className="rngc-popover absolute right-0 top-full z-[60] mt-2 w-52 overflow-hidden rounded-2xl border border-navy/10 bg-white p-2 text-navy shadow-xl">
+                    <button type="button" role="menuitem" disabled={orderWaiterBusy} onClick={() => void requestWaiterFromOrder()} className="w-full rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-cream disabled:opacity-50">{orderWaiterBusy ? 'Sending…' : 'Call Waiter'}</button>
+                    <button type="button" role="menuitem" onClick={() => { setOrderWaiterMenuOpen(false); setOrderInstructionsOpen(true) }} className="w-full rounded-xl px-3 py-3 text-left text-sm font-semibold hover:bg-cream">Add Instructions</button>
+                  </div>
+                )}
+              </div>
+            </header>
+            {orderInstructionsOpen && (
+              <Sheet title="Add Instructions" eyebrow="ORDER HELP" bottomSheet dragToDismiss onClose={() => setOrderInstructionsOpen(false)}>
+                <p className="mb-3 text-sm text-ink/70">Send a quick note to the team for this order.</p>
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {['Extra cutlery', 'No ice', 'Extra sauce'].map((chip) => {
+                    const active = orderInstructionChips.includes(chip)
+                    return (
+                      <button
+                        key={chip}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setOrderInstructionChips((current) => active ? current.filter((item) => item !== chip) : [...current, chip])}
+                        className={`rounded-full border px-3 py-2 text-xs font-semibold ${active ? 'border-navy bg-navy text-gold' : 'border-navy/15 bg-white text-navy'}`}
+                      >
+                        {chip}
+                      </button>
+                    )
+                  })}
+                </div>
+                <textarea
+                  value={orderInstructionNote}
+                  onChange={(event) => setOrderInstructionNote(event.target.value.slice(0, 160))}
+                  rows={3}
+                  placeholder="Add a short note"
+                  className="w-full resize-none rounded-2xl border border-navy/15 bg-white px-4 py-3 text-sm text-navy placeholder:text-ink/45"
+                />
+                <button
+                  type="button"
+                  disabled={orderWaiterBusy || (!orderInstructionChips.length && !orderInstructionNote.trim())}
+                  onClick={() => void submitOrderInstructions()}
+                  className="mt-4 w-full rounded-full bg-navy px-5 py-3 text-sm font-semibold text-white disabled:opacity-40"
+                >
+                  {orderWaiterBusy ? 'Sending…' : 'Send to staff'}
+                </button>
+              </Sheet>
+            )}
+          </>
+        )
+
         if (done.status === 'New') {
           return (
-            <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
-              <div className="h-1.5 w-full bg-navy" />
-              <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-6">
-                <div className="flex items-center justify-between pt-2">
-                  <h2 className="font-display text-3xl font-bold text-navy">
-                    Placing order...
-                  </h2>
-                  <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-gold/30 border-t-navy" />
-                </div>
+            <div className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col bg-[#FAF9F6] text-ink">
+              <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+                {orderHeader(placementSent ? 'Order Confirmed' : 'Sending to the kitchen')}
 
-                <div className="mt-6 divide-y divide-navy/10 border-t border-navy/10">
-                  <div className="py-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3.5">
-                        <Check size={18} className="rngc-confirm-pop mt-0.5 shrink-0 text-navy" />
-                        <div>
-                          <p className="text-sm font-semibold text-navy">{seatText}</p>
-                          <p className="text-xs text-ink/70">Deliver directly to your table</p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoveArea(area)
-                          setMoveTableNum(table)
-                          setMovingTable((v) => !v)
-                        }}
-                        className="text-xs font-semibold text-gold-text underline underline-offset-2"
-                      >
-                        {movingTable ? 'Cancel' : 'Moved tables?'}
-                      </button>
-                    </div>
-                    {moveNotice && (
-                      <p className="mt-2 rounded-md bg-gold/20 px-2.5 py-1 text-xs font-semibold text-navy">
-                        {moveNotice}
-                      </p>
-                    )}
-                    {movingTable && (
-                      <div className="mt-3 space-y-2 rounded-xl border border-navy/15 bg-ivory p-3">
-                        <div className="flex rounded-full bg-navy/10 p-1">
-                          {Object.values(SEATING_AREAS).map((a) => (
-                            <button
-                              key={a.id}
-                              type="button"
-                              onClick={() => {
-                                setMoveArea(a.id)
-                                if (moveTableNum > a.max) setMoveTableNum(1)
-                              }}
-                              className={`flex-1 rounded-full py-1 text-xs ${
-                                moveArea === a.id
-                                  ? 'bg-white font-semibold text-navy shadow-sm'
-                                  : 'text-ink/70'
-                              }`}
-                            >
-                              {a.label}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="grid grid-cols-6 gap-1">
-                          {Array.from({ length: SEATING_AREAS[moveArea].max }, (_, i) => i + 1).map((n) => (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => confirmTableMove(moveArea, n)}
-                              className={`rounded py-1 text-xs font-semibold ${
-                                moveTableNum === n && moveArea === area
-                                  ? 'bg-navy text-gold'
-                                  : 'bg-cream text-navy hover:bg-gold/25'
-                              }`}
-                            >
-                              #{n}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-start gap-3.5 py-4">
-                    <Check size={18} className="rngc-confirm-pop mt-0.5 shrink-0 text-navy" />
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-navy">
-                        Your order{done.member_no ? `, Member #${done.member_no}` : ''}
-                      </p>
-                      <div className="mt-2.5 space-y-2">
-                        {done.items.map((item, idx) => (
-                          <div key={idx} className="flex items-center gap-2.5 text-sm">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-navy/20 bg-ivory text-xs font-bold text-navy">
-                              {item.qty}
-                            </span>
-                            <span className="text-ink">{item.name}</span>
-                          </div>
-                        ))}
-                      </div>
+                <main className="flex flex-1 flex-col items-center justify-center pb-6">
+                  <div className="relative grid h-64 w-64 place-items-center sm:h-72 sm:w-72" aria-live="polite" aria-label={placementSent ? 'Order sent to the kitchen' : 'Sending order to the kitchen'}>
+                    <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#C8A24B]/30" />
+                    <div aria-hidden="true" className="absolute inset-[1.6rem] rounded-full border border-[#C8A24B]/45" />
+                    <div aria-hidden="true" className="absolute inset-[3.2rem] rounded-full border border-[#C8A24B]/60" />
+                    <div className="relative grid h-24 w-24 place-items-center rounded-full bg-[#0B2D5B] shadow-sm">
+                      <span aria-hidden="true" className={`absolute h-9 w-9 rounded-full border-[3px] border-[#C8A24B]/30 border-t-[#C8A24B] transition-[transform,opacity] duration-300 ease-out motion-reduce:animate-none motion-reduce:transition-none ${placementSent ? 'scale-75 opacity-0' : 'animate-spin scale-100 opacity-100'}`} />
+                      <Check size={42} strokeWidth={2.5} aria-hidden="true" className={`text-[#C8A24B] transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none ${placementSent ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`} />
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3.5 py-4">
-                    <Check size={18} className="rngc-confirm-pop mt-0.5 shrink-0 text-navy" />
-                    <div>
-                      <p className="text-sm font-semibold text-navy">
-                        Table Service &bull; {done.paid ? 'Paid' : 'Payment pending'} ({kes(done.total)})
-                      </p>
-                      <p className="text-xs text-ink/70">
-                        Ref {done.reference}
-                        {done.tip_kes ? ` • Includes ${kes(done.tip_kes)} server tip` : ''}
-                      </p>
-                    </div>
+                  <div className="-mx-5 mt-auto w-[calc(100%+2.5rem)] rounded-t-3xl border-t border-[#C8A24B]/25 bg-white px-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-6 text-center shadow-[0_-8px_24px_rgba(11,45,91,0.05)]">
+                    <p className="mb-4 text-sm font-semibold text-navy" aria-live="polite">
+                      {cancelRequested
+                        ? 'Your cancellation request was sent to staff.'
+                        : placementSent
+                          ? 'Order has been sent to the kitchen'
+                          : 'Sending your order to the kitchen…'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={cancelRequested || cancelRequestBusy}
+                      onClick={() => void requestOrderCancellation()}
+                      className="w-full rounded-full border border-[#0B2D5B]/25 bg-white px-5 py-3.5 text-sm font-semibold text-[#0B2D5B] transition-[transform,scale,opacity] duration-200 disabled:opacity-50 motion-reduce:transition-none"
+                    >
+                      {cancelRequested ? 'Cancellation Requested' : cancelRequestBusy ? 'Sending request…' : 'Cancel Request'}
+                    </button>
                   </div>
-                </div>
-
-                <div className="mt-auto space-y-3 pb-4 text-center">
-                  <p className="rounded-full border border-gold/50 bg-gold/15 px-4 py-2 text-xs font-semibold text-navy">
-                    Waiting for kitchen &amp; bar staff to confirm...
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setDone(null)}
-                    className="w-full rounded-full border border-navy/20 bg-ivory py-3 text-sm font-semibold text-navy"
-                  >
-                    Back to Menu
-                  </button>
-                </div>
+                </main>
               </div>
             </div>
           )
@@ -1762,18 +1874,7 @@ export default function Diner() {
           return (
             <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
               <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-                {/* Top bar: X & Call Waiter */}
-                <div className="flex items-center justify-between px-5 pt-5">
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => setDone(null)}
-                    className="rounded-full p-2 text-navy hover:bg-navy/10"
-                  >
-                    <X size={20} />
-                  </button>
-
-                </div>
+                {orderHeader('Order Confirmed')}
 
                 {/* ETA & Segmented Progress Bar */}
                 <div className="px-5 pt-4">
@@ -1782,21 +1883,6 @@ export default function Diner() {
                       {estArrival}
                     </span>
                     <span className="text-xs font-medium text-ink/70">Estimated arrival</span>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-4 gap-1.5">
-                    {[0, 1, 2, 3].map((idx) => (
-                      <div
-                        key={idx}
-                        className={`h-1.5 rounded-full transition-all ${
-                          idx < stepIdx
-                            ? 'bg-navy'
-                            : idx === stepIdx
-                            ? 'bg-gold animate-pulse'
-                            : 'bg-navy/15'
-                        }`}
-                      />
-                    ))}
                   </div>
 
                   <h2 className="mt-3 font-display text-2xl font-bold text-navy">
@@ -1922,12 +2008,6 @@ export default function Diner() {
                       {movingTable ? 'Cancel' : 'Moved tables?'}
                     </button>
                   </div>
-                  <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink/60">
-                    Table Location
-                  </p>
-                  <p className="mt-0.5 text-sm font-medium text-navy">
-                    {seatText} &bull; Ref {done.reference}
-                  </p>
                   {moveNotice && (
                     <p className="mt-2 rounded-md bg-gold/20 px-2.5 py-1 text-xs font-semibold text-navy">
                       {moveNotice}
@@ -1978,7 +2058,9 @@ export default function Diner() {
           )
         }
 
-        // Stage 3: Served -> "Enjoy your order!" (matches image_545206.png)
+        if (done.status === 'Served') return null
+
+        // Fallback for any unrecognized status.
         return (
           <div className="fixed inset-0 z-50 flex flex-col bg-cream text-ink">
             <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-6">
